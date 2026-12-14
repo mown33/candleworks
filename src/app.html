@@ -318,7 +318,7 @@ async function api(path) {
   let err;
   for (let k = 0; k < REST.length; k++) {
     const b = REST[(restI + k) % REST.length];
-    try { const r = await fetch(b + path); if (!r.ok) throw new Error('HTTP ' + r.status); restI = (restI + k) % REST.length; return await r.json(); }
+    try { const r = await fetch(b + path, {signal:AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined}); if (!r.ok) throw new Error('HTTP ' + r.status); restI = (restI + k) % REST.length; return await r.json(); }
     catch(e) { err = e; }
   }
   throw err;
@@ -339,6 +339,7 @@ const WS = {
   urls:['wss://stream.binance.com:9443/stream','wss://data-stream.binance.vision/stream'], ui:0, sock:null, subs:new Map(), id:1, q:[],
   open() {
     const s = new WebSocket(this.urls[this.ui]); this.sock = s; let opened = false;
+    setTimeout(() => { if (!opened && s.readyState !== 3) s.close(); }, 5000);
     s.onopen = () => { opened = true; $('#conn').className = 'ok'; $('#conn').title = '실시간 연결됨'; const p = [...this.subs.keys()]; for (let i = 0; i < p.length; i += 100) this.send('SUBSCRIBE', p.slice(i, i+100)); };
     s.onmessage = e => { const m = JSON.parse(e.data); if (!m.stream) return; const hs = this.subs.get(m.stream); if (hs) hs.forEach(h => { try { h(m.data); } catch(err) { console.error(err); } }); };
     s.onclose = () => { $('#conn').className = ''; $('#conn').title = '재연결 중…'; if (!opened) this.ui = (this.ui + 1) % this.urls.length; setTimeout(() => this.open(), 1500); };
