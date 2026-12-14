@@ -2,9 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#12161d">
-<meta name="cw-build" content="20261214141352">
+<meta name="cw-build" content="20261214142040">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -49,7 +49,7 @@ select.hb{background:var(--panel);border:1px solid var(--line2);padding:0 6px;ap
 .tb svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .tsep{width:24px;height:1px;background:var(--line2);margin:4px 0}
 /* grid */
-#grid{grid-row:2;display:grid;gap:1px;background:var(--line);overflow:hidden}
+#grid{touch-action:none;grid-row:2;display:grid;gap:1px;background:var(--line);overflow:hidden}
 #grid.l1{grid-template:minmax(0,1fr)/minmax(0,1fr)}
 #grid.l2h{grid-template:minmax(0,1fr)/repeat(2,minmax(0,1fr))}
 #grid.l2v{grid-template:repeat(2,minmax(0,1fr))/minmax(0,1fr)}
@@ -75,6 +75,9 @@ select.hb{background:var(--panel);border:1px solid var(--line2);padding:0 6px;ap
 .cell:has(.rpb) .eb{bottom:88px}
 .eb button{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;color:var(--mute);flex:none}
 .eb button:hover,.eb button.on{background:var(--line);color:var(--ink)}.eb .dl:hover{color:var(--dn)}
+.eb .cnt{padding:0 8px;color:var(--acc);font-weight:700;font-size:12px;flex:none}.eb .tx{width:auto;padding:0 10px;font-weight:600;color:var(--ink)}
+.sw2{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}.pr small{color:var(--mute);font-size:11px}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px 6px 6px}.fr .btn{height:36px;font-size:12px}
 .eb .sw{width:14px;height:14px;border-radius:50%}.eb .es{width:1px;height:20px;background:var(--line2);margin:0 3px;flex:none}
 .eb svg,.rpb svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .rpb{position:absolute;left:50%;transform:translateX(-50%);bottom:42px;z-index:6;display:flex;gap:4px;align-items:center;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:4px 6px;box-shadow:0 8px 24px rgba(0,0,0,.45);white-space:nowrap}
@@ -423,7 +426,8 @@ const IND = {
 
 /* ---------- drawing tools ---------- */
 const TOOLS = [
-  {k:'cursor', t:'커서 (도형을 눌러 선택·이동)', i:'<path d="M5 3l13 7-6 1.5L9.5 18z"/>'},
+  {k:'cursor', t:'커서 (도형을 눌러 선택·이동, Shift+클릭으로 여러 개)', i:'<path d="M5 3l13 7-6 1.5L9.5 18z"/>'},
+  {k:'box', t:'영역 선택 (끌어서 도형 여러 개 선택, Alt+S)', i:'<rect x="3.5" y="3.5" width="17" height="17" rx="1" stroke-dasharray="3 2.5"/><path d="M12 10l7 3.5-3 .8-1.2 3z"/>'},
   0,
   {k:'trend', t:'추세선 (Alt+T)', i:'<path d="M4 19L20 5"/><circle cx="4" cy="19" r="1.6"/><circle cx="20" cy="5" r="1.6"/>'},
   {k:'ext', t:'연장선 (양쪽 끝까지)', i:'<path d="M2 21L22 3"/><circle cx="8" cy="15.6" r="1.6"/><circle cx="16" cy="8.4" r="1.6"/>'},
@@ -446,6 +450,7 @@ const TOOLS = [
   {k:'magnet', t:'자석 모드 (OHLC에 붙이기)', i:'<path d="M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4z"/><path d="M6 8h4M14 8h4"/>', toggle:1},
   {k:'lockall', t:'모든 도형 잠그기 (움직이지 않게)', i:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', toggle:1},
   {k:'hide', t:'도형 숨기기', i:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', toggle:1},
+  {k:'objs', t:'도형 목록 · 파일로 저장/불러오기', i:'<path d="M4 6h16M4 12h16M4 18h10"/>'},
   {k:'clear', t:'이 심볼의 도형 모두 삭제', i:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'}
 ];
 let tool = 'cursor', magnet = false, hideDraw = false, lockAll = false;
@@ -465,9 +470,9 @@ class Cell {
     this.box = el.querySelector('.box'); this.ov = el.querySelector('.ov'); this.lg = el.querySelector('.lg'); this.msg = el.querySelector('.msg');
     this.ctx = this.ov.getContext('2d');
     el.addEventListener('pointerdown', () => setActive(this.i), true);
-    this.ov.addEventListener('pointerdown', e => this.dDown(e));
-    this.ov.addEventListener('pointermove', e => this.dMove(e));
-    this.ov.addEventListener('pointerup', () => this.dUp());
+    this.ov.addEventListener('pointerdown', e => tool === 'box' ? this.boxDown(e) : this.dDown(e));
+    this.ov.addEventListener('pointermove', e => tool === 'box' ? this.boxMove(e) : this.dMove(e));
+    this.ov.addEventListener('pointerup', () => tool === 'box' ? this.boxUp() : this.dUp());
     el.addEventListener('pointerdown', e => this.grab(e), true);
     for (const ev of ['mousedown', 'touchstart']) el.addEventListener(ev, e => { if (this.block) e.stopPropagation(); }, true);
     this.ax = document.createElement('button'); this.ax.className = 'ax'; this.ax.textContent = 'A'; this.ax.title = '가격축 자동 맞춤으로 되돌리기'; el.appendChild(this.ax);
@@ -520,6 +525,11 @@ class Cell {
       ps.setVisibleRange({from:L(from, E), to:L(to, E)});
     }
     this.logE = E;
+  }
+  refreshData() {
+    if (!this.chart) return; const B = this.vb();
+    this.main.setData(this.mainData(B));
+    for (const g of this.ser) { const outs = g.def.calc(B, g.ind.p); outs.forEach((o, j) => { const it = g.list[j]; if (it) { it.s.setData(o.data); it.lastT = o.data.at(-1)?.time || 0; } }); }
   }
   reindex() { this.idx = new Map(this.bars.map((b, i) => [b.time, i])); }
   mainData(b = this.vb()) {
@@ -598,7 +608,7 @@ class Cell {
       if (!older.length) { this.noMore = true; return; }
       const r = this.chart.timeScale().getVisibleLogicalRange();
       this.bars = older.concat(this.bars); this.reindex(); if (this.rp && this.rp.n) this.rp.n += older.length;
-      this.build(false);
+      this.refreshData();
       if (r) this.chart.timeScale().setVisibleLogicalRange({from:r.from + older.length, to:r.to + older.length});
     } catch(e) {} finally { this.loadingMore = false; }
   }
@@ -722,7 +732,7 @@ class Cell {
   }
   hit(x, y, touch) {
     const W = this.chart.timeScale().width(), list = drawsOf(this.cfg.sym), tol = touch ? 14 : 7;
-    if (selected && selected.cell === this && list[selected.i]) { for (const h of this.geo(list[selected.i], W).H) if (Math.hypot(h[1] - x, h[2] - y) < tol + 3) return {i:selected.i, key:h[0]}; }
+    if (selected && selected.cell === this && selected.multi.length === 1 && list[selected.i]) { for (const h of this.geo(list[selected.i], W).H) if (Math.hypot(h[1] - x, h[2] - y) < tol + 3) return {i:selected.i, key:h[0]}; }
     let best = null, bd = tol;
     list.forEach((d, i) => {
       const g = this.geo(d, W);
@@ -741,25 +751,43 @@ class Cell {
     let H; try { H = this.chart.panes()[0].getHeight(); } catch(err) { H = 1e9; }
     if (x > this.chart.timeScale().width() || y > H) return;
     const h = this.hit(x, y, e.pointerType === 'touch');
-    if (!h) { if (selected && selected.cell === this) select(null); return; }
-    const d0 = drawsOf(this.cfg.sym)[h.i]; if (d0?.lk) { select(this, h.i); return; }
+    if (!h) { if (selected && selected.cell === this && !e.shiftKey) select(null); return; }
+    const list = drawsOf(this.cfg.sym);
+    if (e.shiftKey || e.ctrlKey || e.metaKey) { select(this, h.i, 'add'); e.stopPropagation(); e.preventDefault(); this.block = true; setTimeout(() => this.block = false, 0); return; }
+    if (!(selected && selected.cell === this && selected.multi.includes(h.i) && !h.key)) select(this, h.i);
+    const ids = h.key ? [h.i] : selected.multi.slice();
+    if (ids.some(k => list[k]?.lk)) return;
     e.stopPropagation(); e.preventDefault(); this.block = true;
-    select(this, h.i);
-    const d = drawsOf(this.cfg.sym)[h.i], orig = JSON.parse(JSON.stringify(d));
+    const origs = ids.map(k => JSON.parse(JSON.stringify(list[k])));
     const l0 = this.chart.timeScale().coordinateToLogical(x), p0 = this.main.coordinateToPrice(y);
     const shift = (p, dl, dp) => p && ({t:this.timeAt(Math.round(this.logOf(p.t + TZ) + dl)) - TZ, p:p.p + dp});
     const mv = ev => {
       const [mx, my] = this.loc(ev);
-      if (h.key) { const pt = this.toPt(mx, my); if (!pt) return; if (d.type === 'pos' && h.key === 'e') d.e = {t:d.a.t, p:pt.p}; else d[h.key] = pt; if (d.type === 'pos' && h.key === 'a') d.e = {t:pt.t, p:d.e.p}; }
-      else {
-        const l1 = this.chart.timeScale().coordinateToLogical(mx), p1 = this.main.coordinateToPrice(my); if (l1 == null || p1 == null) return;
-        const dl = Math.round(l1 - l0), dp = p1 - p0;
-        for (const k of ['a', 'b', 'e']) if (orig[k]) d[k] = shift(orig[k], dl, dp);
-        if (orig.pts) d.pts = orig.pts.map(p => shift(p, dl, dp));
-      }
+      if (h.key) { const d = list[h.i], pt = this.toPt(mx, my); if (!pt || !d) return; if (d.type === 'pos' && h.key === 'e') d.e = {t:d.a.t, p:pt.p}; else d[h.key] = pt; if (d.type === 'pos' && h.key === 'a') d.e = {t:pt.t, p:d.e.p}; return; }
+      const l1 = this.chart.timeScale().coordinateToLogical(mx), p1 = this.main.coordinateToPrice(my); if (l1 == null || p1 == null) return;
+      const dl = Math.round(l1 - l0), dp = p1 - p0;
+      ids.forEach((k, n) => { const d = list[k], o = origs[n]; if (!d) return; for (const kk of ['a', 'b', 'e']) if (o[kk]) d[kk] = shift(o[kk], dl, dp); if (o.pts) d.pts = o.pts.map(q => shift(q, dl, dp)); });
     };
     const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); save(); setTimeout(() => this.block = false, 0); };
     addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  }
+  /* --- box selection (marquee) --- */
+  boxDown(e) {
+    const [x, y] = this.loc(e); e.preventDefault(); e.stopPropagation();
+    this.box2 = {x0:x, y0:y, x1:x, y1:y};
+    this.ov.setPointerCapture?.(e.pointerId);
+  }
+  boxMove(e) { if (!this.box2) return; const [x, y] = this.loc(e); this.box2.x1 = x; this.box2.y1 = y; }
+  boxUp() {
+    const b = this.box2; if (!b) return; this.box2 = null;
+    const x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1), y0 = Math.min(b.y0, b.y1), y1 = Math.max(b.y0, b.y1);
+    const W = this.chart.timeScale().width(), ids = [];
+    drawsOf(this.cfg.sym).forEach((d, k) => {
+      const g = this.geo(d, W), pts = g.H.map(h => [h[1], h[2]]).concat(g.S.flatMap(s => [[s[0], s[1]], [s[2], s[3]]]));
+      if (pts.some(([px, py]) => px >= x0 && px <= x1 && py >= y0 && py <= y1)) ids.push(k);
+    });
+    setTool('cursor');
+    if (ids.length) { select(this, null, ids); toast(`도형 ${ids.length}개를 선택했어요. 끌면 함께 움직이고, 아래 막대에서 묶을 수 있어요.`); }
   }
   /* --- painting --- */
   paint() {
@@ -772,11 +800,12 @@ class Cell {
     c.font = '11px "Pretendard Variable",system-ui,sans-serif'; c.lineWidth = 1.5; c.lineCap = 'round'; c.lineJoin = 'round';
     const sym = this.cfg.sym;
     if (!this.rp) for (const a of S.alerts) if (a.sym === sym && !a.done) { const y = this.Y(a.p); if (y == null) continue; c.setLineDash([2, 4]); c.strokeStyle = '#f5b74a'; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); c.setLineDash([]); tag(c, '알림 ' + (a.c === 'up' ? '▲ ' : '▼ ') + fp(a.p, sym), W - 4, y, '#f5b74a', 'right'); }
+    if (this.box2) { const b = this.box2; c.save(); c.fillStyle = 'rgba(61,123,253,.12)'; c.strokeStyle = C.acc; c.setLineDash([4, 3]); c.lineWidth = 1; c.fillRect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0)); c.strokeRect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0)); c.restore(); }
     if (hideDraw) return;
     const list = drawsOf(sym).slice(); if (this.pend) list.push(this.pend);
     const fill = (col, a, x1, y1, x2, y2) => { c.save(); c.globalAlpha = a; c.fillStyle = col; c.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); c.restore(); };
     list.forEach((d, i) => {
-      const sel = selected && selected.cell === this && selected.i === i;
+      const sel = selected && selected.cell === this && selected.multi.includes(i);
       const g = this.geo(d, W), col = d.c || '#4c9aff', lw = (d.w || 1.5) + (sel ? .7 : 0);
       c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw; c.setLineDash(d.ds ? [6, 4] : []);
       const ax = d.a ? this.X(d.a.t) : null, ay = d.a ? this.Y(d.a.p) : null, bx = d.b ? this.X(d.b.t) : null, by = d.b ? this.Y(d.b.p) : null;
@@ -809,7 +838,8 @@ class Cell {
         if ((d.type === 'hline' || d.type === 'hray') && ay != null) tag(c, fp(d.a.p, sym), W - 4, ay, col, 'right');
       }
       c.setLineDash([]);
-      if (sel || d === this.pend) { c.fillStyle = C.bg; c.strokeStyle = d.lk ? '#566070' : C.acc; c.lineWidth = 1.6; for (const h of g.H) { c.beginPath(); c.arc(h[1], h[2], 5, 0, 7); c.fill(); c.stroke(); } }
+      if (sel && selected.multi.length > 1 && !(d.type === 'hline' || d.type === 'vline')) { const xs = g.H.map(h => h[1]), ys = g.H.map(h => h[2]); if (xs.length) { c.save(); c.setLineDash([3, 3]); c.strokeStyle = C.acc; c.lineWidth = 1; c.strokeRect(Math.min(...xs) - 6, Math.min(...ys) - 6, Math.max(...xs) - Math.min(...xs) + 12, Math.max(...ys) - Math.min(...ys) + 12); c.restore(); } }
+      else if (sel || d === this.pend) { c.fillStyle = C.bg; c.strokeStyle = d.lk ? '#566070' : C.acc; c.lineWidth = 1.6; for (const h of g.H) { c.beginPath(); c.arc(h[1], h[2], 5, 0, 7); c.fill(); c.stroke(); } }
     });
   }
   /* --- bar replay --- */
@@ -872,32 +902,68 @@ class Cell {
   }
   destroy() { clearInterval(this.rpT); this.tok++; this.unsub?.(); this.chart?.remove(); this.el.remove(); }
 }
-const DRAWT = {trend:1, ext:1, ray:1, arrow:1, channel:1, rect:1, ellipse:1, brush:1, fib:1, measure:1, pos:1};
+const DRAWT = {box:1, trend:1, ext:1, ray:1, arrow:1, channel:1, rect:1, ellipse:1, brush:1, fib:1, measure:1, pos:1};
 let selected = null;
-function select(cell, i) {
-  selected = cell ? {cell, i} : null;
+function select(cell, i, mode) {
+  if (!cell || (i == null && !Array.isArray(mode))) selected = null;
+  else {
+    const list = drawsOf(cell.cfg.sym);
+    let idx = Array.isArray(mode) ? mode.slice() : [i];
+    const gs = new Set(idx.map(k => list[k]?.g).filter(Boolean));
+    if (gs.size) list.forEach((d, k) => { if (gs.has(d.g) && !idx.includes(k)) idx.push(k); });
+    if (mode === 'add' && selected && selected.cell === cell) { const cur = new Set(selected.multi); const turnOff = idx.every(k => cur.has(k)); idx.forEach(k => turnOff ? cur.delete(k) : cur.add(k)); idx = [...cur]; }
+    idx = idx.filter(k => list[k]);
+    selected = idx.length ? {cell, i:idx[0], multi:idx} : null;
+  }
+  renderEB();
+}
+const selList = () => selected ? selected.multi.map(k => drawsOf(selected.cell.cfg.sym)[k]).filter(Boolean) : [];
+function renderEB() {
   for (const c of cells) {
     let eb = c.el.querySelector('.eb');
-    const d = selected && selected.cell === c ? drawsOf(c.cfg.sym)[selected.i] : null;
-    if (!d) { eb?.remove(); continue; }
+    const ds = selected && selected.cell === c ? selList() : [];
+    if (!ds.length) { eb?.remove(); continue; }
     if (!eb) {
       eb = document.createElement('div'); eb.className = 'eb'; c.el.appendChild(eb);
       eb.addEventListener('click', e => {
-        const b = e.target.closest('[data-e]'); if (!b || !selected) return; const dd = drawsOf(selected.cell.cfg.sym)[selected.i]; if (!dd) return; const [k, v] = b.dataset.e.split(':');
-        if (k === 'c') dd.c = v; else if (k === 'w') dd.w = +v; else if (k === 'ds') dd.ds = !dd.ds; else if (k === 'lk') { dd.lk = !dd.lk; toast(dd.lk ? '이 도형을 잠갔어요.' : '잠금을 풀었어요.'); }
-        else if (k === 'dup') { const cp = JSON.parse(JSON.stringify(dd)), sh = p => p && ({t:p.t + 3 * selected.cell.step(), p:p.p}); for (const kk of ['a','b','e']) if (cp[kk]) cp[kk] = sh(cp[kk]); if (cp.pts) cp.pts = cp.pts.map(sh); const l = drawsOf(selected.cell.cfg.sym); l.push(cp); save(); select(selected.cell, l.length - 1); return; }
+        const b = e.target.closest('[data-e]'); if (!b || !selected) return; const all = selList(); if (!all.length) return; const [k, v] = b.dataset.e.split(':');
+        const cell = selected.cell, l = drawsOf(cell.cfg.sym);
+        if (k === 'c') all.forEach(d => d.c = v);
+        else if (k === 'w') all.forEach(d => d.w = +v);
+        else if (k === 'ds') { const on = !all[0].ds; all.forEach(d => d.ds = on); }
+        else if (k === 'lk') { const on = !all[0].lk; all.forEach(d => d.lk = on); toast(on ? '잠갔어요. 눌러도 움직이지 않아요.' : '잠금을 풀었어요.'); }
+        else if (k === 'grp') { const g = 'g' + Date.now().toString(36); all.forEach(d => d.g = g); toast(`도형 ${all.length}개를 묶었어요. 하나만 눌러도 함께 선택돼요.`); }
+        else if (k === 'ungrp') { all.forEach(d => delete d.g); toast('묶음을 풀었어요.'); }
+        else if (k === 'dup') { const g2 = 'g' + Date.now().toString(36), sh = p => p && ({t:p.t + 3 * cell.step(), p:p.p}); const start = l.length; all.forEach(dd => { const cp = JSON.parse(JSON.stringify(dd)); for (const kk of ['a','b','e']) if (cp[kk]) cp[kk] = sh(cp[kk]); if (cp.pts) cp.pts = cp.pts.map(sh); if (cp.g) cp.g = g2; delete cp.lk; l.push(cp); }); save(); select(cell, null, [...Array(all.length).keys()].map(n => start + n)); return; }
         else if (k === 'del') { delDrawing(); return; }
-        save(); select(selected.cell, selected.i);
+        save(); select(cell, null, selected.multi);
       });
     }
-    const w = d.w || 1.5;
-    eb.innerHTML = SWATCH.map(s => `<button data-e="c:${s}" title="색"><span class="sw" style="background:${s};${(d.c || '') === s ? 'box-shadow:0 0 0 2px var(--bg),0 0 0 4px ' + s : ''}"></span></button>`).join('')
+    const d = ds[0], w = d.w || 1.5, n = ds.length, grouped = n > 1 && ds.every(x => x.g && x.g === d.g);
+    eb.innerHTML = (n > 1 ? `<span class="cnt">${n}개</span>` : '') + SWATCH.map(s => `<button data-e="c:${s}" title="색"><span class="sw" style="background:${s};${(d.c || '') === s ? 'box-shadow:0 0 0 2px var(--bg),0 0 0 4px ' + s : ''}"></span></button>`).join('')
       + '<i class="es"></i>' + [1, 2, 3].map(v => `<button data-e="w:${v}" class="${Math.round(w) === v ? 'on' : ''}" title="굵기 ${v}"><span style="width:16px;height:${v}px;background:currentColor;border-radius:2px"></span></button>`).join('')
       + `<button data-e="ds" class="${d.ds ? 'on' : ''}" title="점선"><svg viewBox="0 0 24 24"><path d="M3 12h4M10 12h4M17 12h4"/></svg></button><i class="es"></i>`
+      + (n > 1 ? (grouped ? `<button data-e="ungrp" class="tx" title="묶음 풀기">풀기</button>` : `<button data-e="grp" class="tx" title="선택한 도형을 하나로 묶기">묶기</button>`) : (d.g ? `<button data-e="ungrp" class="tx" title="묶음 풀기">풀기</button>` : ''))
       + `<button data-e="lk" class="${d.lk ? 'on' : ''}" title="잠금 (움직이지 않게)"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 ${d.lk ? '8 0' : '7.5-1'}v${d.lk ? '3' : '0'}"/></svg></button><button data-e="dup" title="복제"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button><button data-e="del" title="삭제 (Delete)" class="dl"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`;
   }
 }
-function delDrawing() { if (!selected) return; const l = drawsOf(selected.cell.cfg.sym), old = l[selected.i]; const sym = selected.cell.cfg.sym; l.splice(selected.i, 1); save(); select(null); toast('도형을 지웠어요.', '되돌리기', () => { drawsOf(sym).push(old); save(); }); }
+function delDrawing() {
+  if (!selected) return; const sym = selected.cell.cfg.sym, l = drawsOf(sym), ids = selected.multi.slice().sort((a, b) => b - a), old = ids.map(k => l[k]);
+  ids.forEach(k => l.splice(k, 1)); save(); select(null);
+  toast(ids.length > 1 ? `도형 ${ids.length}개를 지웠어요.` : '도형을 지웠어요.', '되돌리기', () => { drawsOf(sym).push(...old.reverse()); save(); });
+}
+/* ---------- drawing list, save to / load from file ---------- */
+const TNAME = {trend:'추세선', ext:'연장선', ray:'반직선', arrow:'화살표', hline:'수평선', hray:'수평 반직선', vline:'수직선', channel:'평행 채널', rect:'사각형', ellipse:'원', brush:'붓', text:'메모', fib:'피보나치', measure:'측정', pos:'포지션'};
+function download(name, obj) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], {type:'application/json'})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`; };
+function renderObjs() {
+  const c = act(), sym = c.cfg.sym, l = drawsOf(sym);
+  $('#objPop').innerHTML = `<h5>${esc(sym)} 도형 ${l.length}개</h5>`
+    + (l.map((d, k) => `<div class="pr${selected && selected.cell === c && selected.multi.includes(k) ? ' on' : ''}"><button class="pn" data-os="${k}"><span class="sw2" style="background:${esc(d.c || '#4c9aff')}"></span>${TNAME[d.type] || d.type}${d.txt ? ' · ' + esc(d.txt.slice(0, 12)) : ''}${d.g ? ' <small>묶음</small>' : ''}</button><button class="ps${d.lk ? ' on' : ''}" data-olk="${k}" title="잠금">🔒</button><button class="ps" data-odel="${k}" title="삭제">✕</button></div>`).join('') || '<div style="padding:6px 10px;color:var(--mute)">아직 없어요.</div>')
+    + `<h5>파일</h5><div class="fr"><button class="btn" data-f="sym">이 심볼 도형 저장</button><button class="btn" data-f="all">모든 도형 저장</button><button class="btn" data-f="backup">전체 설정 백업</button><button class="btn pri" data-f="load">파일 불러오기</button></div><input type="file" id="objFile" accept=".json,application/json" hidden>`;
+}
 const toBar = k => { const ms = +k[0]; return {ms, time:Math.floor(ms / 1000) + TZ, open:+k[1], high:+k[2], low:+k[3], close:+k[4], volume:+k[5]}; };
 const fmtLeft = ms => { const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60; return (d ? d + '일 ' : '') + (d || h ? String(h).padStart(2,'0') + ':' : '') + String(m).padStart(2,'0') + ':' + String(ss).padStart(2,'0'); };
 function distSeg(px, py, x1, y1, x2, y2) { if ([x1,y1,x2,y2].some(v => v == null)) return 1e9; const dx = x2 - x1, dy = y2 - y1, l = dx*dx + dy*dy; let t = l ? ((px-x1)*dx + (py-y1)*dy) / l : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - x1 - t*dx, py - y1 - t*dy); }
@@ -987,6 +1053,30 @@ $('#shotBtn').addEventListener('click', () => {
 /* ---------- tools ---------- */
 $('#tools').innerHTML = TOOLS.map(t => t ? `<button class="tb" data-k="${t.k}" title="${t.t} · 오른쪽 클릭(길게 누르기)으로 즐겨찾기"><svg viewBox="0 0 24 24">${t.i}</svg></button>` : '<div class="tsep"></div>').join('');
 const favBar = document.createElement('div'); favBar.id = 'favBar'; document.body.appendChild(favBar);
+const objPop = document.createElement('div'); objPop.className = 'pop'; objPop.id = 'objPop'; objPop.style.width = '300px'; document.body.appendChild(objPop);
+objPop.addEventListener('click', e => {
+  e.stopPropagation();
+  const c = act(), sym = c.cfg.sym, l = drawsOf(sym), t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.os != null) { select(c, +t.dataset.os, e.shiftKey ? 'add' : undefined); renderObjs(); return; }
+  if (t.dataset.olk != null) { const d = l[+t.dataset.olk]; d.lk = !d.lk; save(); renderObjs(); renderEB(); return; }
+  if (t.dataset.odel != null) { select(c, +t.dataset.odel); delDrawing(); renderObjs(); return; }
+  const f = t.dataset.f;
+  if (f === 'sym') download(`candleworks-${sym}-drawings-${stamp()}.json`, {app:'candleworks', kind:'drawings', draw:{[sym]:l}});
+  else if (f === 'all') download(`candleworks-all-drawings-${stamp()}.json`, {app:'candleworks', kind:'drawings', draw:S.draw});
+  else if (f === 'backup') download(`candleworks-backup-${stamp()}.json`, {app:'candleworks', kind:'backup', state:S});
+  else if (f === 'load') $('#objFile').click();
+});
+objPop.addEventListener('change', async e => {
+  const file = e.target.files?.[0]; if (!file) return; e.target.value = '';
+  try {
+    const j = JSON.parse(await file.text());
+    if (j.app !== 'candleworks') throw new Error('Candleworks 파일이 아니에요');
+    if (j.kind === 'backup' && j.state) { S = Object.assign(structuredClone(DEF), j.state); save(); toast('백업을 불러왔어요. 화면을 다시 불러올게요.'); setTimeout(() => { try { localStorage.setItem('cw1', JSON.stringify(S)); } catch(err) {} location.reload(); }, 800); return; }
+    let n = 0; for (const [sym, arr] of Object.entries(j.draw || {})) if (Array.isArray(arr)) { drawsOf(sym).push(...arr.filter(d => d && d.type && d.a)); n += arr.length; }
+    save(); renderObjs(); toast(`도형 ${n}개를 불러왔어요.`);
+  } catch(err) { toast('파일을 읽지 못했어요: ' + err.message); }
+});
+addEventListener('click', e => { if (!e.target.closest('#objPop')) objPop.classList.remove('on'); });
 function renderFav() {
   document.querySelectorAll('#tools .tb').forEach(b => b.classList.toggle('fv', S.favTools.includes(b.dataset.k)));
   const list = TOOLS.filter(t => t && S.favTools.includes(t.k));
@@ -994,7 +1084,7 @@ function renderFav() {
   const pos = S.favPos || {x:innerWidth / 2 - 90, y:58};
   favBar.style.left = Math.max(4, Math.min(innerWidth - 60, pos.x)) + 'px'; favBar.style.top = Math.max(50, Math.min(innerHeight - 50, pos.y)) + 'px';
 }
-function toggleFavTool(k) { if (['cursor','magnet','hide','clear','lockall'].includes(k)) return; const i = S.favTools.indexOf(k); if (i >= 0) S.favTools.splice(i, 1); else S.favTools.push(k); save(); renderFav(); toast(i >= 0 ? '즐겨찾기 도구에서 뺐어요.' : '즐겨찾기 도구 막대에 넣었어요.'); }
+function toggleFavTool(k) { if (['cursor','magnet','hide','clear','lockall','objs'].includes(k)) return; const i = S.favTools.indexOf(k); if (i >= 0) S.favTools.splice(i, 1); else S.favTools.push(k); save(); renderFav(); toast(i >= 0 ? '즐겨찾기 도구에서 뺐어요.' : '즐겨찾기 도구 막대에 넣었어요.'); }
 $('#tools').addEventListener('contextmenu', e => { const b = e.target.closest('[data-k]'); if (b) { e.preventDefault(); toggleFavTool(b.dataset.k); } });
 { let lt = null; $('#tools').addEventListener('touchstart', e => { const b = e.target.closest('[data-k]'); if (!b) return; lt = setTimeout(() => { lt = 'done'; toggleFavTool(b.dataset.k); }, 600); }, {passive:true}); $('#tools').addEventListener('touchend', e => { if (lt === 'done') e.preventDefault(); clearTimeout(lt); lt = null; }); $('#tools').addEventListener('touchmove', () => { clearTimeout(lt); lt = null; }, {passive:true}); }
 favBar.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) setTool(tool === b.dataset.k ? 'cursor' : b.dataset.k); });
@@ -1010,6 +1100,7 @@ $('#tools').addEventListener('click', e => {
   if (k === 'magnet') { magnet = !magnet; b.classList.toggle('on', magnet); return; }
   if (k === 'hide') { hideDraw = !hideDraw; b.classList.toggle('on', hideDraw); return; }
   if (k === 'lockall') { lockAll = !lockAll; b.classList.toggle('on', lockAll); select(null); toast(lockAll ? '모든 도형을 잠갔어요. 눌러도 움직이지 않아요.' : '도형 잠금을 풀었어요.'); return; }
+  if (k === 'objs') { e.stopPropagation(); const pp = $('#objPop'); if (pp.classList.contains('on')) pp.classList.remove('on'); else { renderObjs(); openPop(pp, b); const r = b.getBoundingClientRect(); if (r.left < 100) { pp.style.left = (r.right + 6) + 'px'; pp.style.top = Math.max(8, Math.min(innerHeight - pp.offsetHeight - 8, r.top)) + 'px'; } } return; }
   if (k === 'clear') { const s = act().cfg.sym; if (drawsOf(s).length) { const old = S.draw[s]; S.draw[s] = []; select(null); save(); toast(`${s} 도형을 모두 지웠습니다.`, '되돌리기', () => { S.draw[s] = old; save(); }); } return; }
   setTool(tool === k && k !== 'cursor' ? 'cursor' : k);
 });
@@ -1174,7 +1265,7 @@ addEventListener('keydown', e => {
   if (inField) return;
   if ((e.key === 'Delete' || e.key === 'Backspace') && selected) { delDrawing(); e.preventDefault(); return; }
   const rc = act(); if (rc?.rp && !rc.rp.pick) { if (e.key === ' ') { rc.replayPlay(!rc.rp.play); e.preventDefault(); return; } if (e.key === 'ArrowRight') { rc.replayPlay(false); rc.replayStep(); e.preventDefault(); return; } }
-  if (e.altKey) { const m = {KeyH:'hline', KeyT:'trend', KeyR:'rect', KeyF:'fib', KeyV:'vline', KeyM:'measure', KeyC:'channel', KeyB:'brush', KeyP:'pos'}[e.code]; if (m) { setTool(m); e.preventDefault(); } return; }
+  if (e.altKey) { const m = {KeyH:'hline', KeyT:'trend', KeyR:'rect', KeyF:'fib', KeyV:'vline', KeyM:'measure', KeyC:'channel', KeyB:'brush', KeyP:'pos', KeyS:'box'}[e.code]; if (m) { setTool(m); e.preventDefault(); } return; }
   if (e.ctrlKey || e.metaKey) { if (e.key.toLowerCase() === 'z') { const d = drawsOf(act().cfg.sym); if (d.length) { d.pop(); save(); select(null); } e.preventDefault(); } return; }
   if (/^[a-zA-Z0-9]$/.test(e.key) && !$('.mb.on')) { e.preventDefault(); openSym(e.key.toUpperCase()); }
 });
