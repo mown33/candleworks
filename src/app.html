@@ -82,6 +82,22 @@ select.hb{background:var(--panel);border:1px solid var(--line2);padding:0 6px;ap
 .rpb select{height:30px;background:var(--panel);border:1px solid var(--line2);border-radius:6px;padding:0 4px}
 .rpb .rpd{color:var(--mute);font-size:12px;padding:0 6px}.rpb .end{color:var(--dn);font-weight:600}
 .hint{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);z-index:6;background:var(--acc);color:#fff;padding:10px 16px;border-radius:8px;pointer-events:none;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.4);text-align:center}
+.star.on{color:#f5c542}.star.on svg{fill:#f5c542}
+.tfw{position:relative;flex:none}
+.pop{display:none;position:fixed;z-index:45;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:6px;box-shadow:0 14px 40px rgba(0,0,0,.5);min-width:200px;max-height:70vh;overflow-y:auto}
+.pop.on{display:block}
+.pop h5{margin:6px 8px 4px;color:var(--mute);font-size:11px;font-weight:600}
+.pr{display:flex;align-items:center;border-radius:6px}.pr:hover{background:var(--line)}
+.pr .pn{flex:1;text-align:left;padding:8px 10px}.pr.on .pn{color:var(--acc);font-weight:600}
+.pr .ps{width:34px;height:34px;display:grid;place-items:center;color:var(--dim)}.pr .ps.on{color:#f5c542}
+.pr .ps svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6}.pr .ps.on svg{fill:currentColor}
+.tb{position:relative}.tb.fv::after{content:"";position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:#f5c542}
+#favBar{position:fixed;z-index:20;display:flex;gap:2px;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:3px;box-shadow:0 8px 24px rgba(0,0,0,.4);cursor:grab;touch-action:none}
+#favBar:empty{display:none}
+#favBar .tb{width:34px;height:34px}
+#favBar .grip{width:10px;display:grid;place-items:center;color:var(--dim);font-size:10px;letter-spacing:-2px}
+.ax{position:absolute;z-index:6;right:4px;width:26px;height:22px;border-radius:5px;background:var(--panel2);border:1px solid var(--line2);color:var(--mute);font-size:11px;font-weight:700;display:none}
+.ax.on{display:block;color:var(--acc);border-color:var(--acc)}
 .msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);z-index:5;pointer-events:none;text-align:center;padding:20px}
 /* side */
 aside{grid-row:2;border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;overflow:hidden}
@@ -179,6 +195,8 @@ footer a{color:var(--mute)}
  #grid{grid-row:2}
  .lg{left:6px;top:4px;font-size:11px;max-width:calc(100% - 70px)}.lg .nm{font-size:13px}.lg .cd{display:none}
  .lg .il .x{display:grid}
+ #favBar{display:none!important}
+ .tfw{order:6}
  aside{height:70dvh}
  .mb{padding:0;align-items:flex-end}.md{width:100%;max-height:88dvh;border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom)}
  .ii input{font-size:16px;width:64px}.af input,.af select{font-size:16px}
@@ -197,9 +215,10 @@ footer a{color:var(--mute)}
 <header>
   <div class="logo"><svg width="22" height="22" viewBox="0 0 22 22"><rect x="3" y="7" width="4" height="9" rx="1" fill="#1fc796"/><path d="M5 3v4M5 16v3" stroke="#1fc796" stroke-width="1.6"/><rect x="9.5" y="4" width="4" height="8" rx="1" fill="#f0506e"/><path d="M11.5 1.5V4M11.5 12v4" stroke="#f0506e" stroke-width="1.6"/><rect x="16" y="9" width="4" height="8" rx="1" fill="#3d7bfd"/><path d="M18 6v3M18 17v3" stroke="#3d7bfd" stroke-width="1.6"/></svg>Candleworks</div>
   <button class="hb" id="symBtn" title="심볼 검색 (아무 글자나 입력)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><span>BTCUSDT</span></button>
+  <button class="hb star" id="favBtn" title="관심종목에 추가/빼기"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8-4.2-4.1 5.9-.9z"/></svg></button>
   <div class="sep"></div>
   <div id="tfs" style="display:flex;gap:2px"></div>
-  <select class="hb tfx" id="tfSel" title="다른 주기"></select>
+  <div class="tfw"><button class="hb" id="tfMore" title="모든 주기 · 즐겨찾기 설정"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="pop" id="tfPop"></div></div>
   <div class="sep"></div>
   <select class="hb" id="typeSel" title="차트 종류">
     <option value="candle">캔들</option><option value="hollow">빈 캔들</option><option value="ha">하이킨아시</option><option value="bar">바</option><option value="line">라인</option><option value="area">영역</option><option value="base">베이스라인</option>
@@ -280,7 +299,7 @@ const C = {bg:'#0c0f14', grid:'#161c24', line:'#222a35', txt:'#8a95a5', up:'#1fc
 const PAL = ['#f5b74a','#4c9aff','#c678dd','#2ec4b6','#ff7a59','#e5e7eb','#a3e635','#f472b6'];
 const TZ = -new Date().getTimezoneOffset() * 60;
 const TFS = ['1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d','3d','1w','1M'];
-const QUICK = ['1m','5m','15m','1h','4h','1d','1w'];
+const QUICK0 = ['1m','5m','15m','1h','4h','1d','1w'];
 const TFSEC = {m:60,h:3600,d:86400,w:604800,M:2592000};
 const tfSec = tf => parseInt(tf) * TFSEC[tf.slice(-1)];
 const tfName = tf => ({m:'분',h:'시간',d:'일',w:'주',M:'개월'})[tf.slice(-1)] ? parseInt(tf) + ({m:'분',h:'시간',d:'일',w:'주',M:'개월'})[tf.slice(-1)] : tf;
@@ -294,6 +313,7 @@ const DEF = {
     {sym:'SOLUSDT',tf:'15m',type:'candle',log:false,inds:[{k:'vol',p:[]},{k:'bb',p:[20,2]}]},
     {sym:'XRPUSDT',tf:'4h',type:'candle',log:false,inds:[{k:'vol',p:[]},{k:'macd',p:[12,26,9]}]}
   ],
+  favTf:['1m','5m','15m','1h','4h','1d','1w'], favTools:['trend','hline','fib','measure'],
   watch:['BTCUSDT','ETHUSDT','SOLUSDT','XRPUSDT','BNBUSDT','DOGEUSDT','ADAUSDT','AVAXUSDT','LINKUSDT','SUIUSDT','TRXUSDT','TONUSDT'],
   draw:{}, alerts:[]
 };
@@ -427,6 +447,17 @@ class Cell {
     this.ov.addEventListener('pointerup', () => this.dUp());
     el.addEventListener('pointerdown', e => this.grab(e), true);
     for (const ev of ['mousedown', 'touchstart']) el.addEventListener(ev, e => { if (this.block) e.stopPropagation(); }, true);
+    this.ax = document.createElement('button'); this.ax.className = 'ax'; this.ax.textContent = 'A'; this.ax.title = '가격축 자동 맞춤으로 되돌리기'; el.appendChild(this.ax);
+    this.ax.addEventListener('click', () => { this.main?.priceScale().setAutoScale(true); this.ax.classList.remove('on'); });
+    el.addEventListener('wheel', e => {
+      if (!this.chart) return; const [x, y] = this.loc(e), W = this.chart.timeScale().width();
+      let H; try { H = this.chart.panes()[0].getHeight(); } catch(err) { return; }
+      if (x <= W || y > H) return;
+      e.preventDefault(); e.stopPropagation();
+      const ps = this.main.priceScale(), r = ps.getVisibleRange(); if (!r) return;
+      const at = this.main.coordinateToPrice(y) ?? (r.from + r.to) / 2, k = Math.exp(Math.max(-1, Math.min(1, e.deltaY / 300)) * 0.35);
+      ps.setVisibleRange({from:at - (at - r.from) * k, to:at + (r.to - at) * k});
+    }, {capture:true, passive:false});
     this.lg.addEventListener('click', e => {
       const x = e.target.closest('[data-rm]'); if (x) { this.cfg.inds.splice(+x.dataset.rm, 1); save(); this.build(true); if (this === act()) renderIndM(); return; }
       if (e.target.closest('.nm')) { setActive(this.i); openSym(); }
@@ -680,6 +711,7 @@ class Cell {
     let H; try { H = this.chart.panes()[0].getHeight(); } catch(e) { H = this.box.clientHeight - 30; }
     if (this.ov.width !== Math.round(W * dpr) || this.ov.height !== Math.round(H * dpr)) { this.ov.width = Math.round(W * dpr); this.ov.height = Math.round(H * dpr); this.ov.style.width = W + 'px'; this.ov.style.height = H + 'px'; }
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+    try { const man = !this.main.priceScale().options().autoScale; this.ax.classList.toggle('on', man); if (man) this.ax.style.top = (H - 28) + 'px'; } catch(e) {}
     c.font = '11px "Pretendard Variable",system-ui,sans-serif'; c.lineWidth = 1.5; c.lineCap = 'round'; c.lineJoin = 'round';
     const sym = this.cfg.sym;
     if (!this.rp) for (const a of S.alerts) if (a.sym === sym && !a.done) { const y = this.Y(a.p); if (y == null) continue; c.setLineDash([2, 4]); c.strokeStyle = '#f5b74a'; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); c.setLineDash([]); tag(c, '알림 ' + (a.c === 'up' ? '▲ ' : '▼ ') + fp(a.p, sym), W - 4, y, '#f5b74a', 'right'); }
@@ -840,8 +872,8 @@ function setActive(i, force) {
 function syncHeader() {
   const c = act(); if (!c) return; const cfg = c.cfg;
   $('#symBtn span').textContent = cfg.sym;
-  document.querySelectorAll('#tfs .hb').forEach(b => b.classList.toggle('on', b.dataset.tf === cfg.tf));
-  $('#tfSel').value = QUICK.includes(cfg.tf) ? '' : cfg.tf;
+  renderTfs();
+  $('#favBtn').classList.toggle('on', S.watch.includes(cfg.sym));
   $('#typeSel').value = cfg.type;
   $('#logBtn').classList.toggle('on', !!cfg.log);
   $('#rpBtn').classList.toggle('on', !!c.rp);
@@ -854,10 +886,25 @@ function setCfg(patch) {
 }
 
 /* ---------- header controls ---------- */
-$('#tfs').innerHTML = QUICK.map(t => `<button class="hb tf" data-tf="${t}">${t === '1M' ? '1M' : t}</button>`).join('');
-$('#tfSel').innerHTML = '<option value="">더보기</option>' + TFS.filter(t => !QUICK.includes(t)).map(t => `<option value="${t}">${tfName(t)}</option>`).join('');
+const STAR = '<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8-4.2-4.1 5.9-.9z"/></svg>';
+if (!Array.isArray(S.favTf) || !S.favTf.length) S.favTf = QUICK0.slice();
+if (!Array.isArray(S.favTools)) S.favTools = [];
+function renderTfs() {
+  const cur = act()?.cfg.tf, fav = TFS.filter(t => S.favTf.includes(t));
+  if (cur && !fav.includes(cur)) fav.push(cur);
+  $('#tfs').innerHTML = fav.map(t => `<button class="hb tf${t === cur ? ' on' : ''}" data-tf="${t}" title="${tfName(t)}">${t}</button>`).join('');
+  $('#tfPop').innerHTML = '<h5>주기 · ☆를 누르면 위쪽 막대에 고정돼요</h5>' + TFS.map(t => `<div class="pr${t === cur ? ' on' : ''}"><button class="pn" data-tf="${t}">${tfName(t)}</button><button class="ps${S.favTf.includes(t) ? ' on' : ''}" data-ft="${t}" title="즐겨찾기">${STAR}</button></div>`).join('');
+}
+function openPop(pop, btn) { const r = btn.getBoundingClientRect(); pop.classList.add('on'); pop.style.top = (r.bottom + 6) + 'px'; pop.style.left = Math.max(8, Math.min(innerWidth - pop.offsetWidth - 8, r.left)) + 'px'; }
 $('#tfs').addEventListener('click', e => { const b = e.target.closest('[data-tf]'); if (b) setCfg({tf:b.dataset.tf}); });
-$('#tfSel').addEventListener('change', e => { if (e.target.value) setCfg({tf:e.target.value}); });
+$('#tfMore').addEventListener('click', e => { e.stopPropagation(); const p = $('#tfPop'); if (p.classList.contains('on')) p.classList.remove('on'); else { renderTfs(); openPop(p, $('#tfMore')); } });
+$('#tfPop').addEventListener('click', e => {
+  e.stopPropagation();
+  const f = e.target.closest('[data-ft]'); if (f) { const t = f.dataset.ft, k = S.favTf.indexOf(t); if (k >= 0) { if (S.favTf.length > 1) S.favTf.splice(k, 1); } else S.favTf.push(t); save(); renderTfs(); return; }
+  const b = e.target.closest('[data-tf]'); if (b) { $('#tfPop').classList.remove('on'); setCfg({tf:b.dataset.tf}); }
+});
+addEventListener('click', () => $('#tfPop').classList.remove('on'));
+$('#favBtn').addEventListener('click', () => { const s = act().cfg.sym, k = S.watch.indexOf(s); if (k >= 0) { S.watch.splice(k, 1); toast(`${s}를 관심종목에서 뺐어요.`); } else { S.watch.push(s); toast(`${s}를 관심종목에 넣었어요.`); } save(); syncHeader(); });
 $('#typeSel').addEventListener('change', e => setCfg({type:e.target.value}));
 $('#rpBtn').addEventListener('click', () => act()?.replayToggle());
 $('#logBtn').addEventListener('click', () => setCfg({log:!act().cfg.log}));
@@ -879,7 +926,26 @@ $('#shotBtn').addEventListener('click', () => {
 });
 
 /* ---------- tools ---------- */
-$('#tools').innerHTML = TOOLS.map(t => t ? `<button class="tb" data-k="${t.k}" title="${t.t}"><svg viewBox="0 0 24 24">${t.i}</svg></button>` : '<div class="tsep"></div>').join('');
+$('#tools').innerHTML = TOOLS.map(t => t ? `<button class="tb" data-k="${t.k}" title="${t.t} · 오른쪽 클릭(길게 누르기)으로 즐겨찾기"><svg viewBox="0 0 24 24">${t.i}</svg></button>` : '<div class="tsep"></div>').join('');
+const favBar = document.createElement('div'); favBar.id = 'favBar'; document.body.appendChild(favBar);
+function renderFav() {
+  document.querySelectorAll('#tools .tb').forEach(b => b.classList.toggle('fv', S.favTools.includes(b.dataset.k)));
+  const list = TOOLS.filter(t => t && S.favTools.includes(t.k));
+  favBar.innerHTML = list.length ? '<span class="grip" title="끌어서 옮기기">⋮⋮</span>' + list.map(t => `<button class="tb${tool === t.k ? ' on' : ''}" data-k="${t.k}" title="${t.t}"><svg viewBox="0 0 24 24">${t.i}</svg></button>`).join('') : '';
+  const pos = S.favPos || {x:innerWidth / 2 - 90, y:58};
+  favBar.style.left = Math.max(4, Math.min(innerWidth - 60, pos.x)) + 'px'; favBar.style.top = Math.max(50, Math.min(innerHeight - 50, pos.y)) + 'px';
+}
+function toggleFavTool(k) { if (['cursor','magnet','hide','clear'].includes(k)) return; const i = S.favTools.indexOf(k); if (i >= 0) S.favTools.splice(i, 1); else S.favTools.push(k); save(); renderFav(); toast(i >= 0 ? '즐겨찾기 도구에서 뺐어요.' : '즐겨찾기 도구 막대에 넣었어요.'); }
+$('#tools').addEventListener('contextmenu', e => { const b = e.target.closest('[data-k]'); if (b) { e.preventDefault(); toggleFavTool(b.dataset.k); } });
+{ let lt = null; $('#tools').addEventListener('touchstart', e => { const b = e.target.closest('[data-k]'); if (!b) return; lt = setTimeout(() => { lt = 'done'; toggleFavTool(b.dataset.k); }, 600); }, {passive:true}); $('#tools').addEventListener('touchend', e => { if (lt === 'done') e.preventDefault(); clearTimeout(lt); lt = null; }); $('#tools').addEventListener('touchmove', () => { clearTimeout(lt); lt = null; }, {passive:true}); }
+favBar.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) setTool(tool === b.dataset.k ? 'cursor' : b.dataset.k); });
+favBar.addEventListener('pointerdown', e => {
+  if (e.target.closest('[data-k]')) return; e.preventDefault();
+  const sx = e.clientX, sy = e.clientY, r = favBar.getBoundingClientRect();
+  const mv = ev => { S.favPos = {x:r.left + ev.clientX - sx, y:r.top + ev.clientY - sy}; favBar.style.left = S.favPos.x + 'px'; favBar.style.top = S.favPos.y + 'px'; };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); save(); };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up);
+});
 $('#tools').addEventListener('click', e => {
   const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
   if (k === 'magnet') { magnet = !magnet; b.classList.toggle('on', magnet); return; }
@@ -890,6 +956,7 @@ $('#tools').addEventListener('click', e => {
 function setTool(k) {
   tool = k; cells.forEach(c => { c.pend = null; c.ov.classList.toggle('draw', !!(ONE[k] || DRAWT[k])); }); if (k !== 'cursor') select(null);
   document.querySelectorAll('#tools .tb').forEach(b => { const kk = b.dataset.k; if (kk !== 'magnet' && kk !== 'hide') b.classList.toggle('on', kk === k); });
+  document.querySelectorAll('#favBar .tb').forEach(b => b.classList.toggle('on', b.dataset.k === k));
 }
 function textPrompt(cb) {
   const m = document.createElement('div'); m.className = 'mb on';
@@ -918,6 +985,7 @@ async function loadTickers() {
 const QUOTES = ['USDT','USDC','FDUSD','BTC','ETH','BNB','TRY','EUR','JPY','BRL'];
 const splitSym = s => { for (const q of QUOTES) if (s.endsWith(q) && s.length > q.length) return [s.slice(0, -q.length), q]; return [s, '']; };
 function renderWL() {
+  if (act()) $('#favBtn').classList.toggle('on', S.watch.includes(act().cfg.sym));
   const a = act()?.cfg.sym;
   $('#wl').innerHTML = S.watch.map(s => { const t = TICK[s], [b, q] = splitSym(s); const chg = t ? (t.c - t.o) / t.o * 100 : 0; return `<div class="row${s === a ? ' sel' : ''}" data-s="${esc(s)}"><span class="s">${esc(b)}<small>/${esc(q)}</small></span><span class="p" data-p="${esc(s)}">${t ? fp(t.c, s) : '—'}</span><span class="chg ${cls(chg)}" data-c="${esc(s)}">${t ? pct(chg) : ''}</span></div>`; }).join('') || '<div style="padding:16px;color:var(--mute)">심볼 검색 창에서 ☆를 눌러 추가하세요.</div>';
 }
@@ -1053,7 +1121,7 @@ addEventListener('keydown', e => {
 
 /* ---------- boot ---------- */
 if (!LC) { document.body.innerHTML = '<p style="padding:40px;color:#d8dee7">차트 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침하세요.</p>'; }
-else { WS.open(); applyLayout(); loadTickers(); setTool('cursor'); }
+else { WS.open(); applyLayout(); loadTickers(); renderFav(); setTool('cursor'); }
 }
 </script>
 </body>
