@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12161d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Candleworks · 실시간 차트</title>
+<meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
+<style>
+:root{
+  --bg:#0c0f14;--panel:#12161d;--panel2:#171c25;--line:#222a35;--line2:#2c3542;
+  --ink:#d8dee7;--mute:#7c8796;--dim:#566070;--acc:#3d7bfd;--up:#1fc796;--dn:#f0506e;
+  --upa:rgba(31,199,150,.14);--dna:rgba(240,80,110,.14);
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 "Pretendard Variable",Pretendard,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+.up{color:var(--up)}.dn{color:var(--dn)}
+#app{display:grid;grid-template-rows:48px minmax(0,1fr) 26px;grid-template-columns:44px minmax(0,1fr) 320px;height:100vh}
+header{grid-column:1/-1;display:flex;align-items:center;gap:4px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--panel);overflow-x:auto;scrollbar-width:none}
+header::-webkit-scrollbar{display:none}
+header>*,.stats>div{flex:none}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;letter-spacing:-.01em;margin-right:8px;white-space:nowrap}
+.logo svg{flex:none}
+.sep{width:1px;height:22px;background:var(--line2);margin:0 6px;flex:none}
+.hb{height:32px;padding:0 9px;border-radius:6px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--ink);flex:none}
+.hb:hover{background:var(--panel2)}
+.hb.on{color:var(--acc);background:rgba(61,123,253,.12)}
+.hb svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6}
+#symBtn{font-weight:700;font-size:14px}
+.tf{min-width:34px;justify-content:center;padding:0 6px;color:var(--mute)}
+.tf.on{color:var(--ink);background:var(--panel2)}
+select.hb{background:var(--panel);border:1px solid var(--line2);padding:0 6px;appearance:auto}
+.stats{display:flex;gap:16px;margin-left:auto;padding-left:16px;white-space:nowrap;align-items:center}
+.stats b{font-size:16px}
+.stats small{display:block;color:var(--mute);font-size:11px}
+.stats div{line-height:1.25}
+#conn{width:8px;height:8px;border-radius:50%;background:var(--dn);flex:none;margin-left:12px}
+#conn.ok{background:var(--up);box-shadow:0 0 8px var(--up)}
+/* left tools */
+#tools{grid-row:2;border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:2px;overflow-y:auto}
+.tb{width:36px;height:36px;border-radius:6px;display:grid;place-items:center;color:var(--mute)}
+.tb:hover{background:var(--panel2);color:var(--ink)}
+.tb.on{color:var(--acc);background:rgba(61,123,253,.14)}
+.tb svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.tsep{width:24px;height:1px;background:var(--line2);margin:4px 0}
+/* grid */
+#grid{grid-row:2;display:grid;gap:1px;background:var(--line);overflow:hidden}
+#grid.l1{grid-template:minmax(0,1fr)/minmax(0,1fr)}
+#grid.l2h{grid-template:minmax(0,1fr)/repeat(2,minmax(0,1fr))}
+#grid.l2v{grid-template:repeat(2,minmax(0,1fr))/minmax(0,1fr)}
+#grid.l3{grid-template:repeat(2,minmax(0,1fr))/minmax(0,1.6fr) minmax(0,1fr)}
+#grid.l3 .cell:first-child{grid-row:1/3}
+#grid.l4{grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr))}
+.cell{position:relative;background:var(--bg);overflow:hidden;outline:1px solid transparent;outline-offset:-1px}
+#grid:not(.l1) .cell.act{outline-color:var(--acc)}
+.box{position:absolute;inset:0}
+.ov{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
+.ov.draw{pointer-events:auto;cursor:crosshair;touch-action:none}
+.lg{position:absolute;left:10px;top:8px;z-index:4;pointer-events:none;font-size:12px;max-width:calc(100% - 90px)}
+.lg .t,.lg .cd,.lg .il{background:rgba(12,15,20,.7);border-radius:4px;padding:1px 4px;width:max-content;max-width:100%}
+.lg .t{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.lg .nm{font-weight:700;font-size:14px;pointer-events:auto;cursor:pointer}
+.lg .nm:hover{color:var(--acc)}
+.lg .k{color:var(--mute)}
+.lg .il{display:flex;gap:8px;align-items:center;margin-top:2px;width:max-content;max-width:100%;pointer-events:auto;padding:1px 4px 1px 0;border-radius:4px}
+.lg .il .x{color:var(--dim);width:18px;height:18px;border-radius:4px;display:none;place-items:center}
+.lg .il:hover .x{display:grid}.lg .il .x:hover{color:var(--dn);background:var(--panel2)}
+.lg .cd{color:var(--mute);font-size:11px}
+.eb{position:absolute;bottom:40px;left:8px;z-index:6;display:flex;gap:2px;align-items:center;background:var(--panel2);border:1px solid var(--line2);border-radius:9px;padding:3px;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:calc(100% - 90px);overflow-x:auto;scrollbar-width:none}
+.cell:has(.rpb) .eb{bottom:88px}
+.eb button{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;color:var(--mute);flex:none}
+.eb button:hover,.eb button.on{background:var(--line);color:var(--ink)}.eb .dl:hover{color:var(--dn)}
+.eb .sw{width:14px;height:14px;border-radius:50%}.eb .es{width:1px;height:20px;background:var(--line2);margin:0 3px;flex:none}
+.eb svg,.rpb svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.rpb{position:absolute;left:50%;transform:translateX(-50%);bottom:42px;z-index:6;display:flex;gap:4px;align-items:center;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:4px 6px;box-shadow:0 8px 24px rgba(0,0,0,.45);white-space:nowrap}
+.rpb button{height:34px;min-width:34px;border-radius:7px;display:grid;place-items:center;color:var(--ink);padding:0 6px}
+.rpb button:hover{background:var(--line)}.rpb .pp{background:var(--acc);color:#fff}.rpb .pp svg{fill:#fff}
+.rpb select{height:30px;background:var(--panel);border:1px solid var(--line2);border-radius:6px;padding:0 4px}
+.rpb .rpd{color:var(--mute);font-size:12px;padding:0 6px}.rpb .end{color:var(--dn);font-weight:600}
+.hint{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);z-index:6;background:var(--acc);color:#fff;padding:10px 16px;border-radius:8px;pointer-events:none;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.4);text-align:center}
+.msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);z-index:5;pointer-events:none;text-align:center;padding:20px}
+/* side */
+aside{grid-row:2;border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;overflow:hidden}
+.tabs{display:flex;border-bottom:1px solid var(--line);flex:none}
+.tabs button{flex:1;height:38px;color:var(--mute);font-weight:600;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--ink);border-color:var(--acc)}
+.pane{flex:1;overflow-y:auto;display:none}
+.pane.on{display:block}
+.row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 64px;gap:6px;padding:6px 12px;align-items:center;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.02)}
+.row:hover{background:var(--panel2)}
+.row.sel{background:rgba(61,123,253,.1)}
+.row .s{font-weight:600}.row .s small{color:var(--mute);font-weight:400}
+.row .p{text-align:right}
+.chg{text-align:right;font-weight:600;border-radius:4px;padding:2px 4px}
+.flu{animation:fu .7s}.fld{animation:fd .7s}
+@keyframes fu{from{background:var(--upa)}}@keyframes fd{from{background:var(--dna)}}
+.hd{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 64px;gap:6px;padding:8px 12px;color:var(--dim);font-size:11px;position:sticky;top:0;background:var(--panel);z-index:1}
+.hd span:not(:first-child){text-align:right}
+.ob{font-size:12px}
+.obr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:2px 12px;position:relative}
+.obr span{position:relative;z-index:1}.obr span:not(:first-child){text-align:right}
+.obr i{position:absolute;right:0;top:1px;bottom:1px;z-index:0}
+.obr.a i{background:var(--dna)}.obr.b i{background:var(--upa)}
+.spr{padding:8px 12px;font-size:16px;font-weight:700;border-block:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline}
+.spr small{font-size:11px;color:var(--mute);font-weight:400}
+.tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:2px 12px;font-size:12px}
+.tr span:not(:first-child){text-align:right}.tr span:last-child{color:var(--mute)}
+.info{padding:12px;border-top:1px solid var(--line);flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:12px}
+.info small{color:var(--mute);display:block;font-size:11px}
+footer{grid-column:1/-1;border-top:1px solid var(--line);background:var(--panel);display:flex;align-items:center;gap:14px;padding:0 12px;color:var(--mute);font-size:11px;white-space:nowrap;overflow:hidden}
+footer a{color:var(--mute)}
+/* modal */
+.mb{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:none;align-items:flex-start;justify-content:center;padding:8vh 16px 16px}
+.mb.on{display:flex}
+.md{background:var(--panel);border:1px solid var(--line2);border-radius:10px;width:min(620px,100%);max-height:80vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.mh{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);font-weight:700;font-size:15px}
+.mh .cl{margin-left:auto;width:32px;height:32px;border-radius:6px;color:var(--mute);font-size:18px}
+.mh .cl:hover{background:var(--panel2);color:var(--ink)}
+.si{width:100%;background:var(--bg);border:1px solid var(--line2);border-radius:8px;height:42px;padding:0 12px;font-size:16px;outline:none}
+.si:focus{border-color:var(--acc)}
+.qt{display:flex;gap:4px;padding:8px 16px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.qt button{padding:5px 10px;border-radius:6px;color:var(--mute);font-weight:600}
+.qt button.on{background:var(--panel2);color:var(--ink)}
+.ml{overflow-y:auto;flex:1}
+.sr{display:grid;grid-template-columns:28px minmax(0,1.3fr) minmax(0,1fr) 72px minmax(0,.9fr);gap:8px;align-items:center;padding:8px 16px;cursor:pointer}
+.sr:hover,.sr.hi{background:var(--panel2)}
+.sr .st{color:var(--dim);font-size:16px;width:28px;height:28px;border-radius:6px}
+.sr .st.on{color:#f5c542}
+.sr span{text-align:right}.sr .n{text-align:left;font-weight:600}.sr .n small{color:var(--mute);font-weight:400}
+.sr .v{color:var(--mute)}
+.ig{padding:12px 16px;display:grid;gap:6px}
+.ig h4{margin:8px 0 2px;color:var(--mute);font-size:11px;font-weight:600}
+.ii{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:var(--bg);flex-wrap:wrap}
+.ii .sw{width:10px;height:10px;border-radius:2px;flex:none}
+.ii b{font-weight:600;flex:1;min-width:120px}
+.ii label{color:var(--mute);font-size:12px;display:flex;align-items:center;gap:4px}
+.ii input{width:58px;background:var(--panel);border:1px solid var(--line2);border-radius:5px;height:28px;padding:0 6px;font-size:13px}
+.btn{height:30px;padding:0 12px;border-radius:6px;background:var(--panel2);border:1px solid var(--line2);font-weight:600}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.av{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+.av button{text-align:left;padding:9px 10px;border-radius:8px;background:var(--bg);border:1px solid transparent}
+.av button:hover{border-color:var(--acc)}
+.av small{display:block;color:var(--mute);font-size:11px}
+.af{display:flex;gap:8px;flex-wrap:wrap;align-items:end;padding:14px 16px}
+.af label{display:grid;gap:4px;color:var(--mute);font-size:12px}
+.af input,.af select{background:var(--bg);border:1px solid var(--line2);border-radius:6px;height:36px;padding:0 10px;font-size:15px}
+.al{display:flex;justify-content:space-between;align-items:center;padding:8px 16px;border-top:1px solid var(--line)}
+#toast{position:fixed;right:16px;bottom:40px;z-index:60;display:grid;gap:8px}
+.tst{background:var(--panel2);border:1px solid var(--line2);border-left:3px solid var(--acc);border-radius:8px;padding:10px 14px;min-width:240px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:ti .25s}
+@keyframes ti{from{transform:translateY(8px);opacity:0}}
+.lay{display:flex;gap:2px}
+.lay svg{width:20px;height:16px}
+#app.noside{grid-template-columns:44px minmax(0,1fr) 0}#app.noside aside{display:none}
+#panBtn{display:inline-flex}
+@media (max-width:980px){#app{grid-template-columns:40px minmax(0,1fr)}.stats .x2{display:none}
+ aside{display:none;position:fixed;left:0;right:0;bottom:0;height:62vh;z-index:40;border:1px solid var(--line2);border-radius:14px 14px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.5);padding-bottom:env(safe-area-inset-bottom)}
+ #app.side aside{display:flex}
+ #app.noside{grid-template-columns:40px minmax(0,1fr)}
+ .grab{display:block!important}}
+@media (max-width:700px){
+ #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;padding-top:env(safe-area-inset-top)}
+ #app.noside{grid-template-columns:minmax(0,1fr)}
+ header{height:auto;flex-wrap:wrap;padding:6px 8px;gap:2px;overflow:visible}
+ .logo{font-size:0;gap:0;margin-right:2px}.sep,#lays,#fsBtn,.tfx,footer{display:none!important}
+ #tfs{order:5;width:100%;overflow-x:auto;scrollbar-width:none}#tfs .tf{flex:1;height:34px}
+ .stats{display:flex;margin-left:auto;padding-left:6px;gap:0}.stats>div:not(:first-child){display:none}.stats b{font-size:15px}
+ #conn{margin-left:8px}
+ #symBtn{font-size:15px}
+ select.hb{height:32px;font-size:13px}
+ .hb{padding:0 7px}.hbt{display:none}
+ #tools{grid-row:3;flex-direction:row;border-right:0;border-top:1px solid var(--line);overflow-x:auto;padding:4px 6px calc(4px + env(safe-area-inset-bottom));gap:4px;scrollbar-width:none}
+ #tools::-webkit-scrollbar,#tfs::-webkit-scrollbar{display:none}
+ .tb{width:42px;height:42px;flex:none}.tsep{width:1px;height:24px;margin:0 2px;flex:none}
+ #grid{grid-row:2}
+ .lg{left:6px;top:4px;font-size:11px;max-width:calc(100% - 70px)}.lg .nm{font-size:13px}.lg .cd{display:none}
+ .lg .il .x{display:grid}
+ aside{height:70dvh}
+ .mb{padding:0;align-items:flex-end}.md{width:100%;max-height:88dvh;border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+ .ii input{font-size:16px;width:64px}.af input,.af select{font-size:16px}
+ .sr{grid-template-columns:32px minmax(0,1.3fr) minmax(0,1fr) 64px;padding:10px 12px}.sr .v{display:none}
+ .row{padding:10px 12px}
+ #toast{left:12px;right:12px;bottom:70px}
+ .eb{bottom:34px;left:6px;right:6px;max-width:none}
+ .rpb{bottom:34px;max-width:calc(100% - 12px)}.rpb .rpd{display:none}
+ .cell:has(.rpb) .eb{bottom:84px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="logo"><svg width="22" height="22" viewBox="0 0 22 22"><rect x="3" y="7" width="4" height="9" rx="1" fill="#1fc796"/><path d="M5 3v4M5 16v3" stroke="#1fc796" stroke-width="1.6"/><rect x="9.5" y="4" width="4" height="8" rx="1" fill="#f0506e"/><path d="M11.5 1.5V4M11.5 12v4" stroke="#f0506e" stroke-width="1.6"/><rect x="16" y="9" width="4" height="8" rx="1" fill="#3d7bfd"/><path d="M18 6v3M18 17v3" stroke="#3d7bfd" stroke-width="1.6"/></svg>Candleworks</div>
+  <button class="hb" id="symBtn" title="심볼 검색 (아무 글자나 입력)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><span>BTCUSDT</span></button>
+  <div class="sep"></div>
+  <div id="tfs" style="display:flex;gap:2px"></div>
+  <select class="hb tfx" id="tfSel" title="다른 주기"></select>
+  <div class="sep"></div>
+  <select class="hb" id="typeSel" title="차트 종류">
+    <option value="candle">캔들</option><option value="hollow">빈 캔들</option><option value="ha">하이킨아시</option><option value="bar">바</option><option value="line">라인</option><option value="area">영역</option><option value="base">베이스라인</option>
+  </select>
+  <button class="hb" id="indBtn"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 4 8-9"/><path d="M3 21h18"/></svg><span class="hbt">지표</span></button>
+  <button class="hb" id="alertBtn"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="hbt">알림</span></button>
+  <button class="hb" id="rpBtn" title="바 리플레이 (과거 차트를 한 봉씩 다시 보기)"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M10.5 9.5l4 2.5-4 2.5z"/></svg><span class="hbt">리플레이</span></button>
+  <div class="sep"></div>
+  <div class="lay" id="lays"></div>
+  <div class="sep"></div>
+  <button class="hb" id="logBtn" title="로그 스케일">log</button>
+  <button class="hb" id="shotBtn" title="스냅샷 저장"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l1.5-3h5L16 7"/></svg></button>
+  <button class="hb" id="panBtn" title="시세 패널 (관심종목·호가·체결)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg><span class="hbt">시세</span></button>
+  <button class="hb" id="fsBtn" title="전체화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <div class="stats">
+    <div><b id="sPrice">—</b><small id="sSym">—</small></div>
+    <div><span id="sChg">—</span><small>24h 변동</small></div>
+    <div class="x2"><span id="sHigh">—</span><small>24h 고가</small></div>
+    <div class="x2"><span id="sLow">—</span><small>24h 저가</small></div>
+    <div class="x2"><span id="sVol">—</span><small>24h 거래대금</small></div>
+  </div>
+  <div id="conn" title="연결 상태"></div>
+</header>
+
+<nav id="tools"></nav>
+<main id="grid" class="l1"></main>
+
+<aside>
+  <div class="grab" style="display:none;flex:none;padding:8px 0 2px;text-align:center"><button id="sideX" style="width:100%;height:24px" title="닫기"><span style="display:inline-block;width:40px;height:4px;border-radius:2px;background:var(--line2)"></span></button></div>
+  <div class="tabs" id="tabs"><button data-t="wl" class="on">관심종목</button><button data-t="ob">호가</button><button data-t="tr">체결</button></div>
+  <div class="pane on" id="p-wl"><div class="hd"><span>심볼</span><span>현재가</span><span>24h</span></div><div id="wl"></div></div>
+  <div class="pane ob" id="p-ob"><div class="hd" style="grid-template-columns:repeat(3,minmax(0,1fr))"><span>가격</span><span>수량</span><span>누적</span></div><div id="asks"></div><div class="spr" id="spr">—</div><div id="bids"></div></div>
+  <div class="pane" id="p-tr"><div class="hd" style="grid-template-columns:repeat(3,minmax(0,1fr))"><span>가격</span><span>수량</span><span>시간</span></div><div id="trs"></div></div>
+  <div class="info" id="info"></div>
+</aside>
+
+<footer><span id="clock"></span><span>데이터: Binance 공개 시세 (REST · WebSocket)</span><span id="fInfo"></span><span style="margin-left:auto">단축키: 글자 입력 = 심볼 검색 · Esc = 도구 해제 · Del = 선택한 도형 삭제 · Alt+H/T/R/F = 수평선/추세선/사각형/피보나치</span></footer>
+</div>
+
+<div class="mb" id="symM"><div class="md">
+  <div class="mh">심볼 검색<button class="cl" data-close>×</button></div>
+  <div style="padding:12px 16px 8px"><input class="si" id="symQ" placeholder="예: BTC, ETHUSDT, SOL" autocomplete="off" spellcheck="false"></div>
+  <div class="qt" id="quotes"></div>
+  <div class="ml" id="symL"></div>
+</div></div>
+
+<div class="mb" id="indM"><div class="md">
+  <div class="mh">지표<button class="cl" data-close>×</button></div>
+  <div class="ml"><div class="ig"><h4>적용된 지표</h4><div id="indOn" style="display:grid;gap:6px"></div><h4>추가하기</h4><div class="av" id="indAv"></div></div></div>
+</div></div>
+
+<div class="mb" id="alM"><div class="md">
+  <div class="mh">가격 알림<button class="cl" data-close>×</button></div>
+  <form class="af" id="alF">
+    <label>심볼<input id="alS" style="width:130px" readonly></label>
+    <label>조건<select id="alC"><option value="up">이상으로 상승하면</option><option value="dn">이하로 하락하면</option></select></label>
+    <label>가격<input id="alP" type="number" step="any" style="width:150px" required></label>
+    <button class="btn pri" style="height:36px">알림 추가</button>
+  </form>
+  <div class="ml" id="alL"></div>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+window.addEventListener('error', function (e) {
+  var b = document.getElementById('bootErr'); if (!b) { b = document.createElement('div'); b.id = 'bootErr'; b.style.cssText = 'position:fixed;left:16px;right:16px;bottom:40px;z-index:99;background:#2a1218;color:#ffd6de;border:1px solid #f0506e;border-radius:8px;padding:12px 14px;font:13px/1.5 system-ui,sans-serif'; document.body.appendChild(b); }
+  b.textContent = '오류: ' + (e.message || e) + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '') + ' · 파일을 내려받아 크롬이나 엣지 브라우저에서 직접 열어 주세요.';
+});
+</script>
+<!--LIB-->
+<script>
+{
+const LC = window.LightweightCharts;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const C = {bg:'#0c0f14', grid:'#161c24', line:'#222a35', txt:'#8a95a5', up:'#1fc796', dn:'#f0506e', acc:'#3d7bfd'};
+const PAL = ['#f5b74a','#4c9aff','#c678dd','#2ec4b6','#ff7a59','#e5e7eb','#a3e635','#f472b6'];
+const TZ = -new Date().getTimezoneOffset() * 60;
+const TFS = ['1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d','3d','1w','1M'];
+const QUICK = ['1m','5m','15m','1h','4h','1d','1w'];
+const TFSEC = {m:60,h:3600,d:86400,w:604800,M:2592000};
+const tfSec = tf => parseInt(tf) * TFSEC[tf.slice(-1)];
+const tfName = tf => ({m:'분',h:'시간',d:'일',w:'주',M:'개월'})[tf.slice(-1)] ? parseInt(tf) + ({m:'분',h:'시간',d:'일',w:'주',M:'개월'})[tf.slice(-1)] : tf;
+
+/* ---------- persisted state ---------- */
+const DEF = {
+  layout:'l1', active:0,
+  cells:[
+    {sym:'BTCUSDT',tf:'1h',type:'candle',log:false,inds:[{k:'vol',p:[]},{k:'ema',p:[20]},{k:'ema',p:[50]}]},
+    {sym:'ETHUSDT',tf:'1h',type:'candle',log:false,inds:[{k:'vol',p:[]},{k:'rsi',p:[14]}]},
+    {sym:'SOLUSDT',tf:'15m',type:'candle',log:false,inds:[{k:'vol',p:[]},{k:'bb',p:[20,2]}]},
+    {sym:'XRPUSDT',tf:'4h',type:'candle',log:false,inds:[{k:'vol',p:[]},{k:'macd',p:[12,26,9]}]}
+  ],
+  watch:['BTCUSDT','ETHUSDT','SOLUSDT','XRPUSDT','BNBUSDT','DOGEUSDT','ADAUSDT','AVAXUSDT','LINKUSDT','SUIUSDT','TRXUSDT','TONUSDT'],
+  draw:{}, alerts:[]
+};
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem('cw1') || '{}')); } catch(e) { S = structuredClone(DEF); }
+let saveT;
+const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('cw1', JSON.stringify(S)); } catch(e) {} }, 300); };
+
+/* ---------- formatting ---------- */
+const SYM = {}; // sym -> {dec, tick, base, quote}
+const decOf = p => p >= 1000 ? 2 : p >= 10 ? 3 : p >= 1 ? 4 : p >= 0.01 ? 5 : 8;
+const fp = (v, sym) => { if (v == null || isNaN(v)) return '—'; const d = SYM[sym]?.dec ?? decOf(Math.abs(v)); return (+v).toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d}); };
+const fc = v => { v = +v; const a = Math.abs(v); return a >= 1e9 ? (v/1e9).toFixed(2)+'B' : a >= 1e6 ? (v/1e6).toFixed(2)+'M' : a >= 1e3 ? (v/1e3).toFixed(2)+'K' : a >= 1 ? v.toFixed(2) : v.toPrecision(3); };
+const pct = v => (v >= 0 ? '+' : '') + (+v).toFixed(2) + '%';
+const cls = v => v >= 0 ? 'up' : 'dn';
+const hhmmss = ms => { const d = new Date(ms); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2,'0')).join(':'); };
+
+/* ---------- Binance REST ---------- */
+const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
+let restI = 0;
+async function api(path) {
+  let err;
+  for (let k = 0; k < REST.length; k++) {
+    const b = REST[(restI + k) % REST.length];
+    try { const r = await fetch(b + path); if (!r.ok) throw new Error('HTTP ' + r.status); restI = (restI + k) % REST.length; return await r.json(); }
+    catch(e) { err = e; }
+  }
+  throw err;
+}
+async function symInfo(sym) {
+  if (SYM[sym]?.tick) return SYM[sym];
+  const j = await api('/api/v3/exchangeInfo?symbol=' + sym);
+  const s = j.symbols[0];
+  const f = s.filters.find(x => x.filterType === 'PRICE_FILTER');
+  const t = f.tickSize.replace(/0+$/, '');
+  const dec = t.includes('.') ? t.split('.')[1].length : 0;
+  SYM[sym] = Object.assign(SYM[sym] || {}, {dec, tick:parseFloat(f.tickSize), base:s.baseAsset, quote:s.quoteAsset});
+  return SYM[sym];
+}
+
+/* ---------- Binance WebSocket (one combined socket) ---------- */
+const WS = {
+  urls:['wss://stream.binance.com:9443/stream','wss://data-stream.binance.vision/stream'], ui:0, sock:null, subs:new Map(), id:1, q:[],
+  open() {
+    const s = new WebSocket(this.urls[this.ui]); this.sock = s; let opened = false;
+    s.onopen = () => { opened = true; $('#conn').className = 'ok'; $('#conn').title = '실시간 연결됨'; const p = [...this.subs.keys()]; for (let i = 0; i < p.length; i += 100) this.send('SUBSCRIBE', p.slice(i, i+100)); };
+    s.onmessage = e => { const m = JSON.parse(e.data); if (!m.stream) return; const hs = this.subs.get(m.stream); if (hs) hs.forEach(h => { try { h(m.data); } catch(err) { console.error(err); } }); };
+    s.onclose = () => { $('#conn').className = ''; $('#conn').title = '재연결 중…'; if (!opened) this.ui = (this.ui + 1) % this.urls.length; setTimeout(() => this.open(), 1500); };
+    s.onerror = () => {};
+  },
+  send(method, params) { if (this.sock && this.sock.readyState === 1 && params.length) this.sock.send(JSON.stringify({method, params, id:this.id++})); },
+  on(stream, h) {
+    let set = this.subs.get(stream);
+    if (!set) { set = new Set(); this.subs.set(stream, set); this.send('SUBSCRIBE', [stream]); }
+    set.add(h);
+    return () => { set.delete(h); if (!set.size) { this.subs.delete(stream); this.send('UNSUBSCRIBE', [stream]); } };
+  }
+};
+
+/* ---------- indicator math ---------- */
+const smaA = (a, n) => { const o = Array(a.length).fill(null); let s = 0, c = 0; for (let i = 0; i < a.length; i++) { const v = a[i]; if (v == null) { s = 0; c = 0; continue; } s += v; c++; if (c > n) { s -= a[i-n]; c = n; } if (c === n) o[i] = s / n; } return o; };
+const emaA = (a, n) => { const o = Array(a.length).fill(null); const k = 2 / (n + 1); let e = null, s = 0, c = 0; for (let i = 0; i < a.length; i++) { const v = a[i]; if (v == null) continue; if (e == null) { s += v; c++; if (c === n) { e = s / n; o[i] = e; } } else { e = v * k + e * (1 - k); o[i] = e; } } return o; };
+const rmaA = (a, n) => { const o = Array(a.length).fill(null); let e = null, s = 0, c = 0; for (let i = 0; i < a.length; i++) { const v = a[i]; if (v == null) continue; if (e == null) { s += v; c++; if (c === n) { e = s / n; o[i] = e; } } else { e = (e * (n - 1) + v) / n; o[i] = e; } } return o; };
+const trA = b => b.map((x, i) => i ? Math.max(x.high - x.low, Math.abs(x.high - b[i-1].close), Math.abs(x.low - b[i-1].close)) : x.high - x.low);
+const S2 = (b, a) => { const o = []; for (let i = 0; i < b.length; i++) if (a[i] != null && isFinite(a[i])) o.push({time:b[i].time, value:a[i]}); return o; };
+const L = (name, data, color, extra) => Object.assign({name, data, color, type:'line'}, extra);
+
+const IND = {
+  vol:{name:'거래량', d:'Volume', pane:'vol', pn:[], calc:b => [{name:'Vol', type:'hist', data:b.map(x => ({time:x.time, value:x.volume, color:x.close >= x.open ? 'rgba(31,199,150,.45)' : 'rgba(240,80,110,.45)'}))}]},
+  sma:{name:'단순 이동평균', d:'SMA', pane:'main', pn:['기간'], dp:[20], calc:(b,[n]) => [L('SMA '+n, S2(b, smaA(b.map(x=>x.close), n)))]},
+  ema:{name:'지수 이동평균', d:'EMA', pane:'main', pn:['기간'], dp:[50], calc:(b,[n]) => [L('EMA '+n, S2(b, emaA(b.map(x=>x.close), n)))]},
+  wma:{name:'가중 이동평균', d:'WMA', pane:'main', pn:['기간'], dp:[30], calc:(b,[n]) => { const c = b.map(x=>x.close), o = c.map((_, i) => { if (i < n-1) return null; let s = 0; for (let j = 0; j < n; j++) s += c[i-j] * (n - j); return s / (n * (n + 1) / 2); }); return [L('WMA '+n, S2(b, o))]; }},
+  bb:{name:'볼린저 밴드', d:'Bollinger Bands', pane:'main', pn:['기간','배수'], dp:[20,2], calc:(b,[n,k]) => { const c = b.map(x=>x.close), m = smaA(c, n); const sd = c.map((_, i) => { if (m[i] == null) return null; let s = 0; for (let j = i-n+1; j <= i; j++) s += (c[j]-m[i])**2; return Math.sqrt(s/n); }); return [L('상단', S2(b, m.map((v,i) => v==null?null:v+k*sd[i])), null, {w:1}), L('기준', S2(b, m), null, {w:1, dash:2}), L('하단', S2(b, m.map((v,i) => v==null?null:v-k*sd[i])), null, {w:1})]; }},
+  vwap:{name:'VWAP (일 단위 리셋)', d:'VWAP', pane:'main', pn:[], calc:b => { let pv = 0, vv = 0, day = -1; const o = b.map(x => { const d = Math.floor(x.ms / 864e5); if (d !== day) { day = d; pv = 0; vv = 0; } pv += (x.high + x.low + x.close) / 3 * x.volume; vv += x.volume; return vv ? pv / vv : null; }); return [L('VWAP', S2(b, o))]; }},
+  st:{name:'슈퍼트렌드', d:'SuperTrend', pane:'main', pn:['ATR 기간','배수'], dp:[10,3], calc:(b,[n,k]) => { const atr = rmaA(trA(b), n); const up = [], dn = []; let fu = null, fl = null, dir = 1; for (let i = 0; i < b.length; i++) { up.push(null); dn.push(null); if (atr[i] == null) continue; const hl = (b[i].high + b[i].low) / 2; let bu = hl + k * atr[i], bl = hl - k * atr[i]; const pc = b[i-1]?.close; if (fu != null) { fu = (bu < fu || pc > fu) ? bu : fu; fl = (bl > fl || pc < fl) ? bl : fl; } else { fu = bu; fl = bl; } if (dir === 1 && b[i].close < fl) dir = -1; else if (dir === -1 && b[i].close > fu) dir = 1; if (dir === 1) dn[i] = fl; else up[i] = fu; } const G = a => b.map((x, i) => a[i] == null ? {time:x.time} : {time:x.time, value:a[i]}); return [L('상승', G(dn), C.up, {w:2}), L('하락', G(up), C.dn, {w:2})]; }},
+  ichi:{name:'일목균형표', d:'Ichimoku', pane:'main', pn:['전환','기준','선행B'], dp:[9,26,52], calc:(b,[a,c2,d]) => { const mid = n => b.map((_, i) => { if (i < n-1) return null; let h = -Infinity, l = Infinity; for (let j = i-n+1; j <= i; j++) { h = Math.max(h, b[j].high); l = Math.min(l, b[j].low); } return (h+l)/2; }); const t = mid(a), k = mid(c2), sb = mid(d); const step = b.length > 1 ? b[1].time - b[0].time : 3600; const shift = (arr) => { const o = []; for (let i = 0; i < arr.length; i++) if (arr[i] != null) o.push({time:b[i].time + c2 * step, value:arr[i]}); return o.filter(p => p.time <= b[b.length-1].time); }; const sa = t.map((v,i) => v==null||k[i]==null?null:(v+k[i])/2); return [L('전환선', S2(b,t), '#4c9aff', {w:1}), L('기준선', S2(b,k), '#f0506e', {w:1}), L('선행A', shift(sa), 'rgba(31,199,150,.8)', {w:1}), L('선행B', shift(sb), 'rgba(240,80,110,.8)', {w:1})]; }},
+  rsi:{name:'상대강도지수', d:'RSI', pane:'new', pn:['기간'], dp:[14], lv:[70,30], calc:(b,[n]) => { const g = [null], l = [null]; for (let i = 1; i < b.length; i++) { const d = b[i].close - b[i-1].close; g.push(Math.max(d,0)); l.push(Math.max(-d,0)); } const ag = rmaA(g, n), al = rmaA(l, n); return [L('RSI '+n, S2(b, ag.map((v,i) => v==null?null:al[i]===0?100:100-100/(1+v/al[i]))), '#c678dd')]; }},
+  macd:{name:'MACD', d:'MACD', pane:'new', pn:['단기','장기','시그널'], dp:[12,26,9], calc:(b,[f,s,g]) => { const c = b.map(x=>x.close), ef = emaA(c,f), es = emaA(c,s); const m = ef.map((v,i) => v==null||es[i]==null?null:v-es[i]); const sg = emaA(m, g); const h = m.map((v,i) => v==null||sg[i]==null?null:v-sg[i]); return [{name:'Hist', type:'hist', data:b.map((x,i) => h[i]==null?null:{time:x.time, value:h[i], color:h[i] >= 0 ? (h[i] >= (h[i-1]??0) ? 'rgba(31,199,150,.75)' : 'rgba(31,199,150,.35)') : (h[i] <= (h[i-1]??0) ? 'rgba(240,80,110,.75)' : 'rgba(240,80,110,.35)')}).filter(Boolean)}, L('MACD', S2(b,m), '#4c9aff'), L('Signal', S2(b,sg), '#ff7a59')]; }},
+  stoch:{name:'스토캐스틱', d:'Stochastic', pane:'new', pn:['%K','스무딩','%D'], dp:[14,3,3], lv:[80,20], calc:(b,[n,sm,dd]) => { const raw = b.map((_, i) => { if (i < n-1) return null; let h = -Infinity, l = Infinity; for (let j = i-n+1; j <= i; j++) { h = Math.max(h, b[j].high); l = Math.min(l, b[j].low); } return h === l ? 50 : (b[i].close - l) / (h - l) * 100; }); const k = smaA(raw, sm), d = smaA(k, dd); return [L('%K', S2(b,k), '#4c9aff'), L('%D', S2(b,d), '#ff7a59')]; }},
+  atr:{name:'ATR', d:'Average True Range', pane:'new', pn:['기간'], dp:[14], calc:(b,[n]) => [L('ATR '+n, S2(b, rmaA(trA(b), n)), '#2ec4b6')]},
+  obv:{name:'OBV', d:'On-Balance Volume', pane:'new', pn:[], calc:b => { let v = 0; return [L('OBV', b.map((x,i) => { if (i) v += x.close > b[i-1].close ? x.volume : x.close < b[i-1].close ? -x.volume : 0; return {time:x.time, value:v}; }), '#f5b74a')]; }},
+  cci:{name:'CCI', d:'Commodity Channel Index', pane:'new', pn:['기간'], dp:[20], lv:[100,-100], calc:(b,[n]) => { const tp = b.map(x => (x.high+x.low+x.close)/3), m = smaA(tp, n); return [L('CCI '+n, S2(b, tp.map((v,i) => { if (m[i]==null) return null; let md = 0; for (let j = i-n+1; j <= i; j++) md += Math.abs(tp[j]-m[i]); md /= n; return md ? (v-m[i])/(0.015*md) : 0; })), '#a3e635')]; }}
+};
+
+/* ---------- drawing tools ---------- */
+const TOOLS = [
+  {k:'cursor', t:'커서 (도형을 눌러 선택·이동)', i:'<path d="M5 3l13 7-6 1.5L9.5 18z"/>'},
+  0,
+  {k:'trend', t:'추세선 (Alt+T)', i:'<path d="M4 19L20 5"/><circle cx="4" cy="19" r="1.6"/><circle cx="20" cy="5" r="1.6"/>'},
+  {k:'ext', t:'연장선 (양쪽 끝까지)', i:'<path d="M2 21L22 3"/><circle cx="8" cy="15.6" r="1.6"/><circle cx="16" cy="8.4" r="1.6"/>'},
+  {k:'ray', t:'반직선', i:'<path d="M4 18L21 6"/><circle cx="4" cy="18" r="1.6"/><path d="M17 6h4v4"/>'},
+  {k:'arrow', t:'화살표', i:'<path d="M4 20L19 5"/><path d="M11 5h8v8"/>'},
+  {k:'hline', t:'수평선 (Alt+H)', i:'<path d="M3 12h18"/><circle cx="12" cy="12" r="1.6"/>'},
+  {k:'hray', t:'수평 반직선', i:'<path d="M7 12h14"/><circle cx="7" cy="12" r="1.6"/>'},
+  {k:'vline', t:'수직선 (Alt+V)', i:'<path d="M12 3v18"/><circle cx="12" cy="12" r="1.6"/>'},
+  {k:'channel', t:'평행 채널 (점 3개)', i:'<path d="M3 15L15 4M9 20L21 9"/>'},
+  0,
+  {k:'rect', t:'사각형 (Alt+R)', i:'<rect x="4" y="6" width="16" height="12" rx="1"/>'},
+  {k:'ellipse', t:'원·타원', i:'<ellipse cx="12" cy="12" rx="9" ry="6.5"/>'},
+  {k:'brush', t:'붓 (자유 그리기)', i:'<path d="M3 17c3-1 4-6 7-6s3 5 6 4 4-6 5-8"/>'},
+  {k:'text', t:'메모', i:'<path d="M5 6V4h14v2M12 4v16M9 20h6"/>'},
+  0,
+  {k:'fib', t:'피보나치 되돌림 (Alt+F)', i:'<path d="M3 5h18M3 9.5h18M3 13.5h18M3 19h18"/><path d="M5 19L19 5" stroke-dasharray="2 2"/>'},
+  {k:'measure', t:'가격·기간 측정 (Alt+M)', i:'<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>'},
+  {k:'pos', t:'롱·숏 포지션 (진입, 목표 순서로 누르기)', i:'<rect x="4" y="4" width="16" height="7" rx="1"/><rect x="4" y="13" width="16" height="7" rx="1"/>'},
+  0,
+  {k:'magnet', t:'자석 모드 (OHLC에 붙이기)', i:'<path d="M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4z"/><path d="M6 8h4M14 8h4"/>', toggle:1},
+  {k:'hide', t:'도형 숨기기', i:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', toggle:1},
+  {k:'clear', t:'이 심볼의 도형 모두 삭제', i:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'}
+];
+let tool = 'cursor', magnet = false, hideDraw = false;
+const ONE = {hline:1, hray:1, vline:1, text:1};
+const FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+const FIBC = ['#8a95a5','#f0506e','#ff7a59','#f5b74a','#1fc796','#2ec4b6','#8a95a5'];
+const DCOL = {trend:'#4c9aff', ext:'#4c9aff', ray:'#4c9aff', arrow:'#ff7a59', hline:'#f5b74a', hray:'#f5b74a', vline:'#8a95a5', channel:'#2ec4b6', rect:'#c678dd', ellipse:'#f472b6', brush:'#f5b74a', fib:'#8a95a5', measure:'#3d7bfd', pos:'#d8dee7', text:'#e5e7eb'};
+const SWATCH = ['#4c9aff','#2ec4b6','#1fc796','#f5b74a','#ff7a59','#f0506e','#c678dd','#e5e7eb'];
+const drawsOf = sym => (S.draw[sym] ||= []);
+
+/* ---------- chart cell ---------- */
+class Cell {
+  constructor(i) {
+    this.i = i; this.tok = 0; this.bars = []; this.idx = new Map(); this.ser = [];
+    const el = this.el = document.createElement('div'); el.className = 'cell';
+    el.innerHTML = '<div class="box"></div><canvas class="ov"></canvas><div class="lg"></div><div class="msg">불러오는 중…</div>';
+    this.box = el.querySelector('.box'); this.ov = el.querySelector('.ov'); this.lg = el.querySelector('.lg'); this.msg = el.querySelector('.msg');
+    this.ctx = this.ov.getContext('2d');
+    el.addEventListener('pointerdown', () => setActive(this.i), true);
+    this.ov.addEventListener('pointerdown', e => this.dDown(e));
+    this.ov.addEventListener('pointermove', e => this.dMove(e));
+    this.ov.addEventListener('pointerup', () => this.dUp());
+    el.addEventListener('pointerdown', e => this.grab(e), true);
+    for (const ev of ['mousedown', 'touchstart']) el.addEventListener(ev, e => { if (this.block) e.stopPropagation(); }, true);
+    this.lg.addEventListener('click', e => {
+      const x = e.target.closest('[data-rm]'); if (x) { this.cfg.inds.splice(+x.dataset.rm, 1); save(); this.build(true); if (this === act()) renderIndM(); return; }
+      if (e.target.closest('.nm')) { setActive(this.i); openSym(); }
+    });
+  }
+  get cfg() { return S.cells[this.i]; }
+  async load() {
+    const tok = ++this.tok, {sym, tf} = this.cfg;
+    this.unsub?.(); this.unsub = null; this.noMore = false; this.loadingMore = false;
+    if (this.rp) { clearInterval(this.rpT); this.rp = null; this.renderRp(); }
+    this.msg.style.display = ''; this.msg.textContent = sym + ' ' + tfName(tf) + ' 불러오는 중…';
+    try {
+      const [k] = await Promise.all([api(`/api/v3/klines?symbol=${sym}&interval=${tf}&limit=1000`), symInfo(sym)]);
+      if (tok !== this.tok) return;
+      this.bars = k.map(toBar); this.reindex();
+      this.msg.style.display = 'none';
+      this.build(false);
+      this.unsub = WS.on(sym.toLowerCase() + '@kline_' + tf, d => this.onK(d.k));
+    } catch(e) {
+      if (tok !== this.tok) return;
+      this.msg.style.display = ''; this.msg.textContent = 'Binance에서 데이터를 받지 못했습니다 (' + e.message + '). 인터넷 연결을 확인하세요.';
+    }
+  }
+  reindex() { this.idx = new Map(this.bars.map((b, i) => [b.time, i])); }
+  mainData(b = this.vb()) {
+    const t = this.cfg.type;
+    if (t === 'line' || t === 'area' || t === 'base') return b.map(x => ({time:x.time, value:x.close}));
+    if (t === 'ha') { const o = []; for (let i = 0; i < b.length; i++) { const x = b[i], c = (x.open+x.high+x.low+x.close)/4, op = i ? (o[i-1].open + o[i-1].close)/2 : (x.open+x.close)/2; o.push({time:x.time, open:op, high:Math.max(x.high, op, c), low:Math.min(x.low, op, c), close:c}); } return o; }
+    return b.map(x => ({time:x.time, open:x.open, high:x.high, low:x.low, close:x.close}));
+  }
+  build(keep) {
+    const range = keep && this.chart ? this.chart.timeScale().getVisibleLogicalRange() : null;
+    if (this.chart) { this.chart.remove(); this.chart = null; }
+    if (!this.bars.length) return;
+    const B = this.vb();
+    const cfg = this.cfg, sym = cfg.sym, info = SYM[sym] || {};
+    const prec = info.dec ?? decOf(B.at(-1).close), mm = info.tick || Math.pow(10, -prec);
+    const ch = this.chart = LC.createChart(this.box, {
+      autoSize:true,
+      layout:{background:{type:'solid', color:C.bg}, textColor:C.txt, fontSize:11, fontFamily:'"Pretendard Variable",Pretendard,system-ui,sans-serif', attributionLogo:false, panes:{separatorColor:C.line, separatorHoverColor:'rgba(61,123,253,.4)', enableResize:true}},
+      grid:{vertLines:{color:C.grid}, horzLines:{color:C.grid}},
+      crosshair:{mode:0, vertLine:{color:'#566070', labelBackgroundColor:'#2c3542'}, horzLine:{color:'#566070', labelBackgroundColor:'#2c3542'}},
+      rightPriceScale:{borderColor:C.line, mode:cfg.log ? 1 : 0},
+      timeScale:{borderColor:C.line, timeVisible:true, secondsVisible:false, rightOffset:10, barSpacing:7},
+      localization:{locale:'ko-KR'}
+    });
+    const pf = {type:'custom', minMove:mm, formatter:v => fp(v, sym)};
+    const hasVol = cfg.inds.some(x => x.k === 'vol');
+    let m; const t = cfg.type;
+    if (t === 'line') m = ch.addSeries(LC.LineSeries, {color:C.acc, lineWidth:2, priceFormat:pf});
+    else if (t === 'area') m = ch.addSeries(LC.AreaSeries, {lineColor:C.acc, topColor:'rgba(61,123,253,.35)', bottomColor:'rgba(61,123,253,0)', lineWidth:2, priceFormat:pf});
+    else if (t === 'base') m = ch.addSeries(LC.BaselineSeries, {baseValue:{type:'price', price:B[Math.max(0, B.length-150)].close}, topLineColor:C.up, bottomLineColor:C.dn, topFillColor1:'rgba(31,199,150,.25)', topFillColor2:'rgba(31,199,150,0)', bottomFillColor1:'rgba(240,80,110,0)', bottomFillColor2:'rgba(240,80,110,.25)', priceFormat:pf});
+    else if (t === 'bar') m = ch.addSeries(LC.BarSeries, {upColor:C.up, downColor:C.dn, thinBars:false, priceFormat:pf});
+    else if (t === 'hollow') m = ch.addSeries(LC.CandlestickSeries, {upColor:'rgba(0,0,0,0)', downColor:C.dn, borderVisible:true, borderUpColor:C.up, borderDownColor:C.dn, wickUpColor:C.up, wickDownColor:C.dn, priceFormat:pf});
+    else m = ch.addSeries(LC.CandlestickSeries, {upColor:C.up, downColor:C.dn, borderVisible:false, wickUpColor:C.up, wickDownColor:C.dn, priceFormat:pf});
+    m.priceScale().applyOptions({scaleMargins:{top:0.08, bottom:hasVol ? 0.22 : 0.08}});
+    m.setData(this.mainData(B));
+    this.main = m; this.ser = [];
+    // indicators
+    let pane = 1, ci = 0;
+    cfg.inds.forEach((ind, n) => {
+      const def = IND[ind.k]; if (!def) return;
+      const outs = def.calc(B, ind.p);
+      const pi = def.pane === 'new' ? pane++ : 0;
+      const group = {n, ind, def, list:[]};
+      outs.forEach(o => {
+        let s;
+        if (o.type === 'hist') {
+          if (def.pane === 'vol') { s = ch.addSeries(LC.HistogramSeries, {priceScaleId:'vol', priceFormat:{type:'volume'}, lastValueVisible:false, priceLineVisible:false}, 0); s.priceScale().applyOptions({scaleMargins:{top:0.82, bottom:0}}); }
+          else s = ch.addSeries(LC.HistogramSeries, {priceLineVisible:false, lastValueVisible:false}, pi);
+        } else {
+          const color = o.color || PAL[ci++ % PAL.length];
+          o.color = color;
+          s = ch.addSeries(LC.LineSeries, {color, lineWidth:o.w || (def.pane === 'main' ? 1.5 : 1.5), lineStyle:o.dash || 0, priceLineVisible:false, lastValueVisible:def.pane !== 'main', crosshairMarkerVisible:false, priceFormat:def.pane === 'main' ? pf : {type:'price', precision:2, minMove:0.01}, lineType:0}, pi);
+        }
+        s.setData(o.data);
+        group.list.push({s, o});
+      });
+      if (def.lv && group.list[0]) def.lv.forEach(v => group.list[0].s.createPriceLine({price:v, color:'#3a4452', lineWidth:1, lineStyle:2, axisLabelVisible:false}));
+      this.ser.push(group);
+    });
+    try { ch.panes().forEach((p, k) => { if (k) p.setHeight(120); }); } catch(e) {}
+    const n = B.length;
+    if (range) ch.timeScale().setVisibleLogicalRange(range);
+    else ch.timeScale().setVisibleLogicalRange({from:n - 160, to:n + 10});
+    ch.subscribeCrosshairMove(p => { this.hoverT = p.time; this.hoverPt = p.point; this.legend(); });
+    ch.timeScale().subscribeVisibleLogicalRangeChange(r => { if (r && r.from < 30) this.more(); });
+    this.legend();
+  }
+  async more() {
+    if (this.loadingMore || this.noMore || !this.bars.length) return;
+    this.loadingMore = true; const tok = this.tok, {sym, tf} = this.cfg;
+    try {
+      const k = await api(`/api/v3/klines?symbol=${sym}&interval=${tf}&limit=1000&endTime=${this.bars[0].ms - 1}`);
+      if (tok !== this.tok) return;
+      if (!k.length) { this.noMore = true; return; }
+      const older = k.map(toBar).filter(b => b.time < this.bars[0].time);
+      if (!older.length) { this.noMore = true; return; }
+      const r = this.chart.timeScale().getVisibleLogicalRange();
+      this.bars = older.concat(this.bars); this.reindex(); if (this.rp && this.rp.n) this.rp.n += older.length;
+      this.build(false);
+      if (r) this.chart.timeScale().setVisibleLogicalRange({from:r.from + older.length, to:r.to + older.length});
+    } catch(e) {} finally { this.loadingMore = false; }
+  }
+  onK(k) {
+    if (!this.chart) return;
+    const b = toBar([k.t, k.o, k.h, k.l, k.c, k.v]);
+    const last = this.bars.at(-1);
+    if (last && last.time === b.time) this.bars[this.bars.length-1] = b;
+    else if (!last || b.time > last.time) { this.bars.push(b); this.idx.set(b.time, this.bars.length-1); }
+    else return;
+    checkAlerts(this.cfg.sym, b.close);
+    if (this === act()) updateTitle(b.close);
+    if (this.rp) return;
+    this.pushLast(this.bars);
+    if (!this.hoverT) this.legend();
+  }
+  legend() {
+    const b = this.vb(); if (!b.length) return;
+    const i = this.hoverT != null && this.idx.has(this.hoverT) ? Math.min(this.idx.get(this.hoverT), b.length - 1) : b.length - 1;
+    const x = b[i], pv = b[i-1], sym = this.cfg.sym, ch = pv ? x.close - pv.close : 0, chp = pv ? ch / pv.close * 100 : 0, c = cls(x.close - x.open);
+    const tf = this.cfg.tf, left = Math.max(0, b.at(-1).ms + tfSec(tf) * 1000 - Date.now());
+    const cd = this.rp ? ' · <b style="color:var(--acc)">리플레이 중</b>' : tf !== '1M' && left < 864e5 * 8 ? ' · 봉 마감까지 ' + fmtLeft(left) : '';
+    let h = `<div class="t"><span class="nm">${esc(sym)}</span><span class="k">${tfName(tf)} · Binance</span>
+      <span><span class="k">시</span> <span class="${c}">${fp(x.open,sym)}</span></span><span><span class="k">고</span> <span class="${c}">${fp(x.high,sym)}</span></span>
+      <span><span class="k">저</span> <span class="${c}">${fp(x.low,sym)}</span></span><span><span class="k">종</span> <span class="${c}">${fp(x.close,sym)}</span></span>
+      <span class="${cls(ch)}">${ch >= 0 ? '+' : ''}${fp(ch,sym)} (${pct(chp)})</span><span><span class="k">거래량</span> ${fc(x.volume)}</span></div><div class="cd">${esc(new Date(x.ms).toLocaleString('ko-KR'))}${cd}</div>`;
+    for (const g of this.ser) {
+      const vals = g.list.filter(it => it.o.type !== 'hist' || g.def.pane !== 'vol').map(it => { const d = it.o.data; let p = null; if (this.hoverT != null) { p = d.find(q => q.time === this.hoverT); } else p = d.at(-1); return p ? `<span style="color:${it.o.color || '#8a95a5'}">${g.def.pane === 'main' ? fp(p.value, sym) : (+p.value).toFixed(2)}</span>` : ''; }).join(' ');
+      h += `<div class="il"><span class="k">${esc(g.def.d)}${g.ind.p.length ? ' ' + g.ind.p.join(', ') : ''}</span>${vals}<button class="x" data-rm="${g.n}" title="지표 삭제">×</button></div>`;
+    }
+    this.lg.innerHTML = h;
+  }
+  /* --- coordinate helpers for drawings --- */
+  get vn() { return this.rp && this.rp.n ? Math.min(this.rp.n, this.bars.length) : this.bars.length; }
+  vb() { return this.rp && this.rp.n ? this.bars.slice(0, this.vn) : this.bars; }
+  step() { return tfSec(this.cfg.tf); }
+  timeAt(l) { const b = this.bars, n = this.vn, i = Math.round(l); if (!n) return 0; if (i < 0) return b[0].time + i * this.step(); if (i >= n) return b[n-1].time + (i - n + 1) * this.step(); return b[i].time; }
+  logOf(t) { const b = this.bars, n = this.vn; if (!n) return 0; if (t <= b[0].time) return (t - b[0].time) / this.step(); if (t >= b[n-1].time) return n - 1 + (t - b[n-1].time) / this.step(); let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (b[m].time <= t) lo = m; else hi = m; } return lo + (t - b[lo].time) / (b[hi].time - b[lo].time); }
+  X(t) { return this.chart.timeScale().logicalToCoordinate(this.logOf(t + TZ)); }
+  Y(p) { return this.main.priceToCoordinate(p); }
+  loc(e) { const r = this.el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  toPt(x, y, noMag) {
+    const l = this.chart.timeScale().coordinateToLogical(x); if (l == null) return null;
+    const i = Math.round(l); let price = this.main.coordinateToPrice(y); if (price == null) return null;
+    if (magnet && !noMag && i < this.vn && this.bars[i]) { const b = this.bars[i]; let best = null, bd = 40; for (const v of [b.open, b.high, b.low, b.close]) { const d = Math.abs(this.Y(v) - y); if (d < bd) { bd = d; best = v; } } if (best != null) price = best; }
+    return {t:this.timeAt(i) - TZ, p:price};
+  }
+  lineP(d, t) { const la = this.logOf(d.a.t + TZ), lb = this.logOf(d.b.t + TZ), l = this.logOf(t + TZ); return la === lb ? d.a.p : d.a.p + (d.b.p - d.a.p) * (l - la) / (lb - la); }
+  /* --- creating drawings --- */
+  dDown(e) {
+    if (!this.chart || !(ONE[tool] || DRAWT[tool])) return;
+    const [x, y] = this.loc(e), pt = this.toPt(x, y); if (!pt) return;
+    e.preventDefault(); e.stopPropagation();
+    const add = d => { const list = drawsOf(this.cfg.sym); list.push(d); save(); setTool('cursor'); select(this, list.length - 1); };
+    if (ONE[tool]) {
+      const d = {type:tool, a:pt, c:DCOL[tool]};
+      if (tool === 'text') textPrompt(txt => { if (txt) { d.txt = txt; add(d); } else setTool('cursor'); });
+      else add(d);
+      return;
+    }
+    if (tool === 'brush') { this.pend = {type:'brush', a:pt, pts:[pt], c:DCOL.brush, w:2}; this.ov.setPointerCapture?.(e.pointerId); return; }
+    if (!this.pend) { this.pend = {type:tool, a:pt, b:pt, c:DCOL[tool], st:1}; return; }
+    if (tool === 'channel' && this.pend.st === 1) { this.pend.b = pt; this.pend.e = pt; this.pend.st = 2; return; }
+    const d = this.pend; this.pend = null;
+    if (d.type === 'channel') d.e = pt; else d.b = pt;
+    if (d.type === 'pos') d.e = {t:d.a.t, p:d.a.p - (d.b.p - d.a.p)};
+    delete d.st; add(d);
+  }
+  dMove(e) {
+    if (!this.pend) return; const [x, y] = this.loc(e), pt = this.toPt(x, y); if (!pt) return;
+    const d = this.pend;
+    if (d.type === 'brush') { const l = this.chart.timeScale().coordinateToLogical(x), pr = this.main.coordinateToPrice(y); if (l != null && pr != null) d.pts.push({t:this.timeAt(l) - TZ, p:pr}); return; }
+    if (d.st === 2) d.e = pt; else d.b = pt;
+  }
+  dUp() {
+    const d = this.pend; if (!d || d.type !== 'brush') return; this.pend = null;
+    const pts = []; let px = null, py = null;
+    for (const p of d.pts) { const x = this.X(p.t), y = this.Y(p.p); if (px == null || Math.hypot(x - px, y - py) > 2) { pts.push(p); px = x; py = y; } }
+    if (pts.length < 2) { setTool('cursor'); return; }
+    d.pts = pts; d.a = pts[0]; const list = drawsOf(this.cfg.sym); list.push(d); save(); setTool('cursor'); select(this, list.length - 1);
+  }
+  /* --- geometry: segments for painting/hit-testing, handles for editing --- */
+  geo(d, W) {
+    const X = p => p ? this.X(p.t) : null, Y = p => p ? this.Y(p.p) : null;
+    const ax = X(d.a), ay = Y(d.a), bx = X(d.b), by = Y(d.b);
+    const S = [], H = [];
+    const ok = (...v) => v.every(z => z != null && isFinite(z));
+    const ext = (x1, y1, x2, y2, back, fwd) => { const dx = x2 - x1, dy = y2 - y1; if (!dx && !dy) return [x1, y1, x2, y2]; if (!dx) return [x1, back ? -9999 : y1, x2, fwd ? 9999 : y2]; const k = dy / dx, sx = back ? (dx > 0 ? 0 : W) : x1, ex = fwd ? (dx > 0 ? W : 0) : x2; return [sx, y1 + k * (sx - x1), ex, y1 + k * (ex - x1)]; };
+    switch (d.type) {
+      case 'hline': if (ok(ay)) S.push([0, ay, W, ay]); if (ok(ax, ay)) H.push(['a', Math.min(Math.max(ax, 8), W - 8), ay]); break;
+      case 'hray': if (ok(ax, ay)) { S.push([ax, ay, W, ay]); H.push(['a', ax, ay]); } break;
+      case 'vline': if (ok(ax)) { S.push([ax, 0, ax, 9999]); H.push(['a', ax, ok(ay) ? ay : 40]); } break;
+      case 'text': if (ok(ax, ay)) { const w = (d.txt || '').length * 8 + 8; S.push([ax - 4, ay - 10, ax + w, ay - 10], [ax + w, ay - 10, ax + w, ay + 8], [ax + w, ay + 8, ax - 4, ay + 8], [ax - 4, ay + 8, ax - 4, ay - 10]); H.push(['a', ax, ay]); } break;
+      case 'brush': { let p0 = null; for (const p of d.pts || []) { const x = X(p), y = Y(p); if (ok(x, y)) { if (p0) S.push([p0[0], p0[1], x, y]); p0 = [x, y]; } } break; }
+      case 'pos': { if (!ok(ax, ay, bx, by)) break; const ey = Y(d.e); const x2 = Math.max(bx, ax + 30); S.push([ax, ay, x2, ay], [ax, by, x2, by], [ax, ey, x2, ey], [ax, Math.min(by, ey), ax, Math.max(by, ey)], [x2, Math.min(by, ey), x2, Math.max(by, ey)]); H.push(['a', ax, ay], ['b', x2, by], ['e', ax, ey]); break; }
+      case 'channel': { if (!ok(ax, ay, bx, by)) break; S.push([ax, ay, bx, by]); H.push(['a', ax, ay], ['b', bx, by]); if (d.e) { const off = d.e.p - this.lineP(d, d.e.t); const ay2 = Y({p:d.a.p + off}), by2 = Y({p:d.b.p + off}); if (ok(ay2, by2)) { S.push([ax, ay2, bx, by2]); const mx = (ax + bx) / 2; H.push(['e', mx, (ay2 + by2) / 2]); } } break; }
+      case 'ellipse': { if (!ok(ax, ay, bx, by)) break; const cx = (ax + bx) / 2, cy = (ay + by) / 2, rx = Math.abs(bx - ax) / 2, ry = Math.abs(by - ay) / 2; let p0 = null; for (let k = 0; k <= 40; k++) { const t = k / 40 * Math.PI * 2, x = cx + rx * Math.cos(t), y = cy + ry * Math.sin(t); if (p0) S.push([p0[0], p0[1], x, y]); p0 = [x, y]; } H.push(['a', ax, ay], ['b', bx, by]); break; }
+      case 'rect': case 'measure': if (ok(ax, ay, bx, by)) { S.push([ax, ay, bx, ay], [bx, ay, bx, by], [bx, by, ax, by], [ax, by, ax, ay]); H.push(['a', ax, ay], ['b', bx, by]); } break;
+      case 'fib': if (ok(ax, ay, bx, by)) { FIB.forEach(f => { const y = this.Y(d.b.p + (d.a.p - d.b.p) * f); if (ok(y)) S.push([Math.min(ax, bx), y, W, y]); }); H.push(['a', ax, ay], ['b', bx, by]); } break;
+      case 'ray': if (ok(ax, ay, bx, by)) { S.push(ext(ax, ay, bx, by, false, true)); H.push(['a', ax, ay], ['b', bx, by]); } break;
+      case 'ext': if (ok(ax, ay, bx, by)) { S.push(ext(ax, ay, bx, by, true, true)); H.push(['a', ax, ay], ['b', bx, by]); } break;
+      default: if (ok(ax, ay, bx, by)) { S.push([ax, ay, bx, by]); H.push(['a', ax, ay], ['b', bx, by]); }
+    }
+    return {S, H};
+  }
+  hit(x, y, touch) {
+    const W = this.chart.timeScale().width(), list = drawsOf(this.cfg.sym), tol = touch ? 14 : 7;
+    if (selected && selected.cell === this && list[selected.i]) { for (const h of this.geo(list[selected.i], W).H) if (Math.hypot(h[1] - x, h[2] - y) < tol + 3) return {i:selected.i, key:h[0]}; }
+    let best = null, bd = tol;
+    list.forEach((d, i) => {
+      const g = this.geo(d, W);
+      for (const s of g.S) { const dd = distSeg(x, y, ...s); if (dd < bd) { bd = dd; best = i; } }
+      if ((d.type === 'rect' || d.type === 'measure' || d.type === 'pos') && best == null && g.H.length > 1) { const xs = g.H.map(h => h[1]), ys = g.H.map(h => h[2]); if (x > Math.min(...xs) && x < Math.max(...xs) && y > Math.min(...ys) && y < Math.max(...ys)) best = i; }
+    });
+    return best == null ? null : {i:best, key:null};
+  }
+  /* --- selecting & dragging existing drawings (cursor mode) --- */
+  grab(e) {
+    if (!this.chart) return;
+    const [x, y] = this.loc(e);
+    if (this.rp && this.rp.pick) { e.stopPropagation(); e.preventDefault(); this.block = true; this.pickReplay(x); return; }
+    if (tool !== 'cursor' || hideDraw || e.button > 0) return;
+    if (e.target.closest('.eb,.rpb,.lg .il,.lg .nm')) return;
+    let H; try { H = this.chart.panes()[0].getHeight(); } catch(err) { H = 1e9; }
+    if (x > this.chart.timeScale().width() || y > H) return;
+    const h = this.hit(x, y, e.pointerType === 'touch');
+    if (!h) { if (selected && selected.cell === this) select(null); return; }
+    e.stopPropagation(); e.preventDefault(); this.block = true;
+    select(this, h.i);
+    const d = drawsOf(this.cfg.sym)[h.i], orig = JSON.parse(JSON.stringify(d));
+    const l0 = this.chart.timeScale().coordinateToLogical(x), p0 = this.main.coordinateToPrice(y);
+    const shift = (p, dl, dp) => p && ({t:this.timeAt(Math.round(this.logOf(p.t + TZ) + dl)) - TZ, p:p.p + dp});
+    const mv = ev => {
+      const [mx, my] = this.loc(ev);
+      if (h.key) { const pt = this.toPt(mx, my); if (!pt) return; if (d.type === 'pos' && h.key === 'e') d.e = {t:d.a.t, p:pt.p}; else d[h.key] = pt; if (d.type === 'pos' && h.key === 'a') d.e = {t:pt.t, p:d.e.p}; }
+      else {
+        const l1 = this.chart.timeScale().coordinateToLogical(mx), p1 = this.main.coordinateToPrice(my); if (l1 == null || p1 == null) return;
+        const dl = Math.round(l1 - l0), dp = p1 - p0;
+        for (const k of ['a', 'b', 'e']) if (orig[k]) d[k] = shift(orig[k], dl, dp);
+        if (orig.pts) d.pts = orig.pts.map(p => shift(p, dl, dp));
+      }
+    };
+    const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); save(); setTimeout(() => this.block = false, 0); };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  }
+  /* --- painting --- */
+  paint() {
+    if (!this.chart) return;
+    const c = this.ctx, dpr = devicePixelRatio || 1, W = this.chart.timeScale().width();
+    let H; try { H = this.chart.panes()[0].getHeight(); } catch(e) { H = this.box.clientHeight - 30; }
+    if (this.ov.width !== Math.round(W * dpr) || this.ov.height !== Math.round(H * dpr)) { this.ov.width = Math.round(W * dpr); this.ov.height = Math.round(H * dpr); this.ov.style.width = W + 'px'; this.ov.style.height = H + 'px'; }
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+    c.font = '11px "Pretendard Variable",system-ui,sans-serif'; c.lineWidth = 1.5; c.lineCap = 'round'; c.lineJoin = 'round';
+    const sym = this.cfg.sym;
+    if (!this.rp) for (const a of S.alerts) if (a.sym === sym && !a.done) { const y = this.Y(a.p); if (y == null) continue; c.setLineDash([2, 4]); c.strokeStyle = '#f5b74a'; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); c.setLineDash([]); tag(c, '알림 ' + (a.c === 'up' ? '▲ ' : '▼ ') + fp(a.p, sym), W - 4, y, '#f5b74a', 'right'); }
+    if (hideDraw) return;
+    const list = drawsOf(sym).slice(); if (this.pend) list.push(this.pend);
+    const fill = (col, a, x1, y1, x2, y2) => { c.save(); c.globalAlpha = a; c.fillStyle = col; c.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); c.restore(); };
+    list.forEach((d, i) => {
+      const sel = selected && selected.cell === this && selected.i === i;
+      const g = this.geo(d, W), col = d.c || '#4c9aff', lw = (d.w || 1.5) + (sel ? .7 : 0);
+      c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw; c.setLineDash(d.ds ? [6, 4] : []);
+      const ax = d.a ? this.X(d.a.t) : null, ay = d.a ? this.Y(d.a.p) : null, bx = d.b ? this.X(d.b.t) : null, by = d.b ? this.Y(d.b.p) : null;
+      const stroke = () => { for (const s of g.S) { c.beginPath(); c.moveTo(s[0], s[1]); c.lineTo(s[2], s[3]); c.stroke(); } };
+      if (d.type === 'measure' && bx != null) {
+        const dp = d.b.p - d.a.p, up = dp >= 0, cc = up ? C.up : C.dn; fill(cc, .14, ax, ay, bx, by); c.strokeStyle = cc;
+        const bars = Math.round(this.logOf(d.b.t + TZ) - this.logOf(d.a.t + TZ)), secs = Math.abs(d.b.t - d.a.t);
+        const dur = secs >= 86400 ? Math.round(secs / 86400) + '일' : secs >= 3600 ? Math.round(secs / 3600) + '시간' : Math.round(secs / 60) + '분';
+        c.beginPath(); c.moveTo((ax + bx) / 2, ay); c.lineTo((ax + bx) / 2, by); c.stroke();
+        tag(c, `${up ? '+' : ''}${fp(dp, sym)} (${pct(dp / d.a.p * 100)}) · ${bars}봉 · ${dur}`, (ax + bx) / 2, by + (up ? -14 : 14), cc, 'center');
+      } else if (d.type === 'fib' && bx != null) {
+        FIB.forEach((f, k) => { const pr = d.b.p + (d.a.p - d.b.p) * f, y = this.Y(pr); if (y == null) return; c.strokeStyle = FIBC[k]; c.beginPath(); c.moveTo(Math.min(ax, bx), y); c.lineTo(W, y); c.stroke(); c.fillStyle = FIBC[k]; c.textAlign = 'left'; c.fillText(`${f} (${fp(pr, sym)})`, Math.min(ax, bx) + 4, y - 4); });
+        c.setLineDash([3, 3]); c.strokeStyle = '#566070'; c.lineWidth = 1; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
+      } else if (d.type === 'pos' && bx != null && d.e) {
+        const ey = this.Y(d.e.p), x2 = Math.max(bx, ax + 30); fill(C.up, .16, ax, ay, x2, by); fill(C.dn, .16, ax, ay, x2, ey);
+        c.setLineDash([]); c.lineWidth = 1; c.strokeStyle = '#d8dee7'; c.beginPath(); c.moveTo(ax, ay); c.lineTo(x2, ay); c.stroke();
+        const rew = d.b.p - d.a.p, risk = d.a.p - d.e.p, rr = risk ? Math.abs(rew / risk) : 0, long = rew >= 0;
+        tag(c, `목표 ${fp(d.b.p, sym)} (${pct(rew / d.a.p * 100)})`, (ax + x2) / 2, by + (long ? -11 : 11), C.up, 'center');
+        tag(c, `손절 ${fp(d.e.p, sym)} (${pct(-risk / d.a.p * 100)})`, (ax + x2) / 2, ey + (long ? 11 : -11), C.dn, 'center');
+        tag(c, `${long ? '롱' : '숏'} 진입 ${fp(d.a.p, sym)} · 손익비 ${rr.toFixed(2)}`, x2 + 4, ay, '#d8dee7', 'left');
+      } else if (d.type === 'text') {
+        if (ax == null || ay == null) return; c.textAlign = 'left'; c.font = '13px "Pretendard Variable",system-ui,sans-serif'; c.fillStyle = col; c.fillText(d.txt, ax, ay + 4); c.font = '11px "Pretendard Variable",system-ui,sans-serif';
+        if (sel) { c.setLineDash([3, 3]); c.lineWidth = 1; stroke(); }
+      } else {
+        if (d.type === 'rect' && bx != null) fill(col, .12, ax, ay, bx, by);
+        if (d.type === 'ellipse' && bx != null) { c.save(); c.globalAlpha = .1; c.beginPath(); c.ellipse((ax + bx) / 2, (ay + by) / 2, Math.abs(bx - ax) / 2 || 1, Math.abs(by - ay) / 2 || 1, 0, 0, 7); c.fill(); c.restore(); }
+        if (d.type === 'channel' && g.S.length === 2) { const [s1, s2] = g.S; c.save(); c.globalAlpha = .1; c.beginPath(); c.moveTo(s1[0], s1[1]); c.lineTo(s1[2], s1[3]); c.lineTo(s2[2], s2[3]); c.lineTo(s2[0], s2[1]); c.closePath(); c.fill(); c.restore(); }
+        stroke();
+        if (d.type === 'arrow' && bx != null) { const an = Math.atan2(by - ay, bx - ax), L2 = 12 + lw * 2; c.setLineDash([]); c.beginPath(); c.moveTo(bx, by); c.lineTo(bx - L2 * Math.cos(an - .45), by - L2 * Math.sin(an - .45)); c.lineTo(bx - L2 * Math.cos(an + .45), by - L2 * Math.sin(an + .45)); c.closePath(); c.fill(); }
+        if ((d.type === 'hline' || d.type === 'hray') && ay != null) tag(c, fp(d.a.p, sym), W - 4, ay, col, 'right');
+      }
+      c.setLineDash([]);
+      if (sel || d === this.pend) { c.fillStyle = C.bg; c.strokeStyle = C.acc; c.lineWidth = 1.6; for (const h of g.H) { c.beginPath(); c.arc(h[1], h[2], 5, 0, 7); c.fill(); c.stroke(); } }
+    });
+  }
+  /* --- bar replay --- */
+  replayToggle() {
+    if (this.rp) { this.replayEnd(); return; }
+    if (!this.chart) return;
+    this.rp = {pick:true}; this.renderRp();
+  }
+  pickReplay(x) {
+    const l = this.chart.timeScale().coordinateToLogical(x); if (l == null) return;
+    const n = Math.max(30, Math.min(this.bars.length - 1, Math.round(l) + 1));
+    this.rp = {n, play:false, spd:this.rp?.spd || 2};
+    this.el.querySelector('.hint')?.remove();
+    setTimeout(() => { if (!this.rp) return; this.build(false); this.chart.timeScale().setVisibleLogicalRange({from:n - 140, to:n + 25}); this.renderRp(); this.block = false; }, 350);
+  }
+  replayStep() {
+    const r = this.rp; if (!r || r.pick) return;
+    if (r.n >= this.bars.length) { this.replayPlay(false); toast('최신 봉까지 다 봤어요. 종료를 누르면 실시간으로 돌아가요.'); return; }
+    r.n++; this.pushLast(this.vb()); this.legend(); this.renderRp();
+  }
+  replayPlay(on) {
+    const r = this.rp; if (!r || r.pick) return;
+    r.play = on; clearInterval(this.rpT);
+    if (on) this.rpT = setInterval(() => this.replayStep(), 1000 / r.spd);
+    this.renderRp();
+  }
+  replayEnd() { clearInterval(this.rpT); this.rp = null; this.renderRp(); if (this.bars.length) this.build(true); }
+  renderRp() {
+    let bar = this.el.querySelector('.rpb'), hint = this.el.querySelector('.hint');
+    const r = this.rp;
+    if (!r) { bar?.remove(); hint?.remove(); if (this === act()) $('#rpBtn').classList.remove('on'); return; }
+    if (this === act()) $('#rpBtn').classList.add('on');
+    if (r.pick) { if (!hint) { hint = document.createElement('div'); hint.className = 'hint'; this.el.appendChild(hint); } hint.textContent = '리플레이를 시작할 봉을 차트에서 누르세요'; bar?.remove(); return; }
+    hint?.remove();
+    if (!bar) {
+      bar = document.createElement('div'); bar.className = 'rpb'; this.el.appendChild(bar);
+      bar.addEventListener('click', e => {
+        const b = e.target.closest('[data-r]'); if (!b) return; const k = b.dataset.r;
+        if (k === 'play') this.replayPlay(!this.rp.play);
+        else if (k === 'step') { this.replayPlay(false); this.replayStep(); }
+        else if (k === 'pick') { this.replayPlay(false); this.rp = {pick:true, spd:this.rp.spd}; this.renderRp(); }
+        else if (k === 'end') this.replayEnd();
+      });
+      bar.addEventListener('change', e => { if (e.target.dataset.r === 'spd') { this.rp.spd = +e.target.value; if (this.rp.play) this.replayPlay(true); } });
+    }
+    const cur = this.bars[r.n - 1];
+    bar.innerHTML = `<button data-r="pick" title="시작 봉 다시 고르기"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 8l-3 4 3 4M19 8l3 4-3 4"/></svg></button>
+      <button data-r="play" class="pp" title="재생/일시정지 (스페이스)">${r.play ? '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>'}</button>
+      <button data-r="step" title="한 봉 앞으로 (→)"><svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8zM19 5v14"/></svg></button>
+      <select data-r="spd" title="속도">${[1, 2, 5, 10, 20].map(s => `<option value="${s}"${s === r.spd ? ' selected' : ''}>${s}x</option>`).join('')}</select>
+      <span class="rpd">${cur ? esc(new Date(cur.ms).toLocaleString('ko-KR', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'})) : ''}</span>
+      <button data-r="end" class="end">종료</button>`;
+  }
+  pushLast(b) {
+    const md = this.mainData(b); this.main.update(md.at(-1));
+    for (const g of this.ser) {
+      const outs = g.def.calc(b, g.ind.p);
+      outs.forEach((o, j) => { const it = g.list[j]; if (!it) return; const p = o.data.at(-1); if (p && p.time >= (it.lastT || 0)) { try { it.s.update(p); it.lastT = p.time; } catch(e) {} } });
+    }
+  }
+  destroy() { clearInterval(this.rpT); this.tok++; this.unsub?.(); this.chart?.remove(); this.el.remove(); }
+}
+const DRAWT = {trend:1, ext:1, ray:1, arrow:1, channel:1, rect:1, ellipse:1, brush:1, fib:1, measure:1, pos:1};
+let selected = null;
+function select(cell, i) {
+  selected = cell ? {cell, i} : null;
+  for (const c of cells) {
+    let eb = c.el.querySelector('.eb');
+    const d = selected && selected.cell === c ? drawsOf(c.cfg.sym)[selected.i] : null;
+    if (!d) { eb?.remove(); continue; }
+    if (!eb) {
+      eb = document.createElement('div'); eb.className = 'eb'; c.el.appendChild(eb);
+      eb.addEventListener('click', e => {
+        const b = e.target.closest('[data-e]'); if (!b || !selected) return; const dd = drawsOf(selected.cell.cfg.sym)[selected.i]; if (!dd) return; const [k, v] = b.dataset.e.split(':');
+        if (k === 'c') dd.c = v; else if (k === 'w') dd.w = +v; else if (k === 'ds') dd.ds = !dd.ds;
+        else if (k === 'dup') { const cp = JSON.parse(JSON.stringify(dd)), sh = p => p && ({t:p.t + 3 * selected.cell.step(), p:p.p}); for (const kk of ['a','b','e']) if (cp[kk]) cp[kk] = sh(cp[kk]); if (cp.pts) cp.pts = cp.pts.map(sh); const l = drawsOf(selected.cell.cfg.sym); l.push(cp); save(); select(selected.cell, l.length - 1); return; }
+        else if (k === 'del') { delDrawing(); return; }
+        save(); select(selected.cell, selected.i);
+      });
+    }
+    const w = d.w || 1.5;
+    eb.innerHTML = SWATCH.map(s => `<button data-e="c:${s}" title="색"><span class="sw" style="background:${s};${(d.c || '') === s ? 'box-shadow:0 0 0 2px var(--bg),0 0 0 4px ' + s : ''}"></span></button>`).join('')
+      + '<i class="es"></i>' + [1, 2, 3].map(v => `<button data-e="w:${v}" class="${Math.round(w) === v ? 'on' : ''}" title="굵기 ${v}"><span style="width:16px;height:${v}px;background:currentColor;border-radius:2px"></span></button>`).join('')
+      + `<button data-e="ds" class="${d.ds ? 'on' : ''}" title="점선"><svg viewBox="0 0 24 24"><path d="M3 12h4M10 12h4M17 12h4"/></svg></button><i class="es"></i>`
+      + `<button data-e="dup" title="복제"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button><button data-e="del" title="삭제 (Delete)" class="dl"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`;
+  }
+}
+function delDrawing() { if (!selected) return; const l = drawsOf(selected.cell.cfg.sym), old = l[selected.i]; const sym = selected.cell.cfg.sym; l.splice(selected.i, 1); save(); select(null); toast('도형을 지웠어요.', '되돌리기', () => { drawsOf(sym).push(old); save(); }); }
+const toBar = k => { const ms = +k[0]; return {ms, time:Math.floor(ms / 1000) + TZ, open:+k[1], high:+k[2], low:+k[3], close:+k[4], volume:+k[5]}; };
+const fmtLeft = ms => { const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60; return (d ? d + '일 ' : '') + (d || h ? String(h).padStart(2,'0') + ':' : '') + String(m).padStart(2,'0') + ':' + String(ss).padStart(2,'0'); };
+function distSeg(px, py, x1, y1, x2, y2) { if ([x1,y1,x2,y2].some(v => v == null)) return 1e9; const dx = x2 - x1, dy = y2 - y1, l = dx*dx + dy*dy; let t = l ? ((px-x1)*dx + (py-y1)*dy) / l : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - x1 - t*dx, py - y1 - t*dy); }
+function tag(c, txt, x, y, col, al) { c.font = '11px "Pretendard Variable",system-ui,sans-serif'; const w = c.measureText(txt).width + 10; const x0 = al === 'right' ? x - w : al === 'center' ? x - w/2 : x; c.fillStyle = col; c.beginPath(); c.roundRect ? c.roundRect(x0, y - 9, w, 18, 3) : c.rect(x0, y - 9, w, 18); c.fill(); c.fillStyle = '#0c0f14'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(txt, x0 + 5, y + .5); c.textBaseline = 'alphabetic'; }
+
+/* ---------- layout ---------- */
+const LAYS = {l1:1, l2h:2, l2v:2, l3:3, l4:4};
+const LAYI = {l1:'<rect x="1" y="1" width="18" height="14" rx="1.5"/>', l2h:'<rect x="1" y="1" width="18" height="14" rx="1.5"/><path d="M10 1v14"/>', l2v:'<rect x="1" y="1" width="18" height="14" rx="1.5"/><path d="M1 8h18"/>', l3:'<rect x="1" y="1" width="18" height="14" rx="1.5"/><path d="M11 1v14M11 8h8"/>', l4:'<rect x="1" y="1" width="18" height="14" rx="1.5"/><path d="M10 1v14M1 8h18"/>'};
+let cells = [];
+const phone = matchMedia('(max-width:700px)'), narrow = matchMedia('(max-width:980px)');
+phone.addEventListener?.('change', () => applyLayout());
+const act = () => cells[S.active] || cells[0];
+function applyLayout() {
+  const lay = phone.matches ? 'l1' : S.layout;
+  const n = LAYS[lay] || 1;
+  $('#grid').className = lay;
+  while (cells.length > n) cells.pop().destroy();
+  while (cells.length < n) { const c = new Cell(cells.length); cells.push(c); $('#grid').appendChild(c.el); c.load(); }
+  if (S.active >= n) S.active = 0;
+  document.querySelectorAll('#lays .hb').forEach(b => b.classList.toggle('on', b.dataset.l === S.layout));
+  setActive(S.active, true);
+}
+function setActive(i, force) {
+  if (i === S.active && !force) return;
+  S.active = i; save();
+  cells.forEach((c, k) => c.el.classList.toggle('act', k === i));
+  syncHeader(); bindSide();
+}
+function syncHeader() {
+  const c = act(); if (!c) return; const cfg = c.cfg;
+  $('#symBtn span').textContent = cfg.sym;
+  document.querySelectorAll('#tfs .hb').forEach(b => b.classList.toggle('on', b.dataset.tf === cfg.tf));
+  $('#tfSel').value = QUICK.includes(cfg.tf) ? '' : cfg.tf;
+  $('#typeSel').value = cfg.type;
+  $('#logBtn').classList.toggle('on', !!cfg.log);
+  $('#rpBtn').classList.toggle('on', !!c.rp);
+  renderWL();
+}
+function setCfg(patch) {
+  const c = act(); Object.assign(c.cfg, patch); save(); syncHeader();
+  if ('sym' in patch || 'tf' in patch) { c.load(); if ('sym' in patch) bindSide(); }
+  else c.build(true);
+}
+
+/* ---------- header controls ---------- */
+$('#tfs').innerHTML = QUICK.map(t => `<button class="hb tf" data-tf="${t}">${t === '1M' ? '1M' : t}</button>`).join('');
+$('#tfSel').innerHTML = '<option value="">더보기</option>' + TFS.filter(t => !QUICK.includes(t)).map(t => `<option value="${t}">${tfName(t)}</option>`).join('');
+$('#tfs').addEventListener('click', e => { const b = e.target.closest('[data-tf]'); if (b) setCfg({tf:b.dataset.tf}); });
+$('#tfSel').addEventListener('change', e => { if (e.target.value) setCfg({tf:e.target.value}); });
+$('#typeSel').addEventListener('change', e => setCfg({type:e.target.value}));
+$('#rpBtn').addEventListener('click', () => act()?.replayToggle());
+$('#logBtn').addEventListener('click', () => setCfg({log:!act().cfg.log}));
+$('#lays').innerHTML = Object.keys(LAYS).map(l => `<button class="hb" data-l="${l}" title="${LAYS[l]}개 차트"><svg viewBox="0 0 20 16">${LAYI[l]}</svg></button>`).join('');
+const app = $('#app');
+if (S.side === false && !narrow.matches) app.classList.add('noside');
+$('#panBtn').addEventListener('click', () => { if (narrow.matches) { app.classList.toggle('side'); } else { app.classList.toggle('noside'); S.side = !app.classList.contains('noside'); save(); } });
+$('#sideX').addEventListener('click', () => app.classList.remove('side'));
+$('#wl').addEventListener('click', () => { if (narrow.matches) app.classList.remove('side'); });
+narrow.addEventListener?.('change', () => { app.classList.remove('side'); app.classList.toggle('noside', !narrow.matches && S.side === false); });
+$('#lays').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) { S.layout = b.dataset.l; save(); applyLayout(); } });
+$('#fsBtn').addEventListener('click', () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch(e) {} });
+$('#shotBtn').addEventListener('click', () => {
+  const c = act(); if (!c.chart) return;
+  try {
+    const cv = c.chart.takeScreenshot(); const ctx = cv.getContext('2d'); ctx.drawImage(c.ov, 0, 0, c.ov.width, c.ov.height, 0, 0, c.ov.width * (cv.width / c.box.clientWidth) / (devicePixelRatio || 1), c.ov.height * (cv.width / c.box.clientWidth) / (devicePixelRatio || 1));
+    const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = `${c.cfg.sym}_${c.cfg.tf}_${Date.now()}.png`; a.click(); toast('스냅샷을 저장했습니다.');
+  } catch(e) { toast('스냅샷을 저장하지 못했습니다.'); }
+});
+
+/* ---------- tools ---------- */
+$('#tools').innerHTML = TOOLS.map(t => t ? `<button class="tb" data-k="${t.k}" title="${t.t}"><svg viewBox="0 0 24 24">${t.i}</svg></button>` : '<div class="tsep"></div>').join('');
+$('#tools').addEventListener('click', e => {
+  const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
+  if (k === 'magnet') { magnet = !magnet; b.classList.toggle('on', magnet); return; }
+  if (k === 'hide') { hideDraw = !hideDraw; b.classList.toggle('on', hideDraw); return; }
+  if (k === 'clear') { const s = act().cfg.sym; if (drawsOf(s).length) { const old = S.draw[s]; S.draw[s] = []; select(null); save(); toast(`${s} 도형을 모두 지웠습니다.`, '되돌리기', () => { S.draw[s] = old; save(); }); } return; }
+  setTool(tool === k && k !== 'cursor' ? 'cursor' : k);
+});
+function setTool(k) {
+  tool = k; cells.forEach(c => { c.pend = null; c.ov.classList.toggle('draw', !!(ONE[k] || DRAWT[k])); }); if (k !== 'cursor') select(null);
+  document.querySelectorAll('#tools .tb').forEach(b => { const kk = b.dataset.k; if (kk !== 'magnet' && kk !== 'hide') b.classList.toggle('on', kk === k); });
+}
+function textPrompt(cb) {
+  const m = document.createElement('div'); m.className = 'mb on';
+  m.innerHTML = '<div class="md" style="width:min(420px,100%)"><div class="mh">메모 추가</div><form style="padding:16px;display:flex;gap:8px"><input class="si" maxlength="80" placeholder="차트에 남길 메모"><button class="btn pri" style="height:42px">추가</button></form></div>';
+  document.body.appendChild(m); const inp = m.querySelector('input'); inp.focus();
+  m.querySelector('form').onsubmit = e => { e.preventDefault(); cb(inp.value.trim()); m.remove(); };
+  m.onclick = e => { if (e.target === m) { cb(''); m.remove(); } };
+}
+
+/* ---------- overlay paint loop ---------- */
+(function loop() { for (const c of cells) c.paint(); requestAnimationFrame(loop); })();
+setInterval(() => { for (const c of cells) if (c.hoverT == null) c.legend(); $('#clock').textContent = new Date().toLocaleString('ko-KR'); }, 1000);
+
+/* ---------- symbols, watchlist ---------- */
+let TICK = {}, ALL = [];
+async function loadTickers() {
+  try {
+    const t = await api('/api/v3/ticker/24hr');
+    ALL = t.filter(x => +x.quoteVolume > 0 && +x.lastPrice > 0).map(x => ({s:x.symbol, c:+x.lastPrice, o:+x.openPrice, h:+x.highPrice, l:+x.lowPrice, q:+x.quoteVolume, P:+x.priceChangePercent}));
+    ALL.forEach(x => TICK[x.s] = x);
+    ALL.sort((a, b) => b.q - a.q);
+    $('#fInfo').textContent = `거래 가능 심볼 ${ALL.length.toLocaleString()}개`;
+    renderWL(); renderSym();
+  } catch(e) { toast('Binance 심볼 목록을 받지 못했습니다. 인터넷 연결을 확인하세요.'); }
+}
+const QUOTES = ['USDT','USDC','FDUSD','BTC','ETH','BNB','TRY','EUR','JPY','BRL'];
+const splitSym = s => { for (const q of QUOTES) if (s.endsWith(q) && s.length > q.length) return [s.slice(0, -q.length), q]; return [s, '']; };
+function renderWL() {
+  const a = act()?.cfg.sym;
+  $('#wl').innerHTML = S.watch.map(s => { const t = TICK[s], [b, q] = splitSym(s); const chg = t ? (t.c - t.o) / t.o * 100 : 0; return `<div class="row${s === a ? ' sel' : ''}" data-s="${esc(s)}"><span class="s">${esc(b)}<small>/${esc(q)}</small></span><span class="p" data-p="${esc(s)}">${t ? fp(t.c, s) : '—'}</span><span class="chg ${cls(chg)}" data-c="${esc(s)}">${t ? pct(chg) : ''}</span></div>`; }).join('') || '<div style="padding:16px;color:var(--mute)">심볼 검색 창에서 ☆를 눌러 추가하세요.</div>';
+}
+$('#wl').addEventListener('click', e => { const r = e.target.closest('[data-s]'); if (r) setCfg({sym:r.dataset.s}); });
+WS.on('!miniTicker@arr', arr => {
+  for (const x of arr) {
+    const prev = TICK[x.s]; const c = +x.c;
+    TICK[x.s] = Object.assign(prev || {s:x.s}, {c, o:+x.o, h:+x.h, l:+x.l, q:+x.q});
+    if (S.watch.includes(x.s)) {
+      const pe = document.querySelector(`[data-p="${x.s}"]`), ce = document.querySelector(`[data-c="${x.s}"]`);
+      if (pe && prev && prev.c !== c) { pe.textContent = fp(c, x.s); pe.classList.remove('flu','fld'); void pe.offsetWidth; pe.classList.add(c > (prev._last ?? c) ? 'flu' : 'fld'); }
+      if (ce) { const chg = (c - +x.o) / +x.o * 100; ce.textContent = pct(chg); ce.className = 'chg ' + cls(chg); }
+    }
+    TICK[x.s]._last = c;
+    checkAlerts(x.s, c);
+  }
+});
+
+/* ---------- symbol search ---------- */
+let qTab = 'USDT', hi = 0, shown = [];
+$('#quotes').innerHTML = ['관심', 'USDT', 'USDC', 'FDUSD', 'BTC', 'ETH', '전체'].map(q => `<button data-q="${q}" class="${q === qTab ? 'on' : ''}">${q}</button>`).join('');
+$('#quotes').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; qTab = b.dataset.q; document.querySelectorAll('#quotes button').forEach(x => x.classList.toggle('on', x === b)); hi = 0; renderSym(); });
+function renderSym() {
+  const q = $('#symQ').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  let l = ALL;
+  if (qTab === '관심') l = S.watch.map(s => TICK[s] || {s, c:0, o:0, q:0});
+  else if (qTab !== '전체') l = l.filter(x => splitSym(x.s)[1] === qTab);
+  if (q) { l = l.filter(x => x.s.includes(q)); l = l.slice().sort((a, b) => (b.s.startsWith(q) - a.s.startsWith(q)) || b.q - a.q); }
+  shown = l.slice(0, 200);
+  $('#symL').innerHTML = shown.map((x, i) => { const [b, qq] = splitSym(x.s), chg = x.o ? (x.c - x.o) / x.o * 100 : 0, on = S.watch.includes(x.s); return `<div class="sr${i === hi ? ' hi' : ''}" data-s="${esc(x.s)}"><button class="st${on ? ' on' : ''}" data-star="${esc(x.s)}" title="관심종목">${on ? '★' : '☆'}</button><span class="n">${esc(b)}<small> / ${esc(qq)}</small></span><span>${x.c ? fp(x.c, x.s) : '—'}</span><span class="${cls(chg)}">${x.o ? pct(chg) : ''}</span><span class="v">${x.q ? fc(x.q) : ''}</span></div>`; }).join('') || '<div style="padding:20px 16px;color:var(--mute)">일치하는 심볼이 없습니다.</div>';
+}
+function openSym(init) { $('#symM').classList.add('on'); const i = $('#symQ'); i.value = init || ''; hi = 0; renderSym(); setTimeout(() => i.focus(), 0); }
+const closeM = () => document.querySelectorAll('.mb.on').forEach(m => m.classList.remove('on'));
+$('#symBtn').addEventListener('click', () => openSym());
+$('#symQ').addEventListener('input', () => { hi = 0; renderSym(); });
+$('#symQ').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown') { hi = Math.min(hi + 1, shown.length - 1); renderSym(); e.preventDefault(); document.querySelector('.sr.hi')?.scrollIntoView({block:'nearest'}); }
+  else if (e.key === 'ArrowUp') { hi = Math.max(hi - 1, 0); renderSym(); e.preventDefault(); document.querySelector('.sr.hi')?.scrollIntoView({block:'nearest'}); }
+  else if (e.key === 'Enter' && shown[hi]) { closeM(); setCfg({sym:shown[hi].s}); }
+});
+$('#symL').addEventListener('click', e => {
+  const st = e.target.closest('[data-star]');
+  if (st) { const s = st.dataset.star, k = S.watch.indexOf(s); if (k >= 0) S.watch.splice(k, 1); else S.watch.push(s); save(); renderSym(); renderWL(); return; }
+  const r = e.target.closest('[data-s]'); if (r) { closeM(); setCfg({sym:r.dataset.s}); }
+});
+document.querySelectorAll('.mb').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('on'); }));
+
+/* ---------- indicators dialog ---------- */
+function renderIndM() {
+  const cfg = act().cfg;
+  $('#indOn').innerHTML = cfg.inds.map((x, i) => { const d = IND[x.k]; return `<div class="ii"><b>${esc(d.name)} <span style="color:var(--mute);font-weight:400">${esc(d.d)}</span></b>${d.pn.map((n, j) => `<label>${esc(n)}<input type="number" min="1" step="any" data-i="${i}" data-j="${j}" value="${x.p[j]}"></label>`).join('')}<button class="btn" data-del="${i}">삭제</button></div>`; }).join('') || '<div style="color:var(--mute);padding:4px 0">아직 없습니다.</div>';
+  $('#indAv').innerHTML = Object.entries(IND).map(([k, d]) => `<button data-add="${k}">${esc(d.name)}<small>${esc(d.d)} · ${d.pane === 'new' ? '별도 창' : '차트 위'}</small></button>`).join('');
+}
+$('#indBtn').addEventListener('click', () => { renderIndM(); $('#indM').classList.add('on'); });
+$('#indAv').addEventListener('click', e => { const b = e.target.closest('[data-add]'); if (!b) return; const k = b.dataset.add; const cfg = act().cfg; if (k === 'vol' && cfg.inds.some(x => x.k === 'vol')) return; cfg.inds.push({k, p:(IND[k].dp || []).slice()}); save(); act().build(true); renderIndM(); });
+$('#indOn').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; act().cfg.inds.splice(+b.dataset.del, 1); save(); act().build(true); renderIndM(); });
+$('#indOn').addEventListener('change', e => { const t = e.target; if (!t.dataset.i) return; const v = +t.value; if (!(v > 0)) return; act().cfg.inds[+t.dataset.i].p[+t.dataset.j] = v; save(); act().build(true); });
+
+/* ---------- alerts ---------- */
+function renderAl() {
+  $('#alL').innerHTML = S.alerts.map((a, i) => `<div class="al"><span><b>${esc(a.sym)}</b> ${fp(a.p, a.sym)} ${a.c === 'up' ? '이상 상승' : '이하 하락'} ${a.done ? '<span class="k" style="color:var(--mute)">· 울림 ' + esc(a.done) + '</span>' : ''}</span><button class="btn" data-ad="${i}">삭제</button></div>`).join('') || '<div style="padding:12px 16px;color:var(--mute)">설정된 알림이 없습니다. 알림 가격선은 차트에 점선으로 표시됩니다.</div>';
+}
+$('#alertBtn').addEventListener('click', () => { const c = act(), s = c.cfg.sym, last = c.bars.at(-1)?.close; $('#alS').value = s; $('#alP').value = last ?? ''; renderAl(); $('#alM').classList.add('on'); try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch(e) {} });
+$('#alF').addEventListener('submit', e => { e.preventDefault(); const p = +$('#alP').value; if (!(p > 0)) return; S.alerts.push({sym:$('#alS').value, c:$('#alC').value, p}); save(); renderAl(); toast('알림을 추가했습니다.'); });
+$('#alL').addEventListener('click', e => { const b = e.target.closest('[data-ad]'); if (b) { S.alerts.splice(+b.dataset.ad, 1); save(); renderAl(); } });
+function checkAlerts(sym, price) {
+  for (const a of S.alerts) {
+    if (a.sym !== sym || a.done) continue;
+    if (a.c === 'up' ? price >= a.p : price <= a.p) {
+      a.done = new Date().toLocaleTimeString('ko-KR'); save();
+      const m = `${sym} ${a.c === 'up' ? '▲' : '▼'} ${fp(a.p, sym)} 도달 (현재 ${fp(price, sym)})`;
+      toast('🔔 ' + m); beep();
+      try { if (window.Notification && Notification.permission === 'granted') new Notification('가격 알림', {body:m}); } catch(e) {}
+    }
+  }
+}
+function beep() { try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + .6); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + .6); } catch(e) {} }
+function toast(t, btn, fn) {
+  const d = document.createElement('div'); d.className = 'tst'; d.textContent = t;
+  if (btn) { const b = document.createElement('button'); b.className = 'btn'; b.style.marginLeft = '10px'; b.textContent = btn; b.onclick = () => { fn(); d.remove(); }; d.appendChild(b); }
+  $('#toast').appendChild(d); setTimeout(() => d.remove(), 6000);
+}
+
+/* ---------- side panel: order book, trades, 24h stats ---------- */
+let sideUn = [], sideSym = null, book = null, trades = [], bookT = 0, trT = 0;
+function bindSide() {
+  const s = act()?.cfg.sym; if (!s || s === sideSym) { renderWL(); return; }
+  sideSym = s; sideUn.forEach(f => f()); book = null; trades = [];
+  $('#asks').innerHTML = $('#bids').innerHTML = $('#trs').innerHTML = ''; $('#spr').textContent = '—';
+  const l = s.toLowerCase();
+  sideUn = [
+    WS.on(l + '@depth20@100ms', d => { book = d; if (Date.now() - bookT > 200) { bookT = Date.now(); renderBook(); } }),
+    WS.on(l + '@aggTrade', d => { trades.unshift(d); if (trades.length > 80) trades.length = 80; if (Date.now() - trT > 200) { trT = Date.now(); renderTrades(); } }),
+    WS.on(l + '@ticker', d => renderStats(d))
+  ];
+  const t = TICK[s]; if (t) renderStats({s, c:t.c, P:t.P ?? (t.c - t.o) / t.o * 100, h:t.h, l:t.l, q:t.q, o:t.o});
+  renderWL();
+}
+function renderBook() {
+  if (!book) return; const s = sideSym;
+  const asks = book.asks.slice(0, 14).map(x => [+x[0], +x[1]]), bids = book.bids.slice(0, 14).map(x => [+x[0], +x[1]]);
+  let ca = 0, cb = 0; const A = asks.map(x => (ca += x[1], [...x, ca])), B = bids.map(x => (cb += x[1], [...x, cb])); const mx = Math.max(ca, cb) || 1;
+  const row = (x, k) => `<div class="obr ${k}"><i style="width:${(x[2] / mx * 100).toFixed(1)}%"></i><span class="${k === 'a' ? 'dn' : 'up'}">${fp(x[0], s)}</span><span>${fc(x[1])}</span><span>${fc(x[2])}</span></div>`;
+  $('#asks').innerHTML = A.slice().reverse().map(x => row(x, 'a')).join('');
+  $('#bids').innerHTML = B.map(x => row(x, 'b')).join('');
+  if (asks[0] && bids[0]) { const sp = asks[0][0] - bids[0][0]; const last = TICK[s]?.c; $('#spr').innerHTML = `<span class="${cls((last ?? 0) - (TICK[s]?._prevSpr ?? last ?? 0))}">${fp(last ?? (asks[0][0] + bids[0][0]) / 2, s)}</span><small>스프레드 ${fp(sp, s)} (${(sp / asks[0][0] * 100).toFixed(3)}%)</small>`; }
+}
+function renderTrades() { const s = sideSym; $('#trs').innerHTML = trades.slice(0, 60).map(t => `<div class="tr"><span class="${t.m ? 'dn' : 'up'}">${fp(+t.p, s)}</span><span>${fc(+t.q)}</span><span>${hhmmss(t.T)}</span></div>`).join(''); }
+function renderStats(d) {
+  if (d.s !== sideSym) return; const s = d.s, chg = +d.P;
+  $('#sPrice').textContent = fp(+d.c, s); $('#sPrice').className = cls(chg);
+  $('#sSym').textContent = s + ' · Binance';
+  $('#sChg').textContent = (d.p != null ? ((+d.p >= 0 ? '+' : '') + fp(+d.p, s) + ' ') : '') + pct(chg); $('#sChg').className = cls(chg);
+  $('#sHigh').textContent = fp(+d.h, s); $('#sLow').textContent = fp(+d.l, s); $('#sVol').textContent = fc(+d.q);
+  const [b, q] = splitSym(s);
+  $('#info').innerHTML = `<div><small>현재가</small><b class="${cls(chg)}">${fp(+d.c, s)}</b></div><div><small>24h 변동</small><span class="${cls(chg)}">${pct(chg)}</span></div><div><small>24h 고가</small>${fp(+d.h, s)}</div><div><small>24h 저가</small>${fp(+d.l, s)}</div><div><small>24h 거래량 (${esc(b)})</small>${d.v != null ? fc(+d.v) : '—'}</div><div><small>24h 거래대금 (${esc(q)})</small>${fc(+d.q)}</div>`;
+  updateTitle(+d.c);
+}
+function updateTitle(p) { const c = act(); if (c) document.title = `${c.cfg.sym} ${fp(p, c.cfg.sym)} · Candleworks`; }
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('aside .pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t)); });
+
+/* ---------- keyboard ---------- */
+addEventListener('keydown', e => {
+  const inField = /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName);
+  if (e.key === 'Escape') { closeM(); setTool('cursor'); select(null); const c = act(); if (c?.rp?.pick) c.replayEnd(); return; }
+  if (inField) return;
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selected) { delDrawing(); e.preventDefault(); return; }
+  const rc = act(); if (rc?.rp && !rc.rp.pick) { if (e.key === ' ') { rc.replayPlay(!rc.rp.play); e.preventDefault(); return; } if (e.key === 'ArrowRight') { rc.replayPlay(false); rc.replayStep(); e.preventDefault(); return; } }
+  if (e.altKey) { const m = {KeyH:'hline', KeyT:'trend', KeyR:'rect', KeyF:'fib', KeyV:'vline', KeyM:'measure', KeyC:'channel', KeyB:'brush', KeyP:'pos'}[e.code]; if (m) { setTool(m); e.preventDefault(); } return; }
+  if (e.ctrlKey || e.metaKey) { if (e.key.toLowerCase() === 'z') { const d = drawsOf(act().cfg.sym); if (d.length) { d.pop(); save(); select(null); } e.preventDefault(); } return; }
+  if (/^[a-zA-Z0-9]$/.test(e.key) && !$('.mb.on')) { e.preventDefault(); openSym(e.key.toUpperCase()); }
+});
+
+/* ---------- boot ---------- */
+if (!LC) { document.body.innerHTML = '<p style="padding:40px;color:#d8dee7">차트 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침하세요.</p>'; }
+else { WS.open(); applyLayout(); loadTickers(); setTool('cursor'); }
+}
+</script>
+</body>
+</html>
