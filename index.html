@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#12161d">
+<meta name="cw-build" content="20261214141352">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -302,6 +303,7 @@ window.addEventListener('error', function (e) {
 <script>
 {
 const LC = window.LightweightCharts;
+const BUILD = document.querySelector('meta[name=cw-build]')?.content || '';
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const C = {bg:'#0c0f14', grid:'#161c24', line:'#222a35', txt:'#8a95a5', up:'#1fc796', dn:'#f0506e', acc:'#3d7bfd'};
@@ -943,6 +945,8 @@ function setCfg(patch) {
 /* ---------- header controls ---------- */
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8-4.2-4.1 5.9-.9z"/></svg>';
 if (!Array.isArray(S.favTf) || !S.favTf.length) S.favTf = QUICK0.slice();
+S.favTf = S.favTf.filter(t => TFS.includes(t));
+for (const c of S.cells) if (!TFS.includes(c.tf)) c.tf = '1h';
 if (!Array.isArray(S.favTools)) S.favTools = [];
 function renderTfs() {
   const cur = act()?.cfg.tf, fav = TFS.filter(t => S.favTf.includes(t));
@@ -1177,7 +1181,10 @@ addEventListener('keydown', e => {
 
 /* ---------- boot ---------- */
 if (!LC) { document.body.innerHTML = '<p style="padding:40px;color:#d8dee7">차트 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침하세요.</p>'; }
-else { window.__cw = {cells:() => cells}; WS.open(); applyLayout(); loadTickers(); renderFav(); setTool('cursor'); }
+else {
+  // a phone or browser can keep an old copy of this page; check for a newer one and reload once if found
+  if (location.protocol.startsWith('http')) setTimeout(async () => { try { const r = await fetch(location.pathname + '?check=' + Date.now(), {cache:'no-store'}); const t = await r.text(); const m = t.match(/name="cw-build" content="([^"]+)"/); if (m && m[1] !== BUILD) location.replace(location.pathname + '?v=' + m[1] + location.hash); } catch(e) {} }, 1500);
+  window.__cw = {cells:() => cells}; WS.open(); applyLayout(); loadTickers(); renderFav(); setTool('cursor'); }
 }
 </script>
 </body>
