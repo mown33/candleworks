@@ -307,11 +307,22 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const C = {bg:'#0c0f14', grid:'#161c24', line:'#222a35', txt:'#8a95a5', up:'#1fc796', dn:'#f0506e', acc:'#3d7bfd'};
 const PAL = ['#f5b74a','#4c9aff','#c678dd','#2ec4b6','#ff7a59','#e5e7eb','#a3e635','#f472b6'];
 const TZ = -new Date().getTimezoneOffset() * 60;
-const TFS = ['1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d','3d','1w','1M'];
+const TFS = ['1s','5s','15s','30s','1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d','3d','1w','1M'];
 const QUICK0 = ['1m','5m','15m','1h','4h','1d','1w'];
-const TFSEC = {m:60,h:3600,d:86400,w:604800,M:2592000};
+const TFSEC = {s:1,m:60,h:3600,d:86400,w:604800,M:2592000};
 const tfSec = tf => parseInt(tf) * TFSEC[tf.slice(-1)];
-const tfName = tf => ({m:'분',h:'시간',d:'일',w:'주',M:'개월'})[tf.slice(-1)] ? parseInt(tf) + ({m:'분',h:'시간',d:'일',w:'주',M:'개월'})[tf.slice(-1)] : tf;
+const TFU = {s:'초',m:'분',h:'시간',d:'일',w:'주',M:'개월'};
+const tfName = tf => TFU[tf.slice(-1)] ? parseInt(tf) + TFU[tf.slice(-1)] : tf;
+const NATIVE = tf => !['5s','15s','30s'].includes(tf);
+const aggSec = (k, sec) => { const out = []; for (const x of k) { const ms = +x[0], st = Math.floor(ms / (sec * 1000)) * sec * 1000, l = out.at(-1); if (l && l[0] === st) { l[2] = Math.max(l[2], +x[2]); l[3] = Math.min(l[3], +x[3]); l[4] = +x[4]; l[5] += +x[5]; } else out.push([st, +x[1], +x[2], +x[3], +x[4], +x[5]]); } return out; };
+async function fetchK(sym, tf, endTime, pages) {
+  const e = endTime ? `&endTime=${endTime}` : '';
+  if (NATIVE(tf)) return api(`/api/v3/klines?symbol=${sym}&interval=${tf}&limit=1000${e}`);
+  let all = [], end = endTime;
+  for (let i = 0; i < pages; i++) { const k = await api(`/api/v3/klines?symbol=${sym}&interval=1s&limit=1000${end ? `&endTime=${end}` : ''}`); if (!k.length) break; all = k.concat(all); end = k[0][0] - 1; }
+  const out = aggSec(all, tfSec(tf));
+  return out.length > 1 ? out.slice(1) : out;
+}
 
 /* ---------- persisted state ---------- */
 const DEF = {
@@ -431,10 +442,11 @@ const TOOLS = [
   {k:'pos', t:'롱·숏 포지션 (진입, 목표 순서로 누르기)', i:'<rect x="4" y="4" width="16" height="7" rx="1"/><rect x="4" y="13" width="16" height="7" rx="1"/>'},
   0,
   {k:'magnet', t:'자석 모드 (OHLC에 붙이기)', i:'<path d="M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4z"/><path d="M6 8h4M14 8h4"/>', toggle:1},
+  {k:'lockall', t:'모든 도형 잠그기 (움직이지 않게)', i:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', toggle:1},
   {k:'hide', t:'도형 숨기기', i:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', toggle:1},
   {k:'clear', t:'이 심볼의 도형 모두 삭제', i:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'}
 ];
-let tool = 'cursor', magnet = false, hideDraw = false;
+let tool = 'cursor', magnet = false, hideDraw = false, lockAll = false;
 const ONE = {hline:1, hray:1, vline:1, text:1};
 const FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
 const FIBC = ['#8a95a5','#f0506e','#ff7a59','#f5b74a','#1fc796','#2ec4b6','#8a95a5'];
@@ -464,8 +476,10 @@ class Cell {
       if (x <= W || y > H) return;
       e.preventDefault(); e.stopPropagation();
       const ps = this.main.priceScale(), r = ps.getVisibleRange(); if (!r) return;
-      const at = this.main.coordinateToPrice(y) ?? (r.from + r.to) / 2, k = Math.exp(Math.max(-1, Math.min(1, e.deltaY / 300)) * 0.35);
-      ps.setVisibleRange({from:at - (at - r.from) * k, to:at + (r.to - at) * k});
+      const fr = Math.max(0, Math.min(1, y / H)), k = Math.exp(Math.max(-1, Math.min(1, e.deltaY / 300)) * 0.35), lg = !!this.cfg.log;
+      const f = v => lg ? Math.log10(Math.max(v, 1e-12)) : v, g = v => lg ? Math.pow(10, v) : v;
+      const lo = f(r.from), hi = f(r.to), at = hi - (hi - lo) * fr;
+      this.setPR(g(at - (at - lo) * k), g(at + (hi - at) * k));
     }, {capture:true, passive:false});
     this.lg.addEventListener('click', e => {
       const x = e.target.closest('[data-rm]'); if (x) { this.cfg.inds.splice(+x.dataset.rm, 1); save(); this.build(true); if (this === act()) renderIndM(); return; }
@@ -479,16 +493,31 @@ class Cell {
     if (this.rp) { clearInterval(this.rpT); this.rp = null; this.renderRp(); }
     this.msg.style.display = ''; this.msg.textContent = sym + ' ' + tfName(tf) + ' 불러오는 중…';
     try {
-      const [k] = await Promise.all([api(`/api/v3/klines?symbol=${sym}&interval=${tf}&limit=1000`), symInfo(sym)]);
+      const [k] = await Promise.all([fetchK(sym, tf, 0, Math.min(8, Math.ceil(tfSec(tf) * 400 / 1000))), symInfo(sym)]);
       if (tok !== this.tok) return;
       this.bars = k.map(toBar); this.reindex();
       this.msg.style.display = 'none';
       this.build(false);
-      this.unsub = WS.on(sym.toLowerCase() + '@kline_' + tf, d => this.onK(d.k));
+      const u1 = NATIVE(tf) ? WS.on(sym.toLowerCase() + '@kline_' + tf, d => this.onK(d.k)) : null, u2 = WS.on(sym.toLowerCase() + '@aggTrade', d => this.onT(d));
+      this.unsub = () => { u1?.(); u2(); };
     } catch(e) {
       if (tok !== this.tok) return;
       this.msg.style.display = ''; this.msg.textContent = 'Binance에서 데이터를 받지 못했습니다 (' + e.message + '). 인터넷 연결을 확인하세요.';
     }
+  }
+  setPR(from, to) {
+    const ps = this.main.priceScale();
+    if (!this.cfg.log) { ps.setVisibleRange({from, to}); return; }
+    // the chart library reads this range in its own log units (log10(p + 10^-E) + E), so convert, then correct E once if needed
+    const L = (p, E) => Math.log10(Math.max(p, 1e-12) + Math.pow(10, -E)) + E;
+    let E = this.logE ?? 4;
+    ps.setVisibleRange({from:L(from, E), to:L(to, E)});
+    const r2 = ps.getVisibleRange();
+    if (r2 && Math.abs(r2.from - from) / Math.max(Math.abs(from), 1e-12) > 1e-4 && r2.from > 0) {
+      E = Math.round(L(from, E) - Math.log10(r2.from));
+      ps.setVisibleRange({from:L(from, E), to:L(to, E)});
+    }
+    this.logE = E;
   }
   reindex() { this.idx = new Map(this.bars.map((b, i) => [b.time, i])); }
   mainData(b = this.vb()) {
@@ -560,7 +589,7 @@ class Cell {
     if (this.loadingMore || this.noMore || !this.bars.length) return;
     this.loadingMore = true; const tok = this.tok, {sym, tf} = this.cfg;
     try {
-      const k = await api(`/api/v3/klines?symbol=${sym}&interval=${tf}&limit=1000&endTime=${this.bars[0].ms - 1}`);
+      const k = await fetchK(sym, tf, this.bars[0].ms - 1, Math.min(4, Math.ceil(tfSec(tf) * 300 / 1000)));
       if (tok !== this.tok) return;
       if (!k.length) { this.noMore = true; return; }
       const older = k.map(toBar).filter(b => b.time < this.bars[0].time);
@@ -579,10 +608,26 @@ class Cell {
     else if (!last || b.time > last.time) { this.bars.push(b); this.idx.set(b.time, this.bars.length-1); }
     else return;
     checkAlerts(this.cfg.sym, b.close);
-    if (this === act()) updateTitle(b.close);
+    this.dirty = true;
+  }
+  onT(d) {
+    const b = this.bars; if (!b.length) return;
+    const price = +d.p, q = +d.q, T = d.T, tf = this.cfg.tf, sec = tfSec(tf), last = b.at(-1);
+    if (T < last.ms) return;
+    const start = sec <= 43200 ? Math.floor(T / (sec * 1000)) * sec * 1000 : last.ms;
+    if (start === last.ms) { last.close = price; if (price > last.high) last.high = price; if (price < last.low) last.low = price; last.volume += q; }
+    else if (start > last.ms) { const nb = {ms:start, time:start / 1000 + TZ, open:price, high:price, low:price, close:price, volume:q}; b.push(nb); this.idx.set(nb.time, b.length - 1); }
+    this.dirty = true;
+  }
+  flush(now) {
+    if (!this.dirty || !this.chart) return; this.dirty = false;
+    const last = this.bars.at(-1); if (!last) return;
+    if (this === act()) updateTitle(last.close);
     if (this.rp) return;
-    this.pushLast(this.bars);
-    if (!this.hoverT) this.legend();
+    const t = this.cfg.type;
+    const pt = t === 'line' || t === 'area' || t === 'base' ? {time:last.time, value:last.close} : t === 'ha' ? this.mainData(this.bars).at(-1) : {time:last.time, open:last.open, high:last.high, low:last.low, close:last.close};
+    try { this.main.update(pt); } catch(e) {}
+    if (now - (this.indT || 0) > 200 || this.lastBarT !== last.time) { this.indT = now; this.lastBarT = last.time; this.pushLast(this.bars); if (this.hoverT == null) this.legend(); }
   }
   legend() {
     const b = this.vb(); if (!b.length) return;
@@ -689,12 +734,13 @@ class Cell {
     if (!this.chart) return;
     const [x, y] = this.loc(e);
     if (this.rp && this.rp.pick) { e.stopPropagation(); e.preventDefault(); this.block = true; this.pickReplay(x); return; }
-    if (tool !== 'cursor' || hideDraw || e.button > 0) return;
+    if (tool !== 'cursor' || hideDraw || lockAll || e.button > 0) return;
     if (e.target.closest('.eb,.rpb,.lg .il,.lg .nm')) return;
     let H; try { H = this.chart.panes()[0].getHeight(); } catch(err) { H = 1e9; }
     if (x > this.chart.timeScale().width() || y > H) return;
     const h = this.hit(x, y, e.pointerType === 'touch');
     if (!h) { if (selected && selected.cell === this) select(null); return; }
+    const d0 = drawsOf(this.cfg.sym)[h.i]; if (d0?.lk) { select(this, h.i); return; }
     e.stopPropagation(); e.preventDefault(); this.block = true;
     select(this, h.i);
     const d = drawsOf(this.cfg.sym)[h.i], orig = JSON.parse(JSON.stringify(d));
@@ -761,7 +807,7 @@ class Cell {
         if ((d.type === 'hline' || d.type === 'hray') && ay != null) tag(c, fp(d.a.p, sym), W - 4, ay, col, 'right');
       }
       c.setLineDash([]);
-      if (sel || d === this.pend) { c.fillStyle = C.bg; c.strokeStyle = C.acc; c.lineWidth = 1.6; for (const h of g.H) { c.beginPath(); c.arc(h[1], h[2], 5, 0, 7); c.fill(); c.stroke(); } }
+      if (sel || d === this.pend) { c.fillStyle = C.bg; c.strokeStyle = d.lk ? '#566070' : C.acc; c.lineWidth = 1.6; for (const h of g.H) { c.beginPath(); c.arc(h[1], h[2], 5, 0, 7); c.fill(); c.stroke(); } }
     });
   }
   /* --- bar replay --- */
@@ -836,7 +882,7 @@ function select(cell, i) {
       eb = document.createElement('div'); eb.className = 'eb'; c.el.appendChild(eb);
       eb.addEventListener('click', e => {
         const b = e.target.closest('[data-e]'); if (!b || !selected) return; const dd = drawsOf(selected.cell.cfg.sym)[selected.i]; if (!dd) return; const [k, v] = b.dataset.e.split(':');
-        if (k === 'c') dd.c = v; else if (k === 'w') dd.w = +v; else if (k === 'ds') dd.ds = !dd.ds;
+        if (k === 'c') dd.c = v; else if (k === 'w') dd.w = +v; else if (k === 'ds') dd.ds = !dd.ds; else if (k === 'lk') { dd.lk = !dd.lk; toast(dd.lk ? '이 도형을 잠갔어요.' : '잠금을 풀었어요.'); }
         else if (k === 'dup') { const cp = JSON.parse(JSON.stringify(dd)), sh = p => p && ({t:p.t + 3 * selected.cell.step(), p:p.p}); for (const kk of ['a','b','e']) if (cp[kk]) cp[kk] = sh(cp[kk]); if (cp.pts) cp.pts = cp.pts.map(sh); const l = drawsOf(selected.cell.cfg.sym); l.push(cp); save(); select(selected.cell, l.length - 1); return; }
         else if (k === 'del') { delDrawing(); return; }
         save(); select(selected.cell, selected.i);
@@ -846,7 +892,7 @@ function select(cell, i) {
     eb.innerHTML = SWATCH.map(s => `<button data-e="c:${s}" title="색"><span class="sw" style="background:${s};${(d.c || '') === s ? 'box-shadow:0 0 0 2px var(--bg),0 0 0 4px ' + s : ''}"></span></button>`).join('')
       + '<i class="es"></i>' + [1, 2, 3].map(v => `<button data-e="w:${v}" class="${Math.round(w) === v ? 'on' : ''}" title="굵기 ${v}"><span style="width:16px;height:${v}px;background:currentColor;border-radius:2px"></span></button>`).join('')
       + `<button data-e="ds" class="${d.ds ? 'on' : ''}" title="점선"><svg viewBox="0 0 24 24"><path d="M3 12h4M10 12h4M17 12h4"/></svg></button><i class="es"></i>`
-      + `<button data-e="dup" title="복제"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button><button data-e="del" title="삭제 (Delete)" class="dl"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`;
+      + `<button data-e="lk" class="${d.lk ? 'on' : ''}" title="잠금 (움직이지 않게)"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 ${d.lk ? '8 0' : '7.5-1'}v${d.lk ? '3' : '0'}"/></svg></button><button data-e="dup" title="복제"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button><button data-e="del" title="삭제 (Delete)" class="dl"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`;
   }
 }
 function delDrawing() { if (!selected) return; const l = drawsOf(selected.cell.cfg.sym), old = l[selected.i]; const sym = selected.cell.cfg.sym; l.splice(selected.i, 1); save(); select(null); toast('도형을 지웠어요.', '되돌리기', () => { drawsOf(sym).push(old); save(); }); }
@@ -944,7 +990,7 @@ function renderFav() {
   const pos = S.favPos || {x:innerWidth / 2 - 90, y:58};
   favBar.style.left = Math.max(4, Math.min(innerWidth - 60, pos.x)) + 'px'; favBar.style.top = Math.max(50, Math.min(innerHeight - 50, pos.y)) + 'px';
 }
-function toggleFavTool(k) { if (['cursor','magnet','hide','clear'].includes(k)) return; const i = S.favTools.indexOf(k); if (i >= 0) S.favTools.splice(i, 1); else S.favTools.push(k); save(); renderFav(); toast(i >= 0 ? '즐겨찾기 도구에서 뺐어요.' : '즐겨찾기 도구 막대에 넣었어요.'); }
+function toggleFavTool(k) { if (['cursor','magnet','hide','clear','lockall'].includes(k)) return; const i = S.favTools.indexOf(k); if (i >= 0) S.favTools.splice(i, 1); else S.favTools.push(k); save(); renderFav(); toast(i >= 0 ? '즐겨찾기 도구에서 뺐어요.' : '즐겨찾기 도구 막대에 넣었어요.'); }
 $('#tools').addEventListener('contextmenu', e => { const b = e.target.closest('[data-k]'); if (b) { e.preventDefault(); toggleFavTool(b.dataset.k); } });
 { let lt = null; $('#tools').addEventListener('touchstart', e => { const b = e.target.closest('[data-k]'); if (!b) return; lt = setTimeout(() => { lt = 'done'; toggleFavTool(b.dataset.k); }, 600); }, {passive:true}); $('#tools').addEventListener('touchend', e => { if (lt === 'done') e.preventDefault(); clearTimeout(lt); lt = null; }); $('#tools').addEventListener('touchmove', () => { clearTimeout(lt); lt = null; }, {passive:true}); }
 favBar.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) setTool(tool === b.dataset.k ? 'cursor' : b.dataset.k); });
@@ -959,12 +1005,13 @@ $('#tools').addEventListener('click', e => {
   const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
   if (k === 'magnet') { magnet = !magnet; b.classList.toggle('on', magnet); return; }
   if (k === 'hide') { hideDraw = !hideDraw; b.classList.toggle('on', hideDraw); return; }
+  if (k === 'lockall') { lockAll = !lockAll; b.classList.toggle('on', lockAll); select(null); toast(lockAll ? '모든 도형을 잠갔어요. 눌러도 움직이지 않아요.' : '도형 잠금을 풀었어요.'); return; }
   if (k === 'clear') { const s = act().cfg.sym; if (drawsOf(s).length) { const old = S.draw[s]; S.draw[s] = []; select(null); save(); toast(`${s} 도형을 모두 지웠습니다.`, '되돌리기', () => { S.draw[s] = old; save(); }); } return; }
   setTool(tool === k && k !== 'cursor' ? 'cursor' : k);
 });
 function setTool(k) {
   tool = k; cells.forEach(c => { c.pend = null; c.ov.classList.toggle('draw', !!(ONE[k] || DRAWT[k])); }); if (k !== 'cursor') select(null);
-  document.querySelectorAll('#tools .tb').forEach(b => { const kk = b.dataset.k; if (kk !== 'magnet' && kk !== 'hide') b.classList.toggle('on', kk === k); });
+  document.querySelectorAll('#tools .tb').forEach(b => { const kk = b.dataset.k; if (!['magnet','hide','lockall'].includes(kk)) b.classList.toggle('on', kk === k); });
   document.querySelectorAll('#favBar .tb').forEach(b => b.classList.toggle('on', b.dataset.k === k));
 }
 function textPrompt(cb) {
@@ -976,7 +1023,7 @@ function textPrompt(cb) {
 }
 
 /* ---------- overlay paint loop ---------- */
-(function loop() { for (const c of cells) c.paint(); requestAnimationFrame(loop); })();
+(function loop(now) { for (const c of cells) { c.flush(now || 0); c.paint(); } requestAnimationFrame(loop); })();
 setInterval(() => { for (const c of cells) if (c.hoverT == null) c.legend(); $('#clock').textContent = new Date().toLocaleString('ko-KR'); }, 1000);
 
 /* ---------- symbols, watchlist ---------- */
@@ -1130,7 +1177,7 @@ addEventListener('keydown', e => {
 
 /* ---------- boot ---------- */
 if (!LC) { document.body.innerHTML = '<p style="padding:40px;color:#d8dee7">차트 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침하세요.</p>'; }
-else { WS.open(); applyLayout(); loadTickers(); renderFav(); setTool('cursor'); }
+else { window.__cw = {cells:() => cells}; WS.open(); applyLayout(); loadTickers(); renderFav(); setTool('cursor'); }
 }
 </script>
 </body>
