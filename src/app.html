@@ -1341,13 +1341,24 @@ async function sb(path, {method = 'GET', body, tok, headers = {}} = {}) {
   return j;
 }
 const sessFrom = j => ({access_token:j.access_token, refresh_token:j.refresh_token, expires_at:j.expires_at || Math.floor(Date.now() / 1000) + (j.expires_in || 3600), user:{id:j.user?.id, email:j.user?.email}});
+let refreshing = null;
 async function tok() {
   if (!AUTH) return null;
   if (Date.now() / 1000 > AUTH.expires_at - 60) {
-    try { setAuth(sessFrom(await sb('/auth/v1/token?grant_type=refresh_token', {method:'POST', body:{refresh_token:AUTH.refresh_token}}))); }
-    catch(e) { setAuth(null); toast('로그인이 만료됐어요. 다시 로그인해 주세요.'); return null; }
+    // One refresh at a time; only a rejected refresh token logs out. Network hiccups keep the session for the next try.
+    refreshing = refreshing || (async () => {
+      const rt = AUTH.refresh_token;
+      const r = await fetch(SB.url + '/auth/v1/token?grant_type=refresh_token', {method:'POST', headers:{apikey:SB.key, 'Content-Type':'application/json'}, body:JSON.stringify({refresh_token:rt})});
+      const j = await r.json().catch(() => null);
+      if (r.ok && j?.access_token) { const n = sessFrom(j); if (!n.user.id) n.user = AUTH.user; setAuth(n); return 'ok'; }
+      if (r.status >= 400 && r.status < 500 && AUTH?.refresh_token === rt) return 'dead';
+      return 'retry';
+    })().catch(() => 'retry').finally(() => { setTimeout(() => refreshing = null, 0); });
+    const res = await refreshing;
+    if (res === 'dead') { setAuth(null); toast('로그인이 만료됐어요. 다시 로그인해 주세요.'); return null; }
+    if (res === 'retry') return null;
   }
-  return AUTH.access_token;
+  return AUTH?.access_token || null;
 }
 let syncState = '', pushT = null, lastPull = 0;
 function schedulePush() { try { if (!AUTH || !sbOn()) return; } catch(e) { return; } clearTimeout(pushT); pushT = setTimeout(push, 1500); }
@@ -1415,6 +1426,7 @@ async function bootSync() {
   if (AUTH) await pull(true);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && AUTH && Date.now() - lastPull > 5000) pull(); });
   setInterval(() => { if (AUTH && document.visibilityState === 'visible') pull(); }, 30000);
+  setInterval(() => { if (AUTH) tok(); }, 5 * 60000);
 }
 
 /* ---------- boot ---------- */
