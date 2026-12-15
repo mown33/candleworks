@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#12161d">
-<meta name="cw-build" content="20261214143241">
+<meta name="cw-build" content="20261215104627">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -1338,13 +1338,13 @@ function redo() { if (!fut.length) return; hist.push(lastDraw); lastDraw = fut.p
 
 /* ---------- account & sync (Supabase) ---------- */
 // Public project URL and anon key: safe to ship in a web page; row-level security keeps each user's row private.
-const SB = {url:'__SB_URL__', key:'__SB_KEY__'};
+const SB = {url:'https://ovtsdyxltkbcrsgehvec.supabase.co', key:'sb_publishable_qf_oYRIDdNdbYiCoY-hIcA_Szef-uh1'};
 try { const o = JSON.parse(localStorage.getItem('cw-sb') || 'null'); if (o?.url && o?.key) Object.assign(SB, o); } catch(e) {}
 const sbOn = () => /^https:\/\//.test(SB.url) && SB.key.length > 20;
 let AUTH = null; try { AUTH = JSON.parse(localStorage.getItem('cw-auth') || 'null'); } catch(e) {}
 const setAuth = a => { AUTH = a; try { a ? localStorage.setItem('cw-auth', JSON.stringify(a)) : localStorage.removeItem('cw-auth'); } catch(e) {} renderAcct(); };
 async function sb(path, {method = 'GET', body, tok, headers = {}} = {}) {
-  const r = await fetch(SB.url + path, {method, headers:Object.assign({apikey:SB.key, Authorization:'Bearer ' + (tok || SB.key), 'Content-Type':'application/json'}, headers), body:body ? JSON.stringify(body) : undefined});
+  const r = await fetch(SB.url + path, {method, headers:Object.assign({apikey:SB.key, 'Content-Type':'application/json'}, tok ? {Authorization:'Bearer ' + tok} : {}, headers), body:body ? JSON.stringify(body) : undefined});
   const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch(e) {}
   if (!r.ok) throw new Error(j?.msg || j?.error_description || j?.message || ('HTTP ' + r.status));
   return j;
