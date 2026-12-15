@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#12161d">
-<meta name="cw-build" content="20261215105510">
+<meta name="cw-build" content="20261215113038">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -20,7 +20,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 "Pretendard Va
 button,select,input{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer;padding:0}
 .up{color:var(--up)}.dn{color:var(--dn)}
-#app{display:grid;grid-template-rows:48px minmax(0,1fr) 26px;grid-template-columns:44px minmax(0,1fr) 320px;height:100vh}
+#app{display:grid;grid-template-rows:48px minmax(0,1fr) 26px;grid-template-columns:44px minmax(0,1fr) 320px 44px;height:100vh}
 header{grid-column:1/-1;display:flex;align-items:center;gap:4px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--panel);overflow-x:auto;scrollbar-width:none}
 header::-webkit-scrollbar{display:none}
 header>*,.stats>div{flex:none}
@@ -48,6 +48,70 @@ select.hb{background:var(--panel);border:1px solid var(--line2);padding:0 6px;ap
 .tb.on{color:var(--acc);background:rgba(61,123,253,.14)}
 .tb svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .tsep{width:24px;height:1px;background:var(--line2);margin:4px 0}
+.tg{position:relative;flex:none}
+.tg .fx{position:absolute;right:-1px;bottom:0;width:11px;height:14px;display:grid;place-items:center;color:var(--dim);border-radius:3px;opacity:.75}
+.tg .fx svg{width:7px;height:7px;fill:currentColor;stroke:none}
+.tg:hover .fx{opacity:1;color:var(--ink);background:var(--line)}
+.fly{display:none;position:fixed;z-index:46;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:5px;box-shadow:0 14px 40px rgba(0,0,0,.5);min-width:250px;max-height:80vh;overflow-y:auto}
+.fly.on{display:block}
+.fly h5{margin:6px 10px 4px;color:var(--mute);font-size:11px;font-weight:600}
+.fr2{display:flex;align-items:center;border-radius:6px;gap:2px}.fr2:hover{background:var(--line)}
+.fr2 .fn{flex:1;display:flex;align-items:center;gap:10px;padding:7px 8px;text-align:left}
+.fr2 .fn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none;color:var(--mute)}
+.fr2.on .fn{color:var(--acc)}.fr2.on .fn svg{color:var(--acc)}
+.fr2 kbd{color:var(--dim);font:11px system-ui;margin-left:auto;padding-left:10px}
+.fr2 .fs{width:30px;height:30px;display:grid;place-items:center;color:var(--dim);border-radius:5px}.fr2 .fs:hover{color:var(--ink)}.fr2 .fs.on{color:#f5c542}
+.fr2 .fs svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6}.fr2 .fs.on svg{fill:currentColor}
+.fly .fsp{height:1px;background:var(--line2);margin:4px 6px}
+.cell[data-cur="arrowc"] .box canvas{cursor:default!important}.cell[data-cur="dot"] .box canvas{cursor:none!important}.cell[data-cur="cross"] .box canvas{cursor:crosshair!important}
+.cell.erase .box canvas,.cell.erase .ov{cursor:not-allowed!important}
+/* right rail */
+#rail{grid-row:2;grid-column:4;border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:4px}
+#rail button{width:36px;height:36px;border-radius:6px;display:grid;place-items:center;color:var(--mute);position:relative}
+#rail button:hover{background:var(--panel2);color:var(--ink)}#rail button.on{color:var(--acc);background:rgba(61,123,253,.14)}
+#rail svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#rail .bd{position:absolute;right:2px;top:2px;min-width:14px;height:14px;border-radius:7px;background:var(--dn);color:#fff;font-size:9px;font-weight:700;display:none;place-items:center;padding:0 3px}
+#pages{display:none;border-bottom:1px solid var(--line);flex:none}
+#pages button{flex:1;height:40px;font-weight:700;color:var(--mute)}#pages button.on{color:var(--ink);background:var(--panel2)}
+.page{display:none;flex:1;min-height:0;flex-direction:column}.page.on{display:flex}
+.ph{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);flex:none}
+.ph b{margin-right:auto;font-size:13px}
+.ib{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;color:var(--mute)}.ib:hover{background:var(--panel2);color:var(--ink)}
+.ib svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+/* object tree */
+.ot{padding:4px 0 10px;user-select:none}
+.on2{display:flex;align-items:center;gap:2px;padding:0 6px 0 4px;height:32px;border-radius:5px;margin:0 4px}
+.on2:hover{background:var(--panel2)}.on2.sel{background:rgba(61,123,253,.14)}
+.on2 .gp{width:16px;height:28px;display:grid;place-items:center;color:var(--dim);cursor:grab;font-size:10px;letter-spacing:-2px;touch-action:none;flex:none}
+.on2 .nm2{flex:1;display:flex;align-items:center;gap:7px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;height:100%}
+.on2 .nm2 small{color:var(--mute)}
+.on2 .ic{width:26px;height:26px;display:grid;place-items:center;color:var(--dim);border-radius:5px;flex:none;opacity:0}
+.on2:hover .ic,.on2 .ic.off{opacity:1}.on2 .ic:hover{color:var(--ink);background:var(--line)}.on2 .ic.off{color:#f5b74a}
+@media (hover:none){.on2 .ic{opacity:1}}
+.on2 .ic svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.on2.fold .nm2{font-weight:600}.on2.in{padding-left:22px}.on2.hid .nm2{opacity:.45}
+.on2.dt{box-shadow:inset 0 2px 0 var(--acc)}.on2.db{box-shadow:inset 0 -2px 0 var(--acc)}.on2.di{background:rgba(61,123,253,.22)}
+.on2 input{flex:1;height:24px;background:var(--bg);border:1px solid var(--acc);border-radius:4px;padding:0 6px;font-size:13px}
+.ots{margin:10px 12px 4px;color:var(--mute);font-size:11px;font-weight:600}
+.dw{padding:8px 12px;display:grid;gap:2px;font-size:12px}
+.dw div{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.03)}
+.dw span:first-child{color:var(--mute)}
+/* alerts */
+.alr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:9px 12px;border-bottom:1px solid var(--line);align-items:center}
+.alr b{font-size:13px}.alr small{color:var(--mute);font-size:11px;grid-column:1}
+.alr .ac{grid-row:1/3;grid-column:2;display:flex;gap:2px}
+.alr.off b{color:var(--mute)}
+.sw3{width:30px;height:18px;border-radius:9px;background:var(--line2);position:relative;flex:none;margin:0 4px}.sw3::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--mute);transition:left .15s}
+.sw3.on{background:rgba(61,123,253,.5)}.sw3.on::after{left:14px;background:#fff}
+.lgr{padding:8px 12px;border-bottom:1px solid var(--line);font-size:12px}.lgr small{color:var(--mute);display:block}
+.af2{display:grid;gap:10px;padding:14px 16px}
+.af2 label{display:grid;gap:4px;color:var(--mute);font-size:12px}
+.af2 input,.af2 select{background:var(--bg);border:1px solid var(--line2);border-radius:6px;height:38px;padding:0 10px;font-size:15px;color:var(--ink)}
+.af2 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kr{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.kr span{flex:1}.kr kbd{background:var(--bg);border:1px solid var(--line2);border-radius:5px;padding:1px 8px;font:12px system-ui;min-width:30px;text-align:center}
+.kr button{color:var(--mute);font-size:12px;padding:3px 6px;border-radius:5px}.kr button:hover{background:var(--panel2);color:var(--ink)}
+.kr.wait kbd{border-color:var(--acc);color:var(--acc)}
 /* grid */
 #grid{touch-action:none;grid-row:2;display:grid;gap:1px;background:var(--line);overflow:hidden}
 #grid.l1{grid-template:minmax(0,1fr)/minmax(0,1fr)}
@@ -93,7 +157,6 @@ select.hb{background:var(--panel);border:1px solid var(--line2);padding:0 6px;ap
 .pop h5{margin:6px 8px 4px;color:var(--mute);font-size:11px;font-weight:600}
 .pr{display:flex;align-items:center;border-radius:6px}.pr:hover{background:var(--line)}
 .pr.gh .pn{color:var(--mute);font-weight:600}
-#p-dr .pr{margin:0 6px}#p-dr h5{margin:10px 14px 4px;color:var(--mute);font-size:11px;font-weight:600}
 .pr .pn{flex:1;text-align:left;padding:8px 10px}.pr.on .pn{color:var(--acc);font-weight:600}
 .pr .ps{width:34px;height:34px;display:grid;place-items:center;color:var(--dim)}.pr .ps.on{color:#f5c542}
 .pr .ps svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6}.pr .ps.on svg{fill:currentColor}
@@ -177,9 +240,9 @@ footer a{color:var(--mute)}
 @keyframes ti{from{transform:translateY(8px);opacity:0}}
 .lay{display:flex;gap:2px}
 .lay svg{width:20px;height:16px}
-#app.noside{grid-template-columns:44px minmax(0,1fr) 0}#app.noside aside{display:none}
+#app.noside{grid-template-columns:44px minmax(0,1fr) 0 44px}#app.noside aside{display:none}
 #panBtn{display:inline-flex}
-@media (max-width:980px){#app{grid-template-columns:40px minmax(0,1fr)}.stats .x2{display:none}
+@media (max-width:980px){#app{grid-template-columns:40px minmax(0,1fr)}.stats .x2{display:none}#rail{display:none}#pages{display:flex}
  aside{display:none;position:fixed;left:0;right:0;bottom:0;height:62vh;z-index:40;border:1px solid var(--line2);border-radius:14px 14px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.5);padding-bottom:env(safe-area-inset-bottom)}
  #app.side aside{display:flex}
  #app.noside{grid-template-columns:40px minmax(0,1fr)}
@@ -255,13 +318,31 @@ footer a{color:var(--mute)}
 
 <aside>
   <div class="grab" style="display:none;flex:none;padding:8px 0 2px;text-align:center"><button id="sideX" style="width:100%;height:24px" title="닫기"><span style="display:inline-block;width:40px;height:4px;border-radius:2px;background:var(--line2)"></span></button></div>
-  <div class="tabs" id="tabs"><button data-t="wl" class="on">관심종목</button><button data-t="ob">호가</button><button data-t="tr">체결</button><button data-t="dr">도형</button></div>
-  <div class="pane on" id="p-wl"><div class="hd"><span>심볼</span><span>현재가</span><span>24h</span></div><div id="wl"></div></div>
-  <div class="pane ob" id="p-ob"><div class="hd" style="grid-template-columns:repeat(3,minmax(0,1fr))"><span>가격</span><span>수량</span><span>누적</span></div><div id="asks"></div><div class="spr" id="spr">—</div><div id="bids"></div></div>
-  <div class="pane" id="p-dr"></div>
-  <div class="pane" id="p-tr"><div class="hd" style="grid-template-columns:repeat(3,minmax(0,1fr))"><span>가격</span><span>수량</span><span>시간</span></div><div id="trs"></div></div>
-  <div class="info" id="info"></div>
+  <div id="pages"><button data-pg="wl" class="on">관심종목</button><button data-pg="al">얼러트</button><button data-pg="ot">오브젝트 트리</button></div>
+  <div class="page on" id="pg-wl">
+    <div class="tabs" id="tabs"><button data-t="wl" class="on">관심종목</button><button data-t="ob">호가</button><button data-t="tr">체결</button></div>
+    <div class="pane on" id="p-wl"><div class="hd"><span>심볼</span><span>현재가</span><span>24h</span></div><div id="wl"></div></div>
+    <div class="pane ob" id="p-ob"><div class="hd" style="grid-template-columns:repeat(3,minmax(0,1fr))"><span>가격</span><span>수량</span><span>누적</span></div><div id="asks"></div><div class="spr" id="spr">—</div><div id="bids"></div></div>
+    <div class="pane" id="p-tr"><div class="hd" style="grid-template-columns:repeat(3,minmax(0,1fr))"><span>가격</span><span>수량</span><span>시간</span></div><div id="trs"></div></div>
+    <div class="info" id="info"></div>
+  </div>
+  <div class="page" id="pg-al">
+    <div class="tabs" id="alTabs"><button data-t="list" class="on">얼러트</button><button data-t="log">기록</button></div>
+    <div class="ph" id="alHead"><b id="alCount">얼러트</b><button class="ib" id="alAdd" title="얼러트 만들기 (Alt+A)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+    <div class="pane on" id="p-list"></div>
+    <div class="pane" id="p-log"></div>
+  </div>
+  <div class="page" id="pg-ot">
+    <div class="tabs" id="otTabs"><button data-t="tree" class="on">오브젝트 트리</button><button data-t="dw">데이터 윈도우</button></div>
+    <div class="pane on" id="p-tree"></div>
+    <div class="pane" id="p-dw"></div>
+  </div>
 </aside>
+<nav id="rail">
+  <button data-pg="wl" class="on" title="관심종목 · 호가 · 체결"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/><path d="M18 16.5l1 2 2 .3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2-1.5-1.4 2-.3z" stroke-width="1.2"/></svg></button>
+  <button data-pg="al" title="얼러트"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.5l3 2M5 4l-2 2M19 4l2 2"/></svg><span class="bd" id="alBadge"></span></button>
+  <button data-pg="ot" title="오브젝트 트리 및 데이터 윈도우"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
+</nav>
 
 <footer><span id="clock"></span><span>데이터: Binance 공개 시세 (REST · WebSocket)</span><span id="fInfo"></span><span style="margin-left:auto">단축키: ? 키를 누르면 전체 목록 · 도형은 눌러서 끌면 바로 그려져요</span></footer>
 </div>
@@ -283,15 +364,17 @@ footer a{color:var(--mute)}
   <div id="acBody"></div>
 </div></div>
 
-<div class="mb" id="alM"><div class="md">
-  <div class="mh">가격 알림<button class="cl" data-close>×</button></div>
-  <form class="af" id="alF">
-    <label>심볼<input id="alS" style="width:130px" readonly></label>
-    <label>조건<select id="alC"><option value="up">이상으로 상승하면</option><option value="dn">이하로 하락하면</option></select></label>
-    <label>가격<input id="alP" type="number" step="any" style="width:150px" required></label>
-    <button class="btn pri" style="height:36px">알림 추가</button>
+<div class="mb" id="alM"><div class="md" style="width:min(460px,100%)">
+  <div class="mh"><span id="alTitle">얼러트 만들기</span><button class="cl" data-close>×</button></div>
+  <form class="af2" id="alF">
+    <label>심볼<input id="alS" readonly></label>
+    <label>대상<select id="alT"></select></label>
+    <div class="two"><label>조건<select id="alC"><option value="cross">교차</option><option value="cu">위로 교차</option><option value="cd">아래로 교차</option><option value="ge">이상이 되면</option><option value="le">이하가 되면</option></select></label>
+    <label id="alPL">가격<input id="alP" type="number" step="any"></label></div>
+    <label>울리는 횟수<select id="alQ"><option value="once">한 번만</option><option value="bar">봉마다 한 번</option><option value="min">1분에 한 번까지</option></select></label>
+    <label>메시지 (선택)<input id="alMsg" maxlength="80" placeholder="예: 지지선 이탈, 숏 진입 준비"></label>
+    <button class="btn pri" style="height:42px">저장</button>
   </form>
-  <div class="ml" id="alL"></div>
 </div></div>
 
 <div id="toast"></div>
@@ -435,42 +518,92 @@ const IND = {
 };
 
 /* ---------- drawing tools ---------- */
-const TOOLS = [
-  {k:'cursor', t:'커서 (도형을 눌러 선택·이동, Shift+클릭으로 여러 개)', i:'<path d="M5 3l13 7-6 1.5L9.5 18z"/>'},
-  {k:'box', t:'영역 선택 (끌어서 도형 여러 개 선택, Alt+S)', i:'<rect x="3.5" y="3.5" width="17" height="17" rx="1" stroke-dasharray="3 2.5"/><path d="M12 10l7 3.5-3 .8-1.2 3z"/>'},
+// Every tool, by key. n: name, i: icon (our own line icons).
+const TD = {
+  cross:{n:'십자 커서', i:'<path d="M12 3v18M3 12h18"/>'},
+  dot:{n:'점 커서', i:'<circle cx="12" cy="12" r="2.4" fill="currentColor"/>'},
+  arrowc:{n:'화살표 커서', i:'<path d="M6 3l12 7-5.5 1.5L10 17z"/>'},
+  eraser:{n:'지우개 (누른 도형 지우기)', i:'<path d="M8 20h12M5.5 14.5l8-8a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H8.5z"/><path d="M10 10l5 5"/>'},
+  box:{n:'영역 선택 (끌어서 여러 개 선택)', i:'<rect x="3.5" y="3.5" width="17" height="17" rx="1" stroke-dasharray="3 2.5"/><path d="M12 10l7 3.5-3 .8-1.2 3z"/>'},
+  trend:{n:'추세선', i:'<path d="M4 19L20 5"/><circle cx="4" cy="19" r="1.6"/><circle cx="20" cy="5" r="1.6"/>'},
+  ray:{n:'레이', i:'<path d="M4 18L21 6"/><circle cx="4" cy="18" r="1.6"/><circle cx="12" cy="12.4" r="1.6"/>'},
+  info:{n:'정보 라인', i:'<path d="M4 19L18 7"/><circle cx="4" cy="19" r="1.6"/><circle cx="18" cy="7" r="1.6"/><rect x="13" y="13" width="8" height="6" rx="1"/>'},
+  ext:{n:'연장선', i:'<path d="M2 21L22 3"/><circle cx="8" cy="15.6" r="1.6"/><circle cx="16" cy="8.4" r="1.6"/>'},
+  angle:{n:'추세 각도', i:'<path d="M4 19L19 6M4 19h16"/><path d="M12 19a8 8 0 0 0-2.2-5.4"/>'},
+  hline:{n:'수평선', i:'<path d="M3 12h18"/><circle cx="12" cy="12" r="1.6"/>'},
+  hray:{n:'수평 레이', i:'<path d="M7 12h14"/><circle cx="7" cy="12" r="1.6"/>'},
+  vline:{n:'수직선', i:'<path d="M12 3v18"/><circle cx="12" cy="12" r="1.6"/>'},
+  crossl:{n:'크로스 라인', i:'<path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="1.6"/>'},
+  channel:{n:'평행 채널', i:'<path d="M3 15L15 4M9 20L21 9"/>'},
+  fib:{n:'피보나치 되돌림', i:'<path d="M3 5h18M3 9.5h18M3 13.5h18M3 19h18"/><path d="M5 19L19 5" stroke-dasharray="2 2"/>'},
+  fibx:{n:'추세 기반 피보나치 확장', i:'<path d="M3 4h18M3 8h18M3 12h18"/><path d="M4 20l5-6 4 3" stroke-dasharray="2 2"/>'},
+  long:{n:'매수 포지션', i:'<rect x="4" y="4" width="16" height="8" rx="1"/><rect x="4" y="12" width="16" height="7" rx="1" stroke-dasharray="2 2"/><path d="M8 9.5l2.5-3 2.5 3"/>'},
+  short:{n:'매도 포지션', i:'<rect x="4" y="5" width="16" height="7" rx="1" stroke-dasharray="2 2"/><rect x="4" y="12" width="16" height="8" rx="1"/><path d="M8 14.5l2.5 3 2.5-3"/>'},
+  prange:{n:'가격 범위', i:'<path d="M5 5h14M5 19h14M12 6v12M9 9l3-3 3 3M9 15l3 3 3-3"/>'},
+  drange:{n:'날짜 범위', i:'<path d="M5 5v14M19 5v14M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3"/>'},
+  measure:{n:'날짜·가격 범위', i:'<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M12 7v10M7 12h10"/>'},
+  brush:{n:'브러시', i:'<path d="M3 17c3-1 4-6 7-6s3 5 6 4 4-6 5-8"/>'},
+  hl:{n:'형광펜', i:'<path d="M3 16c3-1 4-5 7-5s3 4 6 3 4-5 5-7" stroke-width="4" opacity=".55"/>'},
+  arrowm:{n:'화살표 마커', i:'<path d="M4 19l9-9-2.5-2.5H18v7.5L15.5 12.5l-9 9z" transform="translate(0 -2)"/>'},
+  arrow:{n:'화살표', i:'<path d="M4 20L19 5"/><path d="M11 5h8v8"/>'},
+  arrowu:{n:'위 화살표 표시', i:'<path d="M12 4l6 7h-4v9h-4v-9H6z"/>'},
+  arrowd:{n:'아래 화살표 표시', i:'<path d="M12 20l6-7h-4V4h-4v9H6z"/>'},
+  rect:{n:'사각형', i:'<rect x="4" y="6" width="16" height="12" rx="1"/>'},
+  circle:{n:'원', i:'<circle cx="12" cy="12" r="8"/>'},
+  ellipse:{n:'타원', i:'<ellipse cx="12" cy="12" rx="9" ry="6.5"/>'},
+  path:{n:'폴리라인 (더블클릭이나 Enter로 끝내기)', i:'<path d="M3 18l5-9 5 6 4-10 4 5"/>'},
+  tri:{n:'삼각형', i:'<path d="M12 4l9 16H3z"/>'},
+  text:{n:'텍스트', i:'<path d="M5 6V4h14v2M12 4v16M9 20h6"/>'},
+  plabel:{n:'가격 라벨', i:'<path d="M4 8h12l4 4-4 4H4z"/><path d="M7 12h6"/>'},
+  flag:{n:'깃발 표시', i:'<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>'},
+  zoom:{n:'확대 (끌어서 영역 확대)', i:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3M8 11h6M11 8v6"/>'},
+  magw:{n:'약한 마그넷', i:'<path d="M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4z"/>'},
+  mags:{n:'강한 마그넷', i:'<path d="M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4z" fill="currentColor" fill-opacity=".35"/><path d="M6 8h4M14 8h4"/>'},
+  stay:{n:'계속 그리기 (한 번 그려도 도구 유지)', i:'<path d="M4 17L15 6l3 3L7 20H4z"/><path d="M19 3v4M17 5h4"/>'},
+  lockall:{n:'드로잉 잠그기', i:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'},
+  hidedr:{n:'드로잉 숨기기', i:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 20L20 4"/>'},
+  hideind:{n:'인디케이터 숨기기', i:'<path d="M3 17l5-6 4 4 8-9"/><path d="M4 20L20 4"/>'},
+  hideall:{n:'모두 숨기기', i:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><path d="M4 20L20 4"/><path d="M9 12h6"/>'},
+  deldr:{n:'드로잉 없애기 (이 심볼)', i:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11l4 5"/>'},
+  delind:{n:'인디케이터 없애기', i:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M9 15l2-2 2 2 2-3"/>'},
+  delall:{n:'모두 없애기', i:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'},
+  keys:{n:'단축키 보기 · 바꾸기 (?)', i:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>'}
+};
+// Left tool bar, top to bottom. A group opens a list; s: plain button.
+const GROUPS = [
+  {id:'cur', n:'커서', items:['cross','dot','arrowc','|','eraser','box']},
+  {id:'trend', n:'추세 도구', items:['trend','ray','info','ext','angle','hline','hray','vline','crossl','|','channel']},
+  {id:'fibg', n:'피보나치', items:['fib','fibx']},
+  {id:'meas', n:'예측 및 측정', items:['long','short','|','prange','drange','measure']},
+  {id:'geo', n:'기하학적 도형', items:['brush','hl','|','arrowm','arrow','arrowu','arrowd','|','rect','circle','ellipse','path','tri']},
+  {id:'ann', n:'주석', items:['text','plabel','flag']},
   0,
-  {k:'trend', t:'추세선 (Alt+T)', i:'<path d="M4 19L20 5"/><circle cx="4" cy="19" r="1.6"/><circle cx="20" cy="5" r="1.6"/>'},
-  {k:'ext', t:'연장선 (양쪽 끝까지)', i:'<path d="M2 21L22 3"/><circle cx="8" cy="15.6" r="1.6"/><circle cx="16" cy="8.4" r="1.6"/>'},
-  {k:'ray', t:'반직선', i:'<path d="M4 18L21 6"/><circle cx="4" cy="18" r="1.6"/><path d="M17 6h4v4"/>'},
-  {k:'arrow', t:'화살표', i:'<path d="M4 20L19 5"/><path d="M11 5h8v8"/>'},
-  {k:'hline', t:'수평선 (Alt+H)', i:'<path d="M3 12h18"/><circle cx="12" cy="12" r="1.6"/>'},
-  {k:'hray', t:'수평 반직선', i:'<path d="M7 12h14"/><circle cx="7" cy="12" r="1.6"/>'},
-  {k:'vline', t:'수직선 (Alt+V)', i:'<path d="M12 3v18"/><circle cx="12" cy="12" r="1.6"/>'},
-  {k:'channel', t:'평행 채널 (점 3개)', i:'<path d="M3 15L15 4M9 20L21 9"/>'},
+  {s:'measure', icon:'<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>', n:'재기 (날짜·가격 범위)'},
+  {s:'zoom'},
   0,
-  {k:'rect', t:'사각형 (Alt+R)', i:'<rect x="4" y="6" width="16" height="12" rx="1"/>'},
-  {k:'ellipse', t:'원·타원', i:'<ellipse cx="12" cy="12" rx="9" ry="6.5"/>'},
-  {k:'brush', t:'붓 (자유 그리기)', i:'<path d="M3 17c3-1 4-6 7-6s3 5 6 4 4-6 5-8"/>'},
-  {k:'text', t:'메모', i:'<path d="M5 6V4h14v2M12 4v16M9 20h6"/>'},
+  {id:'mag', n:'마그넷', items:['magw','mags'], toggle:1},
+  {s:'stay', toggle:1},
+  {s:'lockall', toggle:1},
+  {id:'hide', n:'숨기기', items:['hidedr','hideind','hideall'], toggle:1},
+  {id:'trash', n:'없애기', items:['deldr','delind','delall'], menu:1},
   0,
-  {k:'fib', t:'피보나치 되돌림 (Alt+F)', i:'<path d="M3 5h18M3 9.5h18M3 13.5h18M3 19h18"/><path d="M5 19L19 5" stroke-dasharray="2 2"/>'},
-  {k:'measure', t:'가격·기간 측정 (Alt+M)', i:'<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>'},
-  {k:'pos', t:'롱·숏 포지션 (진입, 목표 순서로 누르기)', i:'<rect x="4" y="4" width="16" height="7" rx="1"/><rect x="4" y="13" width="16" height="7" rx="1"/>'},
-  0,
-  {k:'magnet', t:'자석 모드 (OHLC에 붙이기)', i:'<path d="M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4z"/><path d="M6 8h4M14 8h4"/>', toggle:1},
-  {k:'lockall', t:'모든 도형 잠그기 (움직이지 않게)', i:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', toggle:1},
-  {k:'hide', t:'도형 숨기기', i:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', toggle:1},
-  {k:'keys', t:'단축키 보기 (?)', i:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>'},
-  {k:'objs', t:'도형 목록 · 파일로 저장/불러오기', i:'<path d="M4 6h16M4 12h16M4 18h10"/>'},
-  {k:'clear', t:'이 심볼의 도형 모두 삭제', i:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'}
+  {s:'keys'}
 ];
-let tool = 'cursor', magnet = false, hideDraw = false, lockAll = false;
-const ONE = {hline:1, hray:1, vline:1, text:1};
+const CURS = {cross:1, dot:1, arrowc:1};
+let ALD = new Set();
+let tool = 'cursor', hideDraw = false, hideInd = false, lockAll = !!S.lockAll, modKey = false;
+S.cur ||= 'cross'; S.gl ||= {}; S.mag ??= 0; S.magM ||= 'magw';
+const ONE = {hline:1, hray:1, vline:1, text:1, crossl:1, arrowu:1, arrowd:1, plabel:1, flag:1, long:1, short:1};
+const THREE = {channel:1, fibx:1, tri:1};
 const FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
 const FIBC = ['#8a95a5','#f0506e','#ff7a59','#f5b74a','#1fc796','#2ec4b6','#8a95a5'];
-const DCOL = {trend:'#4c9aff', ext:'#4c9aff', ray:'#4c9aff', arrow:'#ff7a59', hline:'#f5b74a', hray:'#f5b74a', vline:'#8a95a5', channel:'#2ec4b6', rect:'#c678dd', ellipse:'#f472b6', brush:'#f5b74a', fib:'#8a95a5', measure:'#3d7bfd', pos:'#d8dee7', text:'#e5e7eb'};
+const FIBX = [0, 0.618, 1, 1.618, 2.618];
+const DCOL = {trend:'#4c9aff', ext:'#4c9aff', ray:'#4c9aff', info:'#4c9aff', angle:'#4c9aff', arrow:'#ff7a59', arrowm:'#3d7bfd', arrowu:'#1fc796', arrowd:'#f0506e', hline:'#f5b74a', hray:'#f5b74a', vline:'#8a95a5', crossl:'#8a95a5', channel:'#2ec4b6', rect:'#c678dd', circle:'#f472b6', ellipse:'#f472b6', tri:'#a3e635', path:'#4c9aff', brush:'#f5b74a', hl:'#f5e94a', fib:'#8a95a5', fibx:'#8a95a5', measure:'#3d7bfd', prange:'#3d7bfd', drange:'#3d7bfd', pos:'#d8dee7', text:'#e5e7eb', plabel:'#4c9aff', flag:'#f0506e'};
 const SWATCH = ['#4c9aff','#2ec4b6','#1fc796','#f5b74a','#ff7a59','#f0506e','#c678dd','#e5e7eb'];
 const drawsOf = sym => (S.draw[sym] ||= []);
+const nid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+// magnet: 0 off, else mode; holding Ctrl (Cmd) flips it while drawing
+const magMode = () => { const on = !!S.mag; const eff = modKey ? !on : on; return eff ? (S.magM === 'mags' ? 2 : 1) : 0; };
 
 /* ---------- chart cell ---------- */
 class Cell {
@@ -481,9 +614,19 @@ class Cell {
     this.box = el.querySelector('.box'); this.ov = el.querySelector('.ov'); this.lg = el.querySelector('.lg'); this.msg = el.querySelector('.msg');
     this.ctx = this.ov.getContext('2d');
     el.addEventListener('pointerdown', () => setActive(this.i), true);
-    this.ov.addEventListener('pointerdown', e => tool === 'box' ? this.boxDown(e) : this.dDown(e));
-    this.ov.addEventListener('pointermove', e => tool === 'box' ? this.boxMove(e) : this.dMove(e));
-    this.ov.addEventListener('pointerup', e => tool === 'box' ? this.boxUp() : this.dUp(e));
+    const BX = () => tool === 'box' || tool === 'zoom';
+    this.ov.addEventListener('pointerdown', e => { modKey = e.ctrlKey || e.metaKey; BX() ? this.boxDown(e) : this.dDown(e); });
+    this.ov.addEventListener('pointermove', e => { modKey = e.ctrlKey || e.metaKey; BX() ? this.boxMove(e) : this.dMove(e); });
+    this.ov.addEventListener('pointerup', e => BX() ? this.boxUp() : this.dUp(e));
+    this.ov.addEventListener('dblclick', e => { if (this.pend?.type === 'path') { e.preventDefault(); this.finishPath(); } });
+    el.addEventListener('dblclick', e => {
+      if (tool !== 'cursor' || !this.chart) return; const [x, y] = this.loc(e), h = this.hit(x, y); if (!h) return;
+      const d = drawsOf(this.cfg.sym)[h.i]; if (!d || !TXT[d.type]) return;
+      e.stopPropagation(); textPrompt(t => { if (t != null && (t || d.type !== 'text')) { d.txt = t; save(); } }, d.txt || '', d.type === 'text' ? '텍스트 고치기' : '글자 넣기 (비우면 없음)');
+    }, true);
+    el.addEventListener('pointermove', e => { const [x, y] = this.loc(e); this.mxy = [x, y]; }, true);
+    el.addEventListener('pointerleave', () => { this.mxy = null; });
+    el.dataset.cur = S.cur;
     el.addEventListener('pointerdown', e => this.grab(e), true);
     for (const ev of ['mousedown', 'touchstart']) el.addEventListener(ev, e => { if (this.block) e.stopPropagation(); }, true);
     this.ax = document.createElement('button'); this.ax.className = 'ax'; this.ax.textContent = 'A'; this.ax.title = '가격축 자동 맞춤으로 되돌리기'; el.appendChild(this.ax);
@@ -560,7 +703,7 @@ class Cell {
       autoSize:true,
       layout:{background:{type:'solid', color:C.bg}, textColor:C.txt, fontSize:11, fontFamily:'"Pretendard Variable",Pretendard,system-ui,sans-serif', attributionLogo:false, panes:{separatorColor:C.line, separatorHoverColor:'rgba(61,123,253,.4)', enableResize:true}},
       grid:{vertLines:{color:C.grid}, horzLines:{color:C.grid}},
-      crosshair:{mode:0, vertLine:{color:'#566070', labelBackgroundColor:'#2c3542'}, horzLine:{color:'#566070', labelBackgroundColor:'#2c3542'}},
+      crosshair:{mode:0, vertLine:{color:'#566070', labelBackgroundColor:'#2c3542', visible:S.cur === 'cross', labelVisible:S.cur !== 'arrowc'}, horzLine:{color:'#566070', labelBackgroundColor:'#2c3542', visible:S.cur === 'cross', labelVisible:S.cur !== 'arrowc'}},
       rightPriceScale:{borderColor:C.line, mode:cfg.log ? 1 : 0},
       timeScale:{borderColor:C.line, timeVisible:true, secondsVisible:false, rightOffset:10, barSpacing:7},
       localization:{locale:'ko-KR'}
@@ -594,7 +737,7 @@ class Cell {
           o.color = color;
           s = ch.addSeries(LC.LineSeries, {color, lineWidth:o.w || (def.pane === 'main' ? 1.5 : 1.5), lineStyle:o.dash || 0, priceLineVisible:false, lastValueVisible:def.pane !== 'main', crosshairMarkerVisible:false, priceFormat:def.pane === 'main' ? pf : {type:'price', precision:2, minMove:0.01}, lineType:0}, pi);
         }
-        s.setData(o.data);
+        s.setData(o.data); if (hideInd || ind.hd) s.applyOptions({visible:false});
         group.list.push({s, o});
       });
       if (def.lv && group.list[0]) def.lv.forEach(v => group.list[0].s.createPriceLine({price:v, color:'#3a4452', lineWidth:1, lineStyle:2, axisLabelVisible:false}));
@@ -638,6 +781,7 @@ class Cell {
     const price = +d.p, q = +d.q, T = d.T, tf = this.cfg.tf, sec = tfSec(tf), last = b.at(-1);
     if (T < last.ms) return;
     const start = sec <= 43200 ? Math.floor(T / (sec * 1000)) * sec * 1000 : last.ms;
+    checkAlerts(this.cfg.sym, price);
     if (start === last.ms) { last.close = price; if (price > last.high) last.high = price; if (price < last.low) last.low = price; last.volume += q; }
     else if (start > last.ms) { const nb = {ms:start, time:start / 1000 + TZ, open:price, high:price, low:price, close:price, volume:q}; b.push(nb); this.idx.set(nb.time, b.length - 1); }
     this.dirty = true;
@@ -667,6 +811,7 @@ class Cell {
       h += `<div class="il"><span class="k">${esc(g.def.d)}${g.ind.p.length ? ' ' + g.ind.p.join(', ') : ''}</span>${vals}<button class="x" data-rm="${g.n}" title="지표 삭제">×</button></div>`;
     }
     this.lg.innerHTML = h;
+    if (this === act()) renderDW(this, i);
   }
   /* --- coordinate helpers for drawings --- */
   get vn() { return this.rp && this.rp.n ? Math.min(this.rp.n, this.bars.length) : this.bars.length; }
@@ -680,7 +825,8 @@ class Cell {
   toPt(x, y, noMag) {
     const l = this.chart.timeScale().coordinateToLogical(x); if (l == null) return null;
     const i = Math.round(l); let price = this.main.coordinateToPrice(y); if (price == null) return null;
-    if (magnet && !noMag && i < this.vn && this.bars[i]) { const b = this.bars[i]; let best = null, bd = 40; for (const v of [b.open, b.high, b.low, b.close]) { const d = Math.abs(this.Y(v) - y); if (d < bd) { bd = d; best = v; } } if (best != null) price = best; }
+    const mm = noMag ? 0 : magMode();
+    if (mm && i >= 0 && i < this.vn && this.bars[i]) { const b = this.bars[i]; let best = null, bd = mm === 2 ? 1e9 : 16; for (const v of [b.open, b.high, b.low, b.close]) { const d = Math.abs(this.Y(v) - y); if (d < bd) { bd = d; best = v; } } if (best != null) price = best; }
     return {t:this.timeAt(i) - TZ, p:price};
   }
   lineP(d, t) { const la = this.logOf(d.a.t + TZ), lb = this.logOf(d.b.t + TZ), l = this.logOf(t + TZ); return la === lb ? d.a.p : d.a.p + (d.b.p - d.a.p) * (l - la) / (lb - la); }
@@ -689,40 +835,59 @@ class Cell {
     if (!this.chart || !(ONE[tool] || DRAWT[tool])) return;
     const [x, y] = this.loc(e), pt = this.toPt(x, y); if (!pt) return;
     e.preventDefault(); e.stopPropagation();
-    const add = d => { const list = drawsOf(this.cfg.sym); list.push(d); save(); setTool('cursor'); select(this, list.length - 1); };
+    const add = d => { d.id = nid(); const list = drawsOf(this.cfg.sym); list.push(d); save(); if (S.stay) { this.pend = null; return; } setTool('cursor'); select(this, list.length - 1); };
     if (ONE[tool]) {
       const d = {type:tool, a:pt, c:DCOL[tool]};
-      if (tool === 'text') textPrompt(txt => { if (txt) { d.txt = txt; add(d); } else setTool('cursor'); });
+      if (tool === 'long' || tool === 'short') {
+        const r = this.main.priceScale().getVisibleRange(), sp = r ? Math.abs(r.to - r.from) * 0.08 : pt.p * 0.01, sg = tool === 'long' ? 1 : -1;
+        Object.assign(d, {type:'pos', b:{t:pt.t + 24 * this.step(), p:pt.p + sg * sp}, e:{t:pt.t, p:pt.p - sg * sp / 2}, c:DCOL.pos});
+        add(d); return;
+      }
+      if (tool === 'text') textPrompt(txt => { if (txt) { d.txt = txt; add(d); } else if (!S.stay) setTool('cursor'); });
       else add(d);
       return;
     }
-    if (tool === 'brush') { this.pend = {type:'brush', a:pt, pts:[pt], c:DCOL.brush, w:2}; this.ov.setPointerCapture?.(e.pointerId); return; }
+    if (tool === 'brush' || tool === 'hl') { this.pend = {type:tool, a:pt, pts:[pt], c:DCOL[tool], w:tool === 'hl' ? 12 : 2}; this.ov.setPointerCapture?.(e.pointerId); return; }
+    if (tool === 'path') {
+      if (!this.pend) { this.pend = {type:'path', a:pt, pts:[pt, pt], c:DCOL.path}; return; }
+      const P = this.pend.pts, last = P[P.length - 2], lx = this.X(last.t), ly = this.Y(last.p);
+      if (lx != null && Math.hypot(lx - x, ly - y) < 6) { this.finishPath(); return; }
+      P[P.length - 1] = pt; P.push(pt); return;
+    }
     if (!this.pend) { this.pend = {type:tool, a:pt, b:pt, c:DCOL[tool], st:1}; this.downXY = [x, y]; this.ov.setPointerCapture?.(e.pointerId); return; }
-    if (tool === 'channel' && this.pend.st === 1) { this.pend.b = pt; this.pend.e = pt; this.pend.st = 2; return; }
+    if (THREE[tool] && this.pend.st === 1) { this.pend.b = pt; this.pend.e = pt; this.pend.st = 2; return; }
     const d = this.pend; this.pend = null;
-    if (d.type === 'channel') d.e = pt; else d.b = pt;
-    if (d.type === 'pos') d.e = {t:d.a.t, p:d.a.p - (d.b.p - d.a.p)};
+    if (THREE[d.type]) d.e = pt; else d.b = pt;
     delete d.st; add(d);
+  }
+  finishPath() {
+    const d = this.pend; if (!d || d.type !== 'path') return; this.pend = null;
+    const P = d.pts.slice(0, -1).filter((q, k, A) => !k || q.t !== A[k - 1].t || q.p !== A[k - 1].p);
+    if (P.length < 2) { if (!S.stay) setTool('cursor'); return; }
+    d.pts = P; d.a = P[0]; d.id = nid(); const list = drawsOf(this.cfg.sym); list.push(d); save();
+    if (!S.stay) { setTool('cursor'); select(this, list.length - 1); }
   }
   dMove(e) {
     if (!this.pend) return; const [x, y] = this.loc(e), pt = this.toPt(x, y); if (!pt) return;
     const d = this.pend;
-    if (d.type === 'brush') { const l = this.chart.timeScale().coordinateToLogical(x), pr = this.main.coordinateToPrice(y); if (l != null && pr != null) d.pts.push({t:this.timeAt(l) - TZ, p:pr}); return; }
-    if (d.st === 2) d.e = pt; else { d.b = pt; if (e.shiftKey && d.type !== 'pos') d.b = {t:pt.t, p:d.a.p}; }
+    if (d.type === 'brush' || d.type === 'hl') { const l = this.chart.timeScale().coordinateToLogical(x), pr = this.main.coordinateToPrice(y); if (l != null && pr != null) d.pts.push({t:this.timeAt(l) - TZ, p:pr}); return; }
+    if (d.type === 'path') { d.pts[d.pts.length - 1] = pt; return; }
+    if (d.st === 2) d.e = pt; else { d.b = pt; if (e.shiftKey) d.b = {t:pt.t, p:d.a.p}; }
   }
   dUp(e) {
     const d0 = this.pend;
-    if (d0 && d0.type !== 'brush' && d0.st === 1 && this.downXY && e) {
+    if (d0 && d0.st === 1 && this.downXY && e) {
       // press-drag-release draws in one go; a plain click still works as click, then click
       const [x, y] = this.loc(e), moved = Math.hypot(x - this.downXY[0], y - this.downXY[1]) > 6; this.downXY = null;
       if (moved) { const pt = this.toPt(x, y); if (!pt) return; this.dDown({clientX:e.clientX, clientY:e.clientY, preventDefault() {}, stopPropagation() {}}); }
       return;
     }
-    const d = this.pend; if (!d || d.type !== 'brush') return; this.pend = null;
+    const d = this.pend; if (!d || (d.type !== 'brush' && d.type !== 'hl')) return; this.pend = null;
     const pts = []; let px = null, py = null;
     for (const p of d.pts) { const x = this.X(p.t), y = this.Y(p.p); if (px == null || Math.hypot(x - px, y - py) > 2) { pts.push(p); px = x; py = y; } }
-    if (pts.length < 2) { setTool('cursor'); return; }
-    d.pts = pts; d.a = pts[0]; const list = drawsOf(this.cfg.sym); list.push(d); save(); setTool('cursor'); select(this, list.length - 1);
+    if (pts.length < 2) { if (!S.stay) setTool('cursor'); return; }
+    d.pts = pts; d.a = pts[0]; d.id = nid(); const list = drawsOf(this.cfg.sym); list.push(d); save();
+    if (!S.stay) { setTool('cursor'); select(this, list.length - 1); }
   }
   /* --- geometry: segments for painting/hit-testing, handles for editing --- */
   geo(d, W) {
@@ -736,11 +901,20 @@ class Cell {
       case 'hray': if (ok(ax, ay)) { S.push([ax, ay, W, ay]); H.push(['a', ax, ay]); } break;
       case 'vline': if (ok(ax)) { S.push([ax, 0, ax, 9999]); H.push(['a', ax, ok(ay) ? ay : 40]); } break;
       case 'text': if (ok(ax, ay)) { const w = (d.txt || '').length * 8 + 8; S.push([ax - 4, ay - 10, ax + w, ay - 10], [ax + w, ay - 10, ax + w, ay + 8], [ax + w, ay + 8, ax - 4, ay + 8], [ax - 4, ay + 8, ax - 4, ay - 10]); H.push(['a', ax, ay]); } break;
-      case 'brush': { let p0 = null; for (const p of d.pts || []) { const x = X(p), y = Y(p); if (ok(x, y)) { if (p0) S.push([p0[0], p0[1], x, y]); p0 = [x, y]; } } break; }
+      case 'crossl': if (ok(ax, ay)) { S.push([0, ay, W, ay], [ax, 0, ax, 9999]); H.push(['a', ax, ay]); } break;
+      case 'hl': case 'brush': { let p0 = null; for (const p of d.pts || []) { const x = X(p), y = Y(p); if (ok(x, y)) { if (p0) S.push([p0[0], p0[1], x, y]); p0 = [x, y]; } } break; }
       case 'pos': { if (!ok(ax, ay, bx, by)) break; const ey = Y(d.e); const x2 = Math.max(bx, ax + 30); S.push([ax, ay, x2, ay], [ax, by, x2, by], [ax, ey, x2, ey], [ax, Math.min(by, ey), ax, Math.max(by, ey)], [x2, Math.min(by, ey), x2, Math.max(by, ey)]); H.push(['a', ax, ay], ['b', x2, by], ['e', ax, ey]); break; }
+      case 'path': { const P = d.pts || []; P.forEach((p, k) => { const x = X(p), y = Y(p); if (!ok(x, y)) return; if (k) { const q = P[k - 1], x0 = X(q), y0 = Y(q); if (ok(x0, y0)) S.push([x0, y0, x, y]); } H.push(['p' + k, x, y]); }); break; }
+      case 'tri': { if (!ok(ax, ay, bx, by)) break; H.push(['a', ax, ay], ['b', bx, by]); const ex = X(d.e), ey = Y(d.e); if (ok(ex, ey)) { S.push([ax, ay, bx, by], [bx, by, ex, ey], [ex, ey, ax, ay]); H.push(['e', ex, ey]); } else S.push([ax, ay, bx, by]); break; }
+      case 'fibx': { if (!ok(ax, ay, bx, by)) break; S.push([ax, ay, bx, by]); H.push(['a', ax, ay], ['b', bx, by]); const ex = X(d.e), ey = Y(d.e); if (ok(ex, ey)) { S.push([bx, by, ex, ey]); H.push(['e', ex, ey]); FIBX.forEach(f => { const y = this.Y(d.e.p + (d.b.p - d.a.p) * f); if (ok(y)) S.push([ex, y, Math.max(ex + 60, W), y]); }); } break; }
+      case 'circle': { if (!ok(ax, ay, bx, by)) break; const r = Math.hypot(bx - ax, by - ay); let p0 = null; for (let k = 0; k <= 48; k++) { const t = k / 48 * Math.PI * 2, x = ax + r * Math.cos(t), y = ay + r * Math.sin(t); if (p0) S.push([p0[0], p0[1], x, y]); p0 = [x, y]; } H.push(['a', ax, ay], ['b', bx, by]); break; }
+      case 'arrowm': { if (!ok(ax, ay, bx, by)) break; const P = arrowPoly(ax, ay, bx, by, d.w); P.forEach((q, k) => { const r = P[(k + 1) % P.length]; S.push([q[0], q[1], r[0], r[1]]); }); H.push(['a', ax, ay], ['b', bx, by]); break; }
+      case 'arrowu': case 'arrowd': { if (!ok(ax, ay)) break; const P = markPoly(ax, ay, d.type === 'arrowu'); P.forEach((q, k) => { const r = P[(k + 1) % P.length]; S.push([q[0], q[1], r[0], r[1]]); }); H.push(['a', ax, ay]); break; }
+      case 'plabel': { if (!ok(ax, ay)) break; const w = 86, y0 = ay - 34; S.push([ax, ay, ax + 10, y0 + 22], [ax, y0, ax + w, y0], [ax + w, y0, ax + w, y0 + 22], [ax + w, y0 + 22, ax, y0 + 22], [ax, y0 + 22, ax, y0]); H.push(['a', ax, ay]); break; }
+      case 'flag': { if (!ok(ax, ay)) break; S.push([ax, ay, ax, ay - 30], [ax, ay - 30, ax + 20, ay - 30], [ax + 20, ay - 30, ax + 15, ay - 23], [ax + 15, ay - 23, ax + 20, ay - 16], [ax + 20, ay - 16, ax, ay - 16]); H.push(['a', ax, ay]); break; }
       case 'channel': { if (!ok(ax, ay, bx, by)) break; S.push([ax, ay, bx, by]); H.push(['a', ax, ay], ['b', bx, by]); if (d.e) { const off = d.e.p - this.lineP(d, d.e.t); const ay2 = Y({p:d.a.p + off}), by2 = Y({p:d.b.p + off}); if (ok(ay2, by2)) { S.push([ax, ay2, bx, by2]); const mx = (ax + bx) / 2; H.push(['e', mx, (ay2 + by2) / 2]); } } break; }
       case 'ellipse': { if (!ok(ax, ay, bx, by)) break; const cx = (ax + bx) / 2, cy = (ay + by) / 2, rx = Math.abs(bx - ax) / 2, ry = Math.abs(by - ay) / 2; let p0 = null; for (let k = 0; k <= 40; k++) { const t = k / 40 * Math.PI * 2, x = cx + rx * Math.cos(t), y = cy + ry * Math.sin(t); if (p0) S.push([p0[0], p0[1], x, y]); p0 = [x, y]; } H.push(['a', ax, ay], ['b', bx, by]); break; }
-      case 'rect': case 'measure': if (ok(ax, ay, bx, by)) { S.push([ax, ay, bx, ay], [bx, ay, bx, by], [bx, by, ax, by], [ax, by, ax, ay]); H.push(['a', ax, ay], ['b', bx, by]); } break;
+      case 'rect': case 'measure': case 'prange': case 'drange': if (ok(ax, ay, bx, by)) { S.push([ax, ay, bx, ay], [bx, ay, bx, by], [bx, by, ax, by], [ax, by, ax, ay]); H.push(['a', ax, ay], ['b', bx, by]); } break;
       case 'fib': if (ok(ax, ay, bx, by)) { FIB.forEach(f => { const y = this.Y(d.b.p + (d.a.p - d.b.p) * f); if (ok(y)) S.push([Math.min(ax, bx), y, W, y]); }); H.push(['a', ax, ay], ['b', bx, by]); } break;
       case 'ray': if (ok(ax, ay, bx, by)) { S.push(ext(ax, ay, bx, by, false, true)); H.push(['a', ax, ay], ['b', bx, by]); } break;
       case 'ext': if (ok(ax, ay, bx, by)) { S.push(ext(ax, ay, bx, by, true, true)); H.push(['a', ax, ay], ['b', bx, by]); } break;
@@ -756,7 +930,7 @@ class Cell {
       if (d.hd) return;
       const g = this.geo(d, W);
       for (const s of g.S) { const dd = distSeg(x, y, ...s); if (dd < bd) { bd = dd; best = i; } }
-      if ((d.type === 'rect' || d.type === 'measure' || d.type === 'pos') && best == null && g.H.length > 1) { const xs = g.H.map(h => h[1]), ys = g.H.map(h => h[2]); if (x > Math.min(...xs) && x < Math.max(...xs) && y > Math.min(...ys) && y < Math.max(...ys)) best = i; }
+      if (AREA[d.type] && best == null && g.S.length) { const xs = g.S.flatMap(q => [q[0], q[2]]), ys = g.S.flatMap(q => [q[1], q[3]]); if (x > Math.min(...xs) && x < Math.max(...xs) && y > Math.min(...ys) && y < Math.max(...ys)) best = i; }
     });
     return best == null ? null : {i:best, key:null};
   }
@@ -765,6 +939,14 @@ class Cell {
     if (!this.chart) return;
     const [x, y] = this.loc(e);
     if (this.rp && this.rp.pick) { e.stopPropagation(); e.preventDefault(); this.block = true; this.pickReplay(x); return; }
+    if (tool === 'eraser' && !hideDraw && e.button === 0) {
+      let H; try { H = this.chart.panes()[0].getHeight(); } catch(err) { H = 1e9; }
+      if (x > this.chart.timeScale().width() || y > H) return;
+      const h = this.hit(x, y, e.pointerType === 'touch'); e.stopPropagation(); e.preventDefault(); this.block = true; setTimeout(() => this.block = false, 0);
+      if (!h) return; const l = drawsOf(this.cfg.sym); if (l[h.i]?.lk || lockAll) { toast('잠긴 도형이에요. 잠금을 풀고 지워 주세요.'); return; }
+      const old = l.splice(h.i, 1)[0]; save(); toast((TNAME[old.type] || '도형') + '을 지웠어요.', '되돌리기', () => { drawsOf(this.cfg.sym).splice(h.i, 0, old); save(); });
+      return;
+    }
     if (tool !== 'cursor' || hideDraw || lockAll || e.button > 0) return;
     if (e.target.closest('.eb,.rpb,.lg .il,.lg .nm')) return;
     let H; try { H = this.chart.panes()[0].getHeight(); } catch(err) { H = 1e9; }
@@ -781,8 +963,9 @@ class Cell {
     const l0 = this.chart.timeScale().coordinateToLogical(x), p0 = this.main.coordinateToPrice(y);
     const shift = (p, dl, dp) => p && ({t:this.timeAt(Math.round(this.logOf(p.t + TZ) + dl)) - TZ, p:p.p + dp});
     const mv = ev => {
+      modKey = ev.ctrlKey || ev.metaKey;
       const [mx, my] = this.loc(ev);
-      if (h.key) { const d = list[h.i], pt = this.toPt(mx, my); if (!pt || !d) return; if (d.type === 'pos' && h.key === 'e') d.e = {t:d.a.t, p:pt.p}; else d[h.key] = pt; if (d.type === 'pos' && h.key === 'a') d.e = {t:pt.t, p:d.e.p}; return; }
+      if (h.key) { const d = list[h.i], pt = this.toPt(mx, my); if (!pt || !d) return; if (d.type === 'pos' && h.key === 'e') d.e = {t:d.a.t, p:pt.p}; else if (h.key[0] === 'p' && d.pts) d.pts[+h.key.slice(1)] = pt; else d[h.key] = pt; if (d.type === 'pos' && h.key === 'a') d.e = {t:pt.t, p:d.e.p}; return; }
       const l1 = this.chart.timeScale().coordinateToLogical(mx), p1 = this.main.coordinateToPrice(my); if (l1 == null || p1 == null) return;
       const dl = Math.round(l1 - l0), dp = p1 - p0;
       ids.forEach((k, n) => { const d = list[k], o = origs[n]; if (!d) return; for (const kk of ['a', 'b', 'e']) if (o[kk]) d[kk] = shift(o[kk], dl, dp); if (o.pts) d.pts = o.pts.map(q => shift(q, dl, dp)); });
@@ -800,6 +983,13 @@ class Cell {
   boxUp() {
     const b = this.box2; if (!b) return; this.box2 = null;
     const x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1), y0 = Math.min(b.y0, b.y1), y1 = Math.max(b.y0, b.y1);
+    if (tool === 'zoom') {
+      setTool('cursor'); if (x1 - x0 < 8 || y1 - y0 < 8) return;
+      const ts = this.chart.timeScale(), l0 = ts.coordinateToLogical(x0), l1 = ts.coordinateToLogical(x1), p0 = this.main.coordinateToPrice(y1), p1 = this.main.coordinateToPrice(y0);
+      if (l0 != null && l1 != null) ts.setVisibleLogicalRange({from:l0, to:l1});
+      if (p0 != null && p1 != null) { this.main.priceScale().setAutoScale(false); this.setPR(p0, p1); }
+      toast('확대했어요. 가격축 옆 A 버튼이나 Alt+R로 되돌려요.'); return;
+    }
     const W = this.chart.timeScale().width(), ids = [];
     drawsOf(this.cfg.sym).forEach((d, k) => {
       const g = this.geo(d, W), pts = g.H.map(h => [h[1], h[2]]).concat(g.S.flatMap(s => [[s[0], s[1]], [s[2], s[3]]]));
@@ -818,7 +1008,9 @@ class Cell {
     try { const man = !this.main.priceScale().options().autoScale; this.ax.classList.toggle('on', man); if (man) this.ax.style.top = (H - 28) + 'px'; } catch(e) {}
     c.font = '11px "Pretendard Variable",system-ui,sans-serif'; c.lineWidth = 1.5; c.lineCap = 'round'; c.lineJoin = 'round';
     const sym = this.cfg.sym;
-    if (!this.rp) for (const a of S.alerts) if (a.sym === sym && !a.done) { const y = this.Y(a.p); if (y == null) continue; c.setLineDash([2, 4]); c.strokeStyle = '#f5b74a'; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); c.setLineDash([]); tag(c, '알림 ' + (a.c === 'up' ? '▲ ' : '▼ ') + fp(a.p, sym), W - 4, y, '#f5b74a', 'right'); }
+    if (!this.rp) for (const a of S.alerts) if (a.sym === sym && a.on && a.kind === 'price') { const y = this.Y(a.p); if (y == null) continue; c.setLineDash([2, 4]); c.strokeStyle = '#f5b74a'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); c.setLineDash([]); tag(c, '🔔 ' + fp(a.p, sym), W - 4, y, '#f5b74a', 'right'); }
+    if (S.cur === 'dot' && tool === 'cursor' && this.mxy && this.mxy[0] < W && this.mxy[1] < H) { c.fillStyle = '#d8dee7'; c.beginPath(); c.arc(this.mxy[0], this.mxy[1], 3, 0, 7); c.fill(); }
+    c.lineWidth = 1.5;
     if (this.box2) { const b = this.box2; c.save(); c.fillStyle = 'rgba(61,123,253,.12)'; c.strokeStyle = C.acc; c.setLineDash([4, 3]); c.lineWidth = 1; c.fillRect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0)); c.strokeRect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0)); c.restore(); }
     if (hideDraw) return;
     const list = drawsOf(sym).slice(); if (this.pend) list.push(this.pend);
@@ -830,12 +1022,18 @@ class Cell {
       c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw; c.setLineDash(d.ds ? [6, 4] : []);
       const ax = d.a ? this.X(d.a.t) : null, ay = d.a ? this.Y(d.a.p) : null, bx = d.b ? this.X(d.b.t) : null, by = d.b ? this.Y(d.b.p) : null;
       const stroke = () => { for (const s of g.S) { c.beginPath(); c.moveTo(s[0], s[1]); c.lineTo(s[2], s[3]); c.stroke(); } };
-      if (d.type === 'measure' && bx != null) {
-        const dp = d.b.p - d.a.p, up = dp >= 0, cc = up ? C.up : C.dn; fill(cc, .14, ax, ay, bx, by); c.strokeStyle = cc;
+      if ((d.type === 'measure' || d.type === 'prange' || d.type === 'drange') && bx != null) {
+        const dp = d.b.p - d.a.p, up = dp >= 0, cc = d.type === 'measure' ? (up ? C.up : C.dn) : col; fill(cc, .14, ax, ay, bx, by); c.strokeStyle = cc; c.fillStyle = cc;
         const bars = Math.round(this.logOf(d.b.t + TZ) - this.logOf(d.a.t + TZ)), secs = Math.abs(d.b.t - d.a.t);
-        const dur = secs >= 86400 ? Math.round(secs / 86400) + '일' : secs >= 3600 ? Math.round(secs / 3600) + '시간' : Math.round(secs / 60) + '분';
-        c.beginPath(); c.moveTo((ax + bx) / 2, ay); c.lineTo((ax + bx) / 2, by); c.stroke();
-        tag(c, `${up ? '+' : ''}${fp(dp, sym)} (${pct(dp / d.a.p * 100)}) · ${bars}봉 · ${dur}`, (ax + bx) / 2, by + (up ? -14 : 14), cc, 'center');
+        const dur = secs >= 86400 ? Math.round(secs / 86400) + '일' : secs >= 3600 ? Math.round(secs / 3600) + '시간' : secs >= 60 ? Math.round(secs / 60) + '분' : secs + '초';
+        const pTxt = `${up ? '+' : ''}${fp(dp, sym)} (${pct(dp / d.a.p * 100)})`, tTxt = `${bars}봉 · ${dur}`;
+        const head = (x1, y1, x2, y2) => { const an = Math.atan2(y2 - y1, x2 - x1); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - 8 * Math.cos(an - .5), y2 - 8 * Math.sin(an - .5)); c.lineTo(x2 - 8 * Math.cos(an + .5), y2 - 8 * Math.sin(an + .5)); c.closePath(); c.fill(); };
+        if (d.type !== 'drange') head((ax + bx) / 2, ay, (ax + bx) / 2, by);
+        if (d.type !== 'prange') head(ax, (ay + by) / 2, bx, (ay + by) / 2);
+        tag(c, d.type === 'prange' ? pTxt : d.type === 'drange' ? tTxt : pTxt + ' · ' + tTxt, (ax + bx) / 2, by + (up ? -14 : 14), cc, 'center');
+      } else if (d.type === 'fibx' && bx != null) {
+        c.setLineDash([3, 3]); c.strokeStyle = '#566070'; c.lineWidth = 1; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); if (d.e) c.lineTo(this.X(d.e.t), this.Y(d.e.p)); c.stroke(); c.setLineDash([]);
+        if (d.e) { const ex = this.X(d.e.t); FIBX.forEach((f, k) => { const pr = d.e.p + (d.b.p - d.a.p) * f, y = this.Y(pr); if (y == null || ex == null) return; const cl = ['#8a95a5','#1fc796','#f5b74a','#ff7a59','#f0506e'][k]; c.strokeStyle = cl; c.lineWidth = lw; c.beginPath(); c.moveTo(ex, y); c.lineTo(Math.max(ex + 60, W), y); c.stroke(); c.fillStyle = cl; c.textAlign = 'left'; c.fillText(`${f} (${fp(pr, sym)})`, ex + 4, y - 4); }); }
       } else if (d.type === 'fib' && bx != null) {
         FIB.forEach((f, k) => { const pr = d.b.p + (d.a.p - d.b.p) * f, y = this.Y(pr); if (y == null) return; c.strokeStyle = FIBC[k]; c.beginPath(); c.moveTo(Math.min(ax, bx), y); c.lineTo(W, y); c.stroke(); c.fillStyle = FIBC[k]; c.textAlign = 'left'; c.fillText(`${f} (${fp(pr, sym)})`, Math.min(ax, bx) + 4, y - 4); });
         c.setLineDash([3, 3]); c.strokeStyle = '#566070'; c.lineWidth = 1; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
@@ -849,15 +1047,36 @@ class Cell {
       } else if (d.type === 'text') {
         if (ax == null || ay == null) return; c.textAlign = 'left'; c.font = '13px "Pretendard Variable",system-ui,sans-serif'; c.fillStyle = col; c.fillText(d.txt, ax, ay + 4); c.font = '11px "Pretendard Variable",system-ui,sans-serif';
         if (sel) { c.setLineDash([3, 3]); c.lineWidth = 1; stroke(); }
+      } else if (d.type === 'arrowu' || d.type === 'arrowd' || d.type === 'arrowm' || d.type === 'flag') {
+        if (ax == null || ay == null) return; c.setLineDash([]);
+        const P = d.type === 'arrowm' ? (bx == null ? null : arrowPoly(ax, ay, bx, by, d.w)) : d.type === 'flag' ? [[ax, ay - 30], [ax + 20, ay - 30], [ax + 15, ay - 23], [ax + 20, ay - 16], [ax, ay - 16]] : markPoly(ax, ay, d.type === 'arrowu');
+        if (P) { c.beginPath(); P.forEach((q, k) => k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.globalAlpha = .9; c.fill(); c.globalAlpha = 1; if (sel) { c.lineWidth = 1; c.strokeStyle = '#fff'; c.stroke(); } }
+        if (d.type === 'flag') { c.lineWidth = 2; c.strokeStyle = col; c.beginPath(); c.moveTo(ax, ay); c.lineTo(ax, ay - 30); c.stroke(); }
+        if (d.txt) { c.textAlign = 'center'; c.font = '12px "Pretendard Variable",system-ui,sans-serif'; c.fillStyle = col; const ty = d.type === 'arrowu' ? ay + 40 : d.type === 'arrowd' ? ay - 32 : d.type === 'flag' ? ay - 36 : (by ?? ay) - 10; c.fillText(d.txt, d.type === 'arrowm' ? bx : ax, ty); c.font = '11px "Pretendard Variable",system-ui,sans-serif'; }
+      } else if (d.type === 'plabel') {
+        if (ax == null || ay == null) return; const y0 = ay - 34, txt = d.txt || fp(d.a.p, sym); c.font = '12px "Pretendard Variable",system-ui,sans-serif'; const w = Math.max(60, c.measureText(txt).width + 14);
+        c.setLineDash([]); c.beginPath(); c.moveTo(ax, ay); c.lineTo(ax + 6, y0 + 22); c.lineTo(ax + 16, y0 + 22); c.closePath(); c.fill();
+        c.beginPath(); c.roundRect ? c.roundRect(ax, y0, w, 22, 4) : c.rect(ax, y0, w, 22); c.fill(); if (sel) { c.lineWidth = 1; c.strokeStyle = '#fff'; c.stroke(); }
+        c.fillStyle = '#0c0f14'; c.textAlign = 'left'; c.fillText(txt, ax + 7, y0 + 15); c.font = '11px "Pretendard Variable",system-ui,sans-serif';
       } else {
+        if (d.type === 'hl') { c.save(); c.globalAlpha = .35; c.lineWidth = d.w || 12; stroke(); c.restore(); }
         if (d.type === 'rect' && bx != null) fill(col, .12, ax, ay, bx, by);
+        if (d.type === 'circle' && bx != null) { c.save(); c.globalAlpha = .1; c.beginPath(); c.arc(ax, ay, Math.hypot(bx - ax, by - ay), 0, 7); c.fill(); c.restore(); }
+        if (d.type === 'tri' && g.S.length === 3) { c.save(); c.globalAlpha = .12; c.beginPath(); c.moveTo(g.S[0][0], g.S[0][1]); c.lineTo(g.S[1][0], g.S[1][1]); c.lineTo(g.S[2][0], g.S[2][1]); c.closePath(); c.fill(); c.restore(); }
         if (d.type === 'ellipse' && bx != null) { c.save(); c.globalAlpha = .1; c.beginPath(); c.ellipse((ax + bx) / 2, (ay + by) / 2, Math.abs(bx - ax) / 2 || 1, Math.abs(by - ay) / 2 || 1, 0, 0, 7); c.fill(); c.restore(); }
         if (d.type === 'channel' && g.S.length === 2) { const [s1, s2] = g.S; c.save(); c.globalAlpha = .1; c.beginPath(); c.moveTo(s1[0], s1[1]); c.lineTo(s1[2], s1[3]); c.lineTo(s2[2], s2[3]); c.lineTo(s2[0], s2[1]); c.closePath(); c.fill(); c.restore(); }
-        stroke();
+        if (d.type !== 'hl') stroke();
+        if ((d.type === 'info' || d.type === 'angle') && bx != null) {
+          const dg = Math.atan2(-(by - ay), bx - ax) * 180 / Math.PI;
+          if (d.type === 'angle') { c.setLineDash([3, 3]); c.lineWidth = 1; c.beginPath(); c.moveTo(ax, ay); c.lineTo(ax + Math.max(40, Math.abs(bx - ax)), ay); c.stroke(); c.setLineDash([]); c.beginPath(); c.arc(ax, ay, 28, 0, -dg * Math.PI / 180, dg > 0); c.stroke(); tag(c, dg.toFixed(1) + '°', ax + 34, ay + (dg > 0 ? -10 : 10), col, 'left'); }
+          else { const dp = d.b.p - d.a.p, bars = Math.round(this.logOf(d.b.t + TZ) - this.logOf(d.a.t + TZ)); tag(c, `${dp >= 0 ? '+' : ''}${fp(dp, sym)} (${pct(dp / d.a.p * 100)}) · ${bars}봉 · ${dg.toFixed(1)}°`, bx + 6, by, col, 'left'); }
+        }
+        if (d.txt && d.type !== 'text' && ax != null && ay != null) { c.textAlign = 'center'; c.fillStyle = col; c.font = '12px "Pretendard Variable",system-ui,sans-serif'; const tx = bx != null ? (ax + bx) / 2 : Math.min(W - 60, ax + 60), ty = by != null ? (ay + by) / 2 - 8 : ay - 6; c.fillText(d.txt, tx, ty); c.font = '11px "Pretendard Variable",system-ui,sans-serif'; }
         if (d.type === 'arrow' && bx != null) { const an = Math.atan2(by - ay, bx - ax), L2 = 12 + lw * 2; c.setLineDash([]); c.beginPath(); c.moveTo(bx, by); c.lineTo(bx - L2 * Math.cos(an - .45), by - L2 * Math.sin(an - .45)); c.lineTo(bx - L2 * Math.cos(an + .45), by - L2 * Math.sin(an + .45)); c.closePath(); c.fill(); }
-        if ((d.type === 'hline' || d.type === 'hray') && ay != null) tag(c, fp(d.a.p, sym), W - 4, ay, col, 'right');
+        if ((d.type === 'hline' || d.type === 'hray' || d.type === 'crossl') && ay != null) tag(c, fp(d.a.p, sym), W - 4, ay, col, 'right');
       }
       c.setLineDash([]);
+      if (d.id && ALD.has(d.id) && g.H.length) { const h = g.H[g.H.length - 1], bx2 = Math.min(Math.max(h[1], 12), W - 12); c.font = '13px system-ui'; c.textAlign = 'center'; c.fillText('🔔', bx2 + 12, h[2] - 8); c.font = '11px "Pretendard Variable",system-ui,sans-serif'; }
       if (sel && selected.multi.length > 1 && !(d.type === 'hline' || d.type === 'vline')) { const xs = g.H.map(h => h[1]), ys = g.H.map(h => h[2]); if (xs.length) { c.save(); c.setLineDash([3, 3]); c.strokeStyle = C.acc; c.lineWidth = 1; c.strokeRect(Math.min(...xs) - 6, Math.min(...ys) - 6, Math.max(...xs) - Math.min(...xs) + 12, Math.max(...ys) - Math.min(...ys) + 12); c.restore(); } }
       else if (sel || d === this.pend) { c.fillStyle = C.bg; c.strokeStyle = d.lk ? '#566070' : C.acc; c.lineWidth = 1.6; for (const h of g.H) { c.beginPath(); c.arc(h[1], h[2], 5, 0, 7); c.fill(); c.stroke(); } }
     });
@@ -922,7 +1141,8 @@ class Cell {
   }
   destroy() { clearInterval(this.rpT); this.tok++; this.unsub?.(); this.chart?.remove(); this.el.remove(); }
 }
-const DRAWT = {box:1, trend:1, ext:1, ray:1, arrow:1, channel:1, rect:1, ellipse:1, brush:1, fib:1, measure:1, pos:1};
+const DRAWT = {trend:1, ext:1, ray:1, info:1, angle:1, arrow:1, arrowm:1, channel:1, rect:1, circle:1, ellipse:1, tri:1, path:1, brush:1, hl:1, fib:1, fibx:1, measure:1, prange:1, drange:1};
+const LINEY = {trend:1, ext:1, ray:1, info:1, angle:1, arrow:1, hline:1, hray:1, crossl:1, channel:1};
 let selected = null;
 function select(cell, i, mode) {
   if (!cell || (i == null && !Array.isArray(mode))) selected = null;
@@ -955,8 +1175,10 @@ function renderEB() {
         else if (k === 'lk') { const on = !all[0].lk; all.forEach(d => d.lk = on); toast(on ? '잠갔어요. 눌러도 움직이지 않아요.' : '잠금을 풀었어요.'); }
         else if (k === 'grp') { const g = 'g' + Date.now().toString(36); all.forEach(d => d.g = g); toast(`도형 ${all.length}개를 묶었어요. 하나만 눌러도 함께 선택돼요.`); }
         else if (k === 'ungrp') { all.forEach(d => delete d.g); toast('묶음을 풀었어요.'); }
-        else if (k === 'dup') { const g2 = 'g' + Date.now().toString(36), sh = p => p && ({t:p.t + 3 * cell.step(), p:p.p}); const start = l.length; all.forEach(dd => { const cp = JSON.parse(JSON.stringify(dd)); for (const kk of ['a','b','e']) if (cp[kk]) cp[kk] = sh(cp[kk]); if (cp.pts) cp.pts = cp.pts.map(sh); if (cp.g) cp.g = g2; delete cp.lk; l.push(cp); }); save(); select(cell, null, [...Array(all.length).keys()].map(n => start + n)); return; }
+        else if (k === 'dup') { const g2 = 'g' + Date.now().toString(36), sh = p => p && ({t:p.t + 3 * cell.step(), p:p.p}); const start = l.length; all.forEach(dd => { const cp = JSON.parse(JSON.stringify(dd)); for (const kk of ['a','b','e']) if (cp[kk]) cp[kk] = sh(cp[kk]); if (cp.pts) cp.pts = cp.pts.map(sh); if (cp.g) cp.g = g2; delete cp.lk; cp.id = nid(); l.push(cp); }); save(); select(cell, null, [...Array(all.length).keys()].map(n => start + n)); return; }
         else if (k === 'del') { delDrawing(); return; }
+        else if (k === 'al') { openAlert({draw:all[0]}); return; }
+        else if (k === 'txt') { const d0 = all[0]; textPrompt(t => { if (t != null) { d0.txt = t; save(); } }, d0.txt || '', '글자 넣기 (비우면 없음)'); return; }
         save(); select(cell, null, selected.multi);
       });
     }
@@ -965,6 +1187,8 @@ function renderEB() {
       + '<i class="es"></i>' + [1, 2, 3].map(v => `<button data-e="w:${v}" class="${Math.round(w) === v ? 'on' : ''}" title="굵기 ${v}"><span style="width:16px;height:${v}px;background:currentColor;border-radius:2px"></span></button>`).join('')
       + `<button data-e="ds" class="${d.ds ? 'on' : ''}" title="점선"><svg viewBox="0 0 24 24"><path d="M3 12h4M10 12h4M17 12h4"/></svg></button><i class="es"></i>`
       + (n > 1 ? (grouped ? `<button data-e="ungrp" class="tx" title="묶음 풀기">풀기</button>` : `<button data-e="grp" class="tx" title="선택한 도형을 하나로 묶기">묶기</button>`) : (d.g ? `<button data-e="ungrp" class="tx" title="묶음 풀기">풀기</button>` : ''))
+      + (n === 1 && TXT[d.type] ? `<button data-e="txt" title="글자 넣기·고치기"><svg viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg></button>` : '')
+      + (n === 1 && LINEY[d.type] ? `<button data-e="al" title="이 선에 얼러트 걸기 (Alt+A)"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>` : '')
       + `<button data-e="lk" class="${d.lk ? 'on' : ''}" title="잠금 (움직이지 않게)"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 ${d.lk ? '8 0' : '7.5-1'}v${d.lk ? '3' : '0'}"/></svg></button><button data-e="dup" title="복제"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button><button data-e="del" title="삭제 (Delete)" class="dl"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`;
   }
 }
@@ -974,28 +1198,17 @@ function delDrawing() {
   toast(ids.length > 1 ? `도형 ${ids.length}개를 지웠어요.` : '도형을 지웠어요.', '되돌리기', () => { drawsOf(sym).push(...old.reverse()); save(); });
 }
 /* ---------- drawing list, save to / load from file ---------- */
-const TNAME = {trend:'추세선', ext:'연장선', ray:'반직선', arrow:'화살표', hline:'수평선', hray:'수평 반직선', vline:'수직선', channel:'평행 채널', rect:'사각형', ellipse:'원', brush:'붓', text:'메모', fib:'피보나치', measure:'측정', pos:'포지션'};
+const TNAME = Object.assign(Object.fromEntries(Object.entries(TD).map(([k, v]) => [k, v.n.replace(/ \(.*\)$/, '')])), {pos:'포지션', ellipse:'타원'});
 function download(name, obj) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], {type:'application/json'})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`; };
-function renderObjs() {
-  const c = act(); if (!c) return; const sym = c.cfg.sym, l = drawsOf(sym);
-  const tabOn = $('#p-dr').classList.contains('on'), popOn = $('#objPop').classList.contains('on');
-  if (!tabOn && !popOn) return;
-  const isSel = k => selected && selected.cell === c && selected.multi.includes(k);
-  const row = (d, k, ind) => `<div class="pr${isSel(k) ? ' on' : ''}"${ind ? ' style="padding-left:14px"' : ''}><button class="pn" data-os="${k}"><span class="sw2" style="background:${esc(d.c || '#4c9aff')}"></span>${TNAME[d.type] || esc(d.type)}${d.txt ? ' · ' + esc(d.txt.slice(0, 14)) : ''}${d.type === 'hline' || d.type === 'hray' ? ' <small>' + fp(d.a.p, sym) + '</small>' : ''}</button><button class="ps${d.hd ? ' on' : ''}" data-ohd="${k}" title="숨기기">${d.hd ? '◌' : '●'}</button><button class="ps${d.lk ? ' on' : ''}" data-olk="${k}" title="잠금">${d.lk ? '🔒' : '🔓'}</button><button class="ps" data-odel="${k}" title="삭제">✕</button></div>`;
-  const groups = {}, singles = [];
-  l.forEach((d, k) => d.g ? (groups[d.g] ||= []).push(k) : singles.push(k));
-  let html = `<h5>${esc(sym)} 도형 ${l.length}개 · 눌러서 선택, Shift+누르기로 여러 개</h5>`;
-  Object.entries(groups).forEach(([g, ks], n) => { html += `<div class="pr gh"><button class="pn" data-og="${esc(g)}">▾ 묶음 ${n + 1} <small>${ks.length}개</small></button></div>` + ks.map(k => row(l[k], k, 1)).join(''); });
-  html += singles.map(k => row(l[k], k)).join('') || (Object.keys(groups).length ? '' : '<div style="padding:6px 10px;color:var(--mute)">아직 없어요. 왼쪽 도구로 그려 보세요.</div>');
-  html += `<h5>파일</h5><div class="fr"><button class="btn" data-f="sym">이 심볼 도형 저장</button><button class="btn" data-f="all">모든 도형 저장</button><button class="btn" data-f="backup">전체 설정 백업</button><button class="btn pri" data-f="load">파일 불러오기</button></div><input type="file" class="objFile" accept=".json,application/json" hidden>`;
-  if (popOn) $('#objPop').innerHTML = html;
-  if (tabOn) $('#p-dr').innerHTML = html;
-}
 const toBar = k => { const ms = +k[0]; return {ms, time:Math.floor(ms / 1000) + TZ, open:+k[1], high:+k[2], low:+k[3], close:+k[4], volume:+k[5]}; };
 const fmtLeft = ms => { const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60; return (d ? d + '일 ' : '') + (d || h ? String(h).padStart(2,'0') + ':' : '') + String(m).padStart(2,'0') + ':' + String(ss).padStart(2,'0'); };
+const AREA = {rect:1, measure:1, pos:1, prange:1, drange:1, plabel:1, flag:1, arrowu:1, arrowd:1, arrowm:1, tri:1};
+const TXT = {text:1, plabel:1, arrowu:1, arrowd:1, flag:1, trend:1, ray:1, ext:1, hline:1, hray:1, rect:1, arrow:1, arrowm:1};
+function arrowPoly(ax, ay, bx, by, w) { const L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, nx = -uy, ny = ux, hw = 4 + (w || 1.5) * 1.5, hl = Math.min(L * .45, 14 + hw * 2), hw2 = hw * 2.4, cx = bx - ux * hl, cy = by - uy * hl; return [[ax + nx * hw, ay + ny * hw], [cx + nx * hw, cy + ny * hw], [cx + nx * hw2, cy + ny * hw2], [bx, by], [cx - nx * hw2, cy - ny * hw2], [cx - nx * hw, cy - ny * hw], [ax - nx * hw, ay - ny * hw]]; }
+function markPoly(x, y, up) { const s = up ? 1 : -1; return [[x, y], [x + 9, y + s * 11], [x + 4, y + s * 11], [x + 4, y + s * 26], [x - 4, y + s * 26], [x - 4, y + s * 11], [x - 9, y + s * 11]]; }
 function distSeg(px, py, x1, y1, x2, y2) { if ([x1,y1,x2,y2].some(v => v == null)) return 1e9; const dx = x2 - x1, dy = y2 - y1, l = dx*dx + dy*dy; let t = l ? ((px-x1)*dx + (py-y1)*dy) / l : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - x1 - t*dx, py - y1 - t*dy); }
 function tag(c, txt, x, y, col, al) { c.font = '11px "Pretendard Variable",system-ui,sans-serif'; const w = c.measureText(txt).width + 10; const x0 = al === 'right' ? x - w : al === 'center' ? x - w/2 : x; c.fillStyle = col; c.beginPath(); c.roundRect ? c.roundRect(x0, y - 9, w, 18, 3) : c.rect(x0, y - 9, w, 18); c.fill(); c.fillStyle = '#0c0f14'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(txt, x0 + 5, y + .5); c.textBaseline = 'alphabetic'; }
 
@@ -1066,7 +1279,24 @@ $('#logBtn').addEventListener('click', () => setCfg({log:!act().cfg.log}));
 $('#lays').innerHTML = Object.keys(LAYS).map(l => `<button class="hb" data-l="${l}" title="${LAYS[l]}개 차트"><svg viewBox="0 0 20 16">${LAYI[l]}</svg></button>`).join('');
 const app = $('#app');
 if (S.side === false && !narrow.matches) app.classList.add('noside');
-$('#panBtn').addEventListener('click', () => { if (narrow.matches) { app.classList.toggle('side'); } else { app.classList.toggle('noside'); S.side = !app.classList.contains('noside'); save(); } });
+$('#panBtn').addEventListener('click', () => { if (narrow.matches) { app.classList.toggle('side'); } else { app.classList.toggle('noside'); S.side = !app.classList.contains('noside'); save(); } renderSide(); });
+S.page ||= 'wl';
+function showPage(pg, toggle) {
+  const open = narrow.matches ? app.classList.contains('side') : !app.classList.contains('noside');
+  if (toggle && open && S.page === pg && !narrow.matches) { app.classList.add('noside'); S.side = false; save(); document.querySelectorAll('#rail [data-pg]').forEach(b => b.classList.remove('on')); return; }
+  S.page = pg; save();
+  if (narrow.matches) app.classList.add('side'); else { app.classList.remove('noside'); S.side = true; }
+  renderSide();
+}
+function renderSide() {
+  const open = narrow.matches ? app.classList.contains('side') : !app.classList.contains('noside');
+  document.querySelectorAll('#rail [data-pg],#pages [data-pg]').forEach(b => b.classList.toggle('on', open && b.dataset.pg === S.page));
+  document.querySelectorAll('aside .page').forEach(p => p.classList.toggle('on', p.id === 'pg-' + S.page));
+  renderObjs(); renderAlerts(); const c = act(); if (c?.bars.length) c.legend();
+}
+$('#rail').addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (b) showPage(b.dataset.pg, true); });
+$('#pages').addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (b) showPage(b.dataset.pg); });
+document.querySelectorAll('aside .tabs').forEach(tb => tb.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; const pg = tb.closest('.page'); tb.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); pg.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t)); if (pg.id === 'pg-al') $('#alHead').style.display = b.dataset.t === 'list' ? '' : 'none'; renderSide(); }));
 $('#sideX').addEventListener('click', () => app.classList.remove('side'));
 $('#wl').addEventListener('click', () => { if (narrow.matches) app.classList.remove('side'); });
 narrow.addEventListener?.('change', () => { app.classList.remove('side'); app.classList.toggle('noside', !narrow.matches && S.side === false); });
@@ -1080,47 +1310,216 @@ $('#shotBtn').addEventListener('click', () => {
   } catch(e) { toast('스냅샷을 저장하지 못했습니다.'); }
 });
 
-/* ---------- tools ---------- */
-$('#tools').innerHTML = TOOLS.map(t => t ? `<button class="tb" data-k="${t.k}" title="${t.t} · 오른쪽 클릭(길게 누르기)으로 즐겨찾기"><svg viewBox="0 0 24 24">${t.i}</svg></button>` : '<div class="tsep"></div>').join('');
-const favBar = document.createElement('div'); favBar.id = 'favBar'; document.body.appendChild(favBar);
-const objPop = document.createElement('div'); objPop.className = 'pop'; objPop.id = 'objPop'; objPop.style.width = '300px'; document.body.appendChild(objPop);
-function objClick(e) {
-  e.stopPropagation();
-  const c = act(), sym = c.cfg.sym, l = drawsOf(sym), t = e.target.closest('button'); if (!t) return;
-  if (t.dataset.og != null) { const ks = l.map((d, k) => d.g === t.dataset.og ? k : -1).filter(k => k >= 0); select(c, null, ks); renderObjs(); return; }
-  if (t.dataset.ohd != null) { const d = l[+t.dataset.ohd]; d.hd = !d.hd; save(); renderObjs(); return; }
-  if (t.dataset.os != null) { select(c, +t.dataset.os, e.shiftKey ? 'add' : undefined); renderObjs(); return; }
-  if (t.dataset.olk != null) { const d = l[+t.dataset.olk]; d.lk = !d.lk; save(); renderObjs(); renderEB(); return; }
-  if (t.dataset.odel != null) { select(c, +t.dataset.odel); delDrawing(); renderObjs(); return; }
-  const f = t.dataset.f;
-  if (f === 'sym') download(`candleworks-${sym}-drawings-${stamp()}.json`, {app:'candleworks', kind:'drawings', draw:{[sym]:l}});
-  else if (f === 'all') download(`candleworks-all-drawings-${stamp()}.json`, {app:'candleworks', kind:'drawings', draw:S.draw});
-  else if (f === 'backup') download(`candleworks-backup-${stamp()}.json`, {app:'candleworks', kind:'backup', state:S});
-  else if (f === 'load') e.currentTarget.querySelector('.objFile').click();
+/* ---------- object tree & data window (right panel) ---------- */
+S.fold ||= {};
+const SV = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
+const IC = {
+  eye:SV('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  eyeOff:SV('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><path d="M4 20L20 4"/>'),
+  lock:SV('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  unlock:SV('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-1"/>'),
+  del:SV('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
+  fold:SV('<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>'),
+  foldAdd:SV('<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><path d="M12 10v6M9 13h6"/>'),
+  dup:SV('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'),
+  chart:SV('<path d="M7 4v16M17 6v12"/><rect x="5" y="8" width="4" height="7" rx="1"/><rect x="15" y="9" width="4" height="6" rx="1"/>'),
+  ind:SV('<path d="M3 17l5-6 4 4 8-9"/>'),
+  file:SV('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>')
+};
+let otEdit = false, otFile = false;
+const pageOn = id => $('#pg-' + id)?.classList.contains('on') && (narrow.matches ? app.classList.contains('side') : !app.classList.contains('noside'));
+function drawLabel(d, sym) {
+  const extra = (d.type === 'hline' || d.type === 'hray' || d.type === 'crossl' || d.type === 'plabel') ? fp(d.a.p, sym) : d.txt ? d.txt.slice(0, 16) : '';
+  return `${esc(d.nm || TNAME[d.type] || d.type)}${extra ? ' <small>' + esc(extra) + '</small>' : ''}`;
 }
-objPop.addEventListener('click', objClick); $('#p-dr').addEventListener('click', objClick);
-async function objLoad(e) {
+function renderObjs() {
+  const c = act(); if (!c || otEdit) return;
+  if (!pageOn('ot') || !$('#p-tree').classList.contains('on')) return;
+  const sym = c.cfg.sym, l = drawsOf(sym);
+  const isSel = k => selected && selected.cell === c && selected.multi.includes(k);
+  const drawRow = (d, k, inF) => `<div class="on2${isSel(k) ? ' sel' : ''}${d.hd ? ' hid' : ''}${inF ? ' in' : ''}" data-dk="${k}"><span class="gp" data-drag title="끌어서 순서·폴더 바꾸기">⋮⋮</span><button class="nm2" data-os="${k}" title="눌러서 선택 · 두 번 눌러 이름 바꾸기"><span class="sw2" style="background:${esc(d.c || '#4c9aff')};margin:0"></span>${drawLabel(d, sym)}${d.id && ALD.has(d.id) ? ' 🔔' : ''}</button><button class="ic${d.hd ? ' off' : ''}" data-ohd="${k}" title="숨기기">${d.hd ? IC.eyeOff : IC.eye}</button><button class="ic${d.lk ? ' off' : ''}" data-olk="${k}" title="잠금">${d.lk ? IC.lock : IC.unlock}</button><button class="ic" data-odel="${k}" title="지우기">${IC.del}</button></div>`;
+  const foldRow = (g, ks) => { const f = S.fold[g] || {}, ds = ks.map(k => l[k]), hd = ds.length && ds.every(d => d.hd), lk = ds.length && ds.every(d => d.lk), sel = ks.length && ks.every(isSel); return `<div class="on2 fold${sel ? ' sel' : ''}${hd ? ' hid' : ''}" data-fg="${esc(g)}"><span class="gp" data-drag title="끌어서 옮기기">⋮⋮</span><button class="ic" data-ocl="${esc(g)}" style="opacity:1;width:18px">${f.cl ? '▸' : '▾'}</button><button class="nm2" data-og="${esc(g)}" title="눌러서 폴더 전체 선택 · 두 번 눌러 이름 바꾸기">${IC.fold.replace('<svg', '<svg style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;flex:none"')}${esc(f.n || '폴더')} <small>${ks.length}</small></button><button class="ic${hd ? ' off' : ''}" data-fhd="${esc(g)}" title="폴더 숨기기">${hd ? IC.eyeOff : IC.eye}</button><button class="ic${lk ? ' off' : ''}" data-flk="${esc(g)}" title="폴더 잠금">${lk ? IC.lock : IC.unlock}</button><button class="ic" data-fdel="${esc(g)}" title="폴더와 안의 도형 지우기">${IC.del}</button></div>`; };
+  let h = `<div class="ph"><b>${esc(sym)} · ${tfName(c.cfg.tf)}</b><button class="ib" data-ot="fold" title="폴더 추가 (선택한 도형을 넣어요)">${IC.foldAdd}</button><button class="ib" data-ot="dup" title="선택한 도형 복제">${IC.dup}</button><button class="ib" data-ot="del" title="선택한 도형 지우기">${IC.del}</button><button class="ib" data-ot="file" title="파일로 저장·불러오기">${IC.file}</button></div>`;
+  if (otFile) h += `<div class="fr" style="padding:8px"><button class="btn" data-f="sym">이 심볼 도형 저장</button><button class="btn" data-f="all">모든 도형 저장</button><button class="btn" data-f="backup">전체 설정 백업</button><button class="btn pri" data-f="load">파일 불러오기</button></div><input type="file" class="objFile" accept=".json,application/json" hidden>`;
+  h += '<div class="ot">';
+  const seen = new Set();
+  for (const [g, f] of Object.entries(S.fold)) if (f.sym === sym && !l.some(d => d.g === g)) h += foldRow(g, []);
+  for (let k = l.length - 1; k >= 0; k--) {
+    const d = l[k];
+    if (d.g) { if (seen.has(d.g)) continue; seen.add(d.g); const ks = []; for (let j = l.length - 1; j >= 0; j--) if (l[j].g === d.g) ks.push(j); h += foldRow(d.g, ks); if (!S.fold[d.g]?.cl) ks.forEach(j => h += drawRow(l[j], j, true)); }
+    else h += drawRow(d, k, false);
+  }
+  if (!l.length) h += '<div style="padding:8px 14px;color:var(--mute)">그린 도형이 여기에 쌓여요.</div>';
+  h += `<div class="ots">차트</div>`;
+  c.cfg.inds.forEach((ind, i) => { const df = IND[ind.k]; if (!df) return; h += `<div class="on2${ind.hd ? ' hid' : ''}"><span class="gp"></span><span class="nm2">${IC.ind.replace('<svg', '<svg style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;flex:none"')}${esc(df.d)}${ind.p.length ? ' <small>' + esc(ind.p.join(', ')) + '</small>' : ''}</span><button class="ic${ind.hd ? ' off' : ''}" data-ihd="${i}" title="숨기기">${ind.hd ? IC.eyeOff : IC.eye}</button><button class="ic" data-idel="${i}" title="지우기">${IC.del}</button></div>`; });
+  h += `<div class="on2"><span class="gp"></span><span class="nm2">${IC.chart.replace('<svg', '<svg style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;flex:none"')}${esc(sym)} <small>Binance · ${tfName(c.cfg.tf)}</small></span></div></div>`;
+  $('#p-tree').innerHTML = h;
+}
+function dupSel() {
+  if (!selected) return; const cell = selected.cell, l = drawsOf(cell.cfg.sym), all = selList(), g2 = 'g' + nid(), sh = p => p && ({t:p.t + 3 * cell.step(), p:p.p}), start = l.length;
+  all.forEach(dd => { const cp = JSON.parse(JSON.stringify(dd)); for (const kk of ['a','b','e']) if (cp[kk]) cp[kk] = sh(cp[kk]); if (cp.pts) cp.pts = cp.pts.map(sh); if (cp.g) { cp.g = g2; S.fold[g2] ||= {n:(S.fold[dd.g]?.n || '폴더') + ' 사본', sym:cell.cfg.sym}; } delete cp.lk; cp.id = nid(); l.push(cp); });
+  save(); select(cell, null, all.map((_, n) => start + n));
+}
+function treeClick(e) {
+  const c = act(), sym = c.cfg.sym, l = drawsOf(sym), t = e.target.closest('button'); if (!t) return;
+  const D = t.dataset;
+  if (D.os != null) { select(c, +D.os, e.shiftKey || e.ctrlKey || e.metaKey ? 'add' : undefined); return; }
+  if (D.og != null) { const ks = l.map((d, k) => d.g === D.og ? k : -1).filter(k => k >= 0); if (ks.length) select(c, null, ks); return; }
+  if (D.ohd != null) { const d = l[+D.ohd]; d.hd = !d.hd; save(); return; }
+  if (D.olk != null) { const d = l[+D.olk]; d.lk = !d.lk; save(); renderEB(); return; }
+  if (D.odel != null) { select(c, +D.odel); delDrawing(); return; }
+  if (D.ocl != null) { const f = S.fold[D.ocl] ||= {n:'폴더', sym}; f.cl = !f.cl; save(); renderObjs(); return; }
+  if (D.fhd != null) { const ds = l.filter(d => d.g === D.fhd), on = !ds.every(d => d.hd); ds.forEach(d => d.hd = on); save(); return; }
+  if (D.flk != null) { const ds = l.filter(d => d.g === D.flk), on = !ds.every(d => d.lk); ds.forEach(d => d.lk = on); save(); renderEB(); return; }
+  if (D.fdel != null) { const g = D.fdel, old = l.slice(), f = S.fold[g]; S.draw[sym] = l.filter(d => d.g !== g); delete S.fold[g]; select(null); save(); toast('폴더를 지웠어요.', '되돌리기', () => { S.draw[sym] = old; if (f) S.fold[g] = f; save(); }); return; }
+  if (D.ihd != null) { const ind = c.cfg.inds[+D.ihd]; ind.hd = !ind.hd; save(); c.build(true); renderObjs(); return; }
+  if (D.idel != null) { c.cfg.inds.splice(+D.idel, 1); save(); c.build(true); renderObjs(); return; }
+  if (D.ot === 'fold') { const g = 'g' + nid(), n = Object.values(S.fold).filter(f => f.sym === sym).length + 1; S.fold[g] = {n:'폴더 ' + n, sym}; const ds = selList(); ds.forEach(d => d.g = g); save(); renderObjs(); toast(ds.length ? `도형 ${ds.length}개를 새 폴더에 넣었어요. 이름은 두 번 눌러 바꿔요.` : '빈 폴더를 만들었어요. 도형을 끌어다 넣어요.'); return; }
+  if (D.ot === 'dup') { if (selected) dupSel(); else toast('복제할 도형을 먼저 골라 주세요.'); return; }
+  if (D.ot === 'del') { if (selected) delDrawing(); else toast('지울 도형을 먼저 골라 주세요.'); return; }
+  if (D.ot === 'file') { otFile = !otFile; renderObjs(); return; }
+  const f = D.f;
+  if (f === 'sym') download(`candleworks-${sym}-drawings-${stamp()}.json`, {app:'candleworks', kind:'drawings', draw:{[sym]:l}, fold:S.fold});
+  else if (f === 'all') download(`candleworks-all-drawings-${stamp()}.json`, {app:'candleworks', kind:'drawings', draw:S.draw, fold:S.fold});
+  else if (f === 'backup') download(`candleworks-backup-${stamp()}.json`, {app:'candleworks', kind:'backup', state:S});
+  else if (f === 'load') $('#p-tree .objFile').click();
+}
+$('#p-tree').addEventListener('click', treeClick);
+$('#p-tree').addEventListener('dblclick', e => {
+  const b = e.target.closest('.nm2'); if (!b || (b.dataset.os == null && b.dataset.og == null)) return;
+  const sym = act().cfg.sym, l = drawsOf(sym), isF = b.dataset.og != null, d = isF ? null : l[+b.dataset.os];
+  const cur = isF ? (S.fold[b.dataset.og]?.n || '폴더') : (d.nm || TNAME[d.type] || '');
+  otEdit = true; const inp = document.createElement('input'); inp.value = cur; inp.maxLength = 40; b.replaceWith(inp); inp.focus(); inp.select();
+  const done = ok => { if (!otEdit) return; otEdit = false; const v = inp.value.trim(); if (ok) { if (isF) { (S.fold[b.dataset.og] ||= {sym}).n = v || '폴더'; } else if (d) { if (v && v !== TNAME[d.type]) d.nm = v; else delete d.nm; } save(); } renderObjs(); };
+  inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') done(true); if (ev.key === 'Escape') done(false); });
+  inp.addEventListener('blur', () => done(true));
+});
+$('#p-tree').addEventListener('change', async e => {
   const file = e.target.files?.[0]; if (!file) return; e.target.value = '';
   try {
     const j = JSON.parse(await file.text());
     if (j.app !== 'candleworks') throw new Error('Candleworks 파일이 아니에요');
     if (j.kind === 'backup' && j.state) { S = Object.assign(structuredClone(DEF), j.state); save(); toast('백업을 불러왔어요. 화면을 다시 불러올게요.'); setTimeout(() => { try { localStorage.setItem('cw1', JSON.stringify(S)); } catch(err) {} location.reload(); }, 800); return; }
-    let n = 0; for (const [sym, arr] of Object.entries(j.draw || {})) if (Array.isArray(arr)) { drawsOf(sym).push(...arr.filter(d => d && d.type && d.a)); n += arr.length; }
+    let n = 0; for (const [sym, arr] of Object.entries(j.draw || {})) if (Array.isArray(arr)) { const ok = arr.filter(d => d && d.type && d.a); ok.forEach(d => d.id = nid()); drawsOf(sym).push(...ok); n += ok.length; }
+    if (j.fold) for (const [g, f] of Object.entries(j.fold)) S.fold[g] ||= f;
     save(); renderObjs(); toast(`도형 ${n}개를 불러왔어요.`);
   } catch(err) { toast('파일을 읽지 못했어요: ' + err.message); }
+});
+// drag rows to reorder or move into / out of folders
+$('#p-tree').addEventListener('pointerdown', e => {
+  const gp = e.target.closest('[data-drag]'); if (!gp) return; e.preventDefault();
+  const row = gp.closest('.on2'), src = row.dataset.fg != null ? {g:row.dataset.fg} : {k:+row.dataset.dk};
+  let tgt = null, pos = null, moved = false; row.style.opacity = '.5';
+  const clear = () => document.querySelectorAll('#p-tree .dt,#p-tree .db,#p-tree .di').forEach(x => x.classList.remove('dt', 'db', 'di'));
+  const mv = ev => {
+    moved = true; clear(); tgt = null;
+    const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('#p-tree .on2[data-dk],#p-tree .on2[data-fg]'); if (!el || el === row) return;
+    const r = el.getBoundingClientRect(), f = (ev.clientY - r.top) / r.height;
+    if (el.dataset.fg != null) { tgt = {g:el.dataset.fg}; pos = f < .3 ? 'before' : (src.g ? 'before' : 'into'); }
+    else { tgt = {k:+el.dataset.dk}; pos = f < .5 ? 'before' : 'after'; }
+    el.classList.add(pos === 'into' ? 'di' : pos === 'before' ? 'dt' : 'db');
+  };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); row.style.opacity = ''; clear(); if (moved && tgt) otMove(src, tgt, pos); };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+});
+function otMove(src, tgt, pos) {
+  const sym = act().cfg.sym, l = drawsOf(sym);
+  const srcObjs = src.g ? l.filter(d => d.g === src.g) : [l[src.k]];
+  if (!srcObjs.length && !src.g) return;
+  const tObj = tgt.k != null ? l[tgt.k] : null;
+  if (tObj && srcObjs.includes(tObj)) return; if (src.g && tgt.g === src.g) return;
+  const rest = l.filter(d => !srcObjs.includes(d)), mem = g => rest.filter(d => d.g === g);
+  let at;
+  if (tgt.g) { const ms = mem(tgt.g); at = ms.length ? rest.indexOf(ms[ms.length - 1]) + 1 : rest.length; }
+  else { let anchor = tObj; if (src.g && tObj.g) { const ms = mem(tObj.g); anchor = pos === 'before' ? ms[ms.length - 1] : ms[0]; } at = rest.indexOf(anchor) + (pos === 'before' ? 1 : 0); }
+  if (!src.g) { const d = srcObjs[0]; const ng = tgt.g ? (pos === 'into' ? tgt.g : null) : tObj.g; if (ng) d.g = ng; else delete d.g; }
+  rest.splice(at, 0, ...srcObjs); l.splice(0, l.length, ...rest);
+  select(null); save(); renderObjs();
 }
-objPop.addEventListener('change', objLoad); $('#p-dr').addEventListener('change', objLoad);
-addEventListener('click', e => { if (!e.target.closest('#objPop')) objPop.classList.remove('on'); });
+function renderDW(c, i) {
+  if (!pageOn('ot') || !$('#p-dw').classList.contains('on')) return;
+  const b = c.vb(), x = b[i]; if (!x) return; const pv = b[i - 1], sym = c.cfg.sym, ch = pv ? x.close - pv.close : 0;
+  let h = `<div class="dw"><div><span>심볼</span><b>${esc(sym)} · ${tfName(c.cfg.tf)}</b></div><div><span>날짜</span><span>${esc(new Date(x.ms).toLocaleString('ko-KR'))}</span></div>`;
+  h += [['시가', x.open], ['고가', x.high], ['저가', x.low], ['종가', x.close]].map(([n, v]) => `<div><span>${n}</span><span>${fp(v, sym)}</span></div>`).join('');
+  h += `<div><span>변화</span><span class="${cls(ch)}">${ch >= 0 ? '+' : ''}${fp(ch, sym)} (${pct(pv ? ch / pv.close * 100 : 0)})</span></div><div><span>거래량</span><span>${fc(x.volume)}</span></div>`;
+  for (const g of c.ser) { if (g.def.pane === 'vol') continue; h += `<div style="border:0;padding-top:10px"><span style="color:var(--ink);font-weight:600">${esc(g.def.d)} ${esc(g.ind.p.join(', '))}</span></div>`; for (const it of g.list) { const p = it.o.data.find(q => q.time === x.time); h += `<div><span>${esc(it.o.name)}</span><span style="color:${it.o.color || 'inherit'}">${p && p.value != null ? (g.def.pane === 'main' ? fp(p.value, sym) : (+p.value).toFixed(2)) : '—'}</span></div>`; } }
+  $('#p-dw').innerHTML = h + '</div>';
+}
+/* ---------- tools: left bar with groups that open a list ---------- */
+const TRI = '<svg viewBox="0 0 8 8"><path d="M2 1l4 3-4 3z"/></svg>';
+const isOnT = k => k === 'mag' ? !!S.mag : k === 'stay' ? !!S.stay : k === 'lockall' ? lockAll : k === 'hide' ? (hideDraw || hideInd) : false;
+const curKey = g => g.id === 'cur' ? (tool === 'eraser' || tool === 'box' ? tool : S.cur) : g.id === 'mag' ? S.magM : g.id === 'hide' ? (S.gl.hide || 'hidedr') : g.id === 'trash' ? 'delall' : (g.items.includes(tool) ? tool : S.gl[g.id] && g.items.includes(S.gl[g.id]) ? S.gl[g.id] : g.items[0]);
+function renderTools() {
+  $('#tools').innerHTML = GROUPS.map((g, n) => {
+    if (!g) return '<div class="tsep"></div>';
+    if (g.s) { const t = TD[g.s], on = g.toggle ? isOnT(g.s) : tool === g.s; return `<div class="tg"><button class="tb${on ? ' on' : ''}" data-s="${g.s}" title="${esc(g.n || t.n)}${keyOf('tool:' + g.s) || keyOf('cmd:' + g.s) ? ' (' + (keyOf('tool:' + g.s) || keyOf('cmd:' + g.s)) + ')' : ''}"><svg viewBox="0 0 24 24">${g.icon || t.i}</svg></button></div>`; }
+    const k = curKey(g), t = TD[k], on = g.toggle ? isOnT(g.id) : g.menu ? false : g.id === 'cur' ? (tool === 'cursor' || tool === 'eraser' || tool === 'box') : tool === k;
+    return `<div class="tg"><button class="tb${on ? ' on' : ''}" data-g="${n}" title="${esc(t.n)} · ▸ 또는 오른쪽 클릭으로 ${esc(g.n)} 목록"><svg viewBox="0 0 24 24">${t.i}</svg></button><button class="fx" data-fx="${n}" title="${esc(g.n)} 목록">${TRI}</button></div>`;
+  }).join('');
+  renderFav();
+}
+const fly = document.createElement('div'); fly.className = 'fly'; document.body.appendChild(fly);
+const favBar = document.createElement('div'); favBar.id = 'favBar'; document.body.appendChild(favBar);
+let flyG = null;
+function openFly(n, anchor) {
+  const g = GROUPS[n]; flyG = n;
+  fly.innerHTML = `<h5>${esc(g.n)}</h5>` + g.items.map(k => {
+    if (k === '|') return '<div class="fsp"></div>';
+    const t = TD[k], on = g.id === 'cur' ? (k === S.cur && tool === 'cursor') || tool === k : g.id === 'mag' ? S.magM === k && !!S.mag : g.id === 'hide' ? (k === 'hidedr' ? hideDraw && !hideInd : k === 'hideind' ? hideInd && !hideDraw : hideDraw && hideInd) : tool === k;
+    const canFav = DRAWT[k] || ONE[k] || k === 'eraser' || k === 'box';
+    return `<div class="fr2${on ? ' on' : ''}"><button class="fn" data-fk="${k}"><svg viewBox="0 0 24 24">${t.i}</svg>${esc(t.n)}<kbd>${esc(keyOf('tool:' + k) || '')}</kbd></button>${canFav ? `<button class="fs${S.favTools.includes(k) ? ' on' : ''}" data-fav="${k}" title="즐겨찾기 막대에 넣기/빼기">${STAR}</button>` : ''}</div>`;
+  }).join('');
+  fly.classList.add('on');
+  const r = anchor.getBoundingClientRect();
+  if (phone.matches) { fly.style.left = Math.max(6, Math.min(innerWidth - fly.offsetWidth - 6, r.left)) + 'px'; fly.style.top = Math.max(6, r.top - fly.offsetHeight - 6) + 'px'; }
+  else { fly.style.left = (r.right + 6) + 'px'; fly.style.top = Math.max(6, Math.min(innerHeight - fly.offsetHeight - 6, r.top - 6)) + 'px'; }
+}
+const closeFly = () => { fly.classList.remove('on'); flyG = null; };
+addEventListener('pointerdown', e => { if (!e.target.closest('.fly,.tg')) closeFly(); }, true);
+fly.addEventListener('click', e => {
+  const f = e.target.closest('[data-fav]'); if (f) { toggleFavTool(f.dataset.fav); openFly(flyG, $(`#tools [data-g="${flyG}"]`)); return; }
+  const b = e.target.closest('[data-fk]'); if (!b) return; const g = GROUPS[flyG]; closeFly(); pickItem(g, b.dataset.fk);
+});
+function pickItem(g, k) {
+  if (g.id === 'cur') { if (CURS[k]) { S.cur = k; save(); applyCur(); setTool('cursor'); } else setTool(tool === k ? 'cursor' : k); return; }
+  if (g.id === 'mag') { if (S.magM === k && S.mag) S.mag = 0; else { S.magM = k; S.mag = 1; } save(); renderTools(); toast(S.mag ? TD[k].n + ' 켰어요. Ctrl(Cmd)을 누르는 동안은 반대로 돼요.' : '마그넷을 껐어요.'); return; }
+  if (g.id === 'hide') { S.gl.hide = k; const want = {hidedr:[1, 0], hideind:[0, 1], hideall:[1, 1]}[k], same = hideDraw === !!want[0] && hideInd === !!want[1]; setHide(same ? 0 : want[0], same ? 0 : want[1]); return; }
+  if (g.id === 'trash') { trash(k); return; }
+  S.gl[g.id] = k; save(); setTool(k);
+}
+function setHide(d, i) { hideDraw = !!d; hideInd = !!i; if (hideDraw) select(null); cells.forEach(c => c.build(true)); renderTools(); }
+function trash(k) {
+  const c = act(), s = c.cfg.sym;
+  if (k === 'deldr' || k === 'delall') { if (drawsOf(s).length) { const old = S.draw[s]; S.draw[s] = []; select(null); save(); toast(`${s} 드로잉을 모두 지웠어요.`, '되돌리기', () => { S.draw[s] = old; save(); }); } }
+  if (k === 'delind' || k === 'delall') { const old = c.cfg.inds; c.cfg.inds = old.filter(x => x.k === 'vol'); save(); c.build(true); if (old.length !== c.cfg.inds.length) toast('인디케이터를 없앴어요.', '되돌리기', () => { c.cfg.inds = old; save(); c.build(true); }); }
+}
+$('#tools').addEventListener('click', e => {
+  const fx = e.target.closest('[data-fx]'); if (fx) { e.stopPropagation(); const n = +fx.dataset.fx; if (flyG === n) closeFly(); else openFly(n, fx.closest('.tg').firstElementChild); return; }
+  const gb = e.target.closest('[data-g]');
+  if (gb) {
+    const n = +gb.dataset.g, g = GROUPS[n];
+    if (g.menu) { if (flyG === n) closeFly(); else openFly(n, gb); return; }
+    if (g.id === 'mag') { S.mag = S.mag ? 0 : 1; save(); renderTools(); toast(S.mag ? TD[S.magM].n + ' 켰어요.' : '마그넷을 껐어요.'); return; }
+    if (g.id === 'hide') { if (hideDraw || hideInd) setHide(0, 0); else pickItem(g, S.gl.hide || 'hidedr'); return; }
+    const k = curKey(g);
+    if (g.id === 'cur') { setTool(tool === 'eraser' || tool === 'box' ? (tool === k ? 'cursor' : k) : 'cursor'); return; }
+    setTool(tool === k ? 'cursor' : k); return;
+  }
+  const sb = e.target.closest('[data-s]'); if (!sb) return; const k = sb.dataset.s;
+  if (k === 'stay') { S.stay = !S.stay; save(); renderTools(); toast(S.stay ? '계속 그리기를 켰어요. Esc를 누르면 멈춰요.' : '계속 그리기를 껐어요.'); return; }
+  if (k === 'lockall') { lockAll = S.lockAll = !lockAll; save(); select(null); renderTools(); toast(lockAll ? '모든 드로잉을 잠갔어요. 눌러도 움직이지 않아요.' : '드로잉 잠금을 풀었어요.'); return; }
+  if (k === 'keys') { openKeys(); return; }
+  setTool(tool === k ? 'cursor' : k);
+});
+$('#tools').addEventListener('contextmenu', e => { const b = e.target.closest('.tg'); const fx = b?.querySelector('[data-fx]'); if (fx) { e.preventDefault(); openFly(+fx.dataset.fx, b.firstElementChild); } });
+{ let lt = null; $('#tools').addEventListener('touchstart', e => { const b = e.target.closest('.tg'), fx = b?.querySelector('[data-fx]'); if (!fx) return; lt = setTimeout(() => { lt = 'done'; openFly(+fx.dataset.fx, b.firstElementChild); }, 450); }, {passive:true}); $('#tools').addEventListener('touchend', e => { if (lt === 'done') e.preventDefault(); clearTimeout(lt); lt = null; }); $('#tools').addEventListener('touchmove', () => { clearTimeout(lt); lt = null; }, {passive:true}); }
 function renderFav() {
-  document.querySelectorAll('#tools .tb').forEach(b => b.classList.toggle('fv', S.favTools.includes(b.dataset.k)));
-  const list = TOOLS.filter(t => t && S.favTools.includes(t.k));
-  favBar.innerHTML = list.length ? '<span class="grip" title="끌어서 옮기기">⋮⋮</span>' + list.map(t => `<button class="tb${tool === t.k ? ' on' : ''}" data-k="${t.k}" title="${t.t}"><svg viewBox="0 0 24 24">${t.i}</svg></button>`).join('') : '';
+  const list = S.favTools.filter(k => TD[k]);
+  favBar.innerHTML = list.length ? '<span class="grip" title="끌어서 옮기기">⋮⋮</span>' + list.map(k => `<button class="tb${tool === k ? ' on' : ''}" data-k="${k}" title="${esc(TD[k].n)}"><svg viewBox="0 0 24 24">${TD[k].i}</svg></button>`).join('') : '';
   const pos = S.favPos || {x:innerWidth / 2 - 90, y:58};
   favBar.style.left = Math.max(4, Math.min(innerWidth - 60, pos.x)) + 'px'; favBar.style.top = Math.max(50, Math.min(innerHeight - 50, pos.y)) + 'px';
 }
-function toggleFavTool(k) { if (['cursor','magnet','hide','clear','lockall','objs','keys'].includes(k)) return; const i = S.favTools.indexOf(k); if (i >= 0) S.favTools.splice(i, 1); else S.favTools.push(k); save(); renderFav(); toast(i >= 0 ? '즐겨찾기 도구에서 뺐어요.' : '즐겨찾기 도구 막대에 넣었어요.'); }
-$('#tools').addEventListener('contextmenu', e => { const b = e.target.closest('[data-k]'); if (b) { e.preventDefault(); toggleFavTool(b.dataset.k); } });
-{ let lt = null; $('#tools').addEventListener('touchstart', e => { const b = e.target.closest('[data-k]'); if (!b) return; lt = setTimeout(() => { lt = 'done'; toggleFavTool(b.dataset.k); }, 600); }, {passive:true}); $('#tools').addEventListener('touchend', e => { if (lt === 'done') e.preventDefault(); clearTimeout(lt); lt = null; }); $('#tools').addEventListener('touchmove', () => { clearTimeout(lt); lt = null; }, {passive:true}); }
+function toggleFavTool(k) { const i = S.favTools.indexOf(k); if (i >= 0) S.favTools.splice(i, 1); else S.favTools.push(k); save(); renderFav(); toast(i >= 0 ? '즐겨찾기 막대에서 뺐어요.' : '즐겨찾기 막대에 넣었어요. 막대는 끌어서 옮길 수 있어요.'); }
 favBar.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) setTool(tool === b.dataset.k ? 'cursor' : b.dataset.k); });
 favBar.addEventListener('pointerdown', e => {
   if (e.target.closest('[data-k]')) return; e.preventDefault();
@@ -1129,27 +1528,20 @@ favBar.addEventListener('pointerdown', e => {
   const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); save(); };
   addEventListener('pointermove', mv); addEventListener('pointerup', up);
 });
-$('#tools').addEventListener('click', e => {
-  const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
-  if (k === 'magnet') { magnet = !magnet; b.classList.toggle('on', magnet); return; }
-  if (k === 'hide') { hideDraw = !hideDraw; b.classList.toggle('on', hideDraw); return; }
-  if (k === 'lockall') { lockAll = !lockAll; b.classList.toggle('on', lockAll); select(null); toast(lockAll ? '모든 도형을 잠갔어요. 눌러도 움직이지 않아요.' : '도형 잠금을 풀었어요.'); return; }
-  if (k === 'keys') { openKeys(); return; }
-  if (k === 'objs') { e.stopPropagation(); const pp = $('#objPop'); if (pp.classList.contains('on')) pp.classList.remove('on'); else { renderObjs(); openPop(pp, b); const r = b.getBoundingClientRect(); if (r.left < 100) { pp.style.left = (r.right + 6) + 'px'; pp.style.top = Math.max(8, Math.min(innerHeight - pp.offsetHeight - 8, r.top)) + 'px'; } } return; }
-  if (k === 'clear') { const s = act().cfg.sym; if (drawsOf(s).length) { const old = S.draw[s]; S.draw[s] = []; select(null); save(); toast(`${s} 도형을 모두 지웠습니다.`, '되돌리기', () => { S.draw[s] = old; save(); }); } return; }
-  setTool(tool === k && k !== 'cursor' ? 'cursor' : k);
-});
+function applyCur() { cells.forEach(c => { c.el.dataset.cur = S.cur; if (c.chart) { const v = S.cur === 'cross', lv = S.cur !== 'arrowc'; c.chart.applyOptions({crosshair:{vertLine:{visible:v, labelVisible:lv}, horzLine:{visible:v, labelVisible:lv}}}); } }); }
 function setTool(k) {
-  tool = k; cells.forEach(c => { c.pend = null; c.ov.classList.toggle('draw', !!(ONE[k] || DRAWT[k])); }); if (k !== 'cursor') select(null);
-  document.querySelectorAll('#tools .tb').forEach(b => { const kk = b.dataset.k; if (!['magnet','hide','lockall'].includes(kk)) b.classList.toggle('on', kk === k); });
-  document.querySelectorAll('#favBar .tb').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  tool = k; cells.forEach(c => { c.pend = null; c.ov.classList.toggle('draw', !!(ONE[k] || DRAWT[k] || k === 'box' || k === 'zoom')); c.el.classList.toggle('erase', k === 'eraser'); });
+  if (k !== 'cursor') select(null);
+  for (const g of GROUPS) if (g && g.items && g.items.includes(k) && !g.toggle && !g.menu) S.gl[g.id] = k;
+  renderTools();
 }
-function textPrompt(cb) {
+function textPrompt(cb, init, title) {
   const m = document.createElement('div'); m.className = 'mb on';
-  m.innerHTML = '<div class="md" style="width:min(420px,100%)"><div class="mh">메모 추가</div><form style="padding:16px;display:flex;gap:8px"><input class="si" maxlength="80" placeholder="차트에 남길 메모"><button class="btn pri" style="height:42px">추가</button></form></div>';
-  document.body.appendChild(m); const inp = m.querySelector('input'); inp.focus();
+  m.innerHTML = `<div class="md" style="width:min(420px,100%)"><div class="mh">${esc(title || '텍스트 추가')}</div><form style="padding:16px;display:flex;gap:8px"><input class="si" maxlength="80" placeholder="차트에 남길 글자"><button class="btn pri" style="height:42px">확인</button></form></div>`;
+  document.body.appendChild(m); const inp = m.querySelector('input'); inp.value = init || ''; inp.focus(); inp.select();
   m.querySelector('form').onsubmit = e => { e.preventDefault(); cb(inp.value.trim()); m.remove(); };
-  m.onclick = e => { if (e.target === m) { cb(''); m.remove(); } };
+  inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { cb(init == null ? '' : null); m.remove(); } });
+  m.onclick = e => { if (e.target === m) { cb(init == null ? '' : null); m.remove(); } };
 }
 
 /* ---------- overlay paint loop ---------- */
@@ -1230,29 +1622,97 @@ $('#indAv').addEventListener('click', e => { const b = e.target.closest('[data-a
 $('#indOn').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; act().cfg.inds.splice(+b.dataset.del, 1); save(); act().build(true); renderIndM(); });
 $('#indOn').addEventListener('change', e => { const t = e.target; if (!t.dataset.i) return; const v = +t.value; if (!(v > 0)) return; act().cfg.inds[+t.dataset.i].p[+t.dataset.j] = v; save(); act().build(true); });
 
-/* ---------- alerts ---------- */
-function renderAl() {
-  $('#alL').innerHTML = S.alerts.map((a, i) => `<div class="al"><span><b>${esc(a.sym)}</b> ${fp(a.p, a.sym)} ${a.c === 'up' ? '이상 상승' : '이하 하락'} ${a.done ? '<span class="k" style="color:var(--mute)">· 울림 ' + esc(a.done) + '</span>' : ''}</span><button class="btn" data-ad="${i}">삭제</button></div>`).join('') || '<div style="padding:12px 16px;color:var(--mute)">설정된 알림이 없습니다. 알림 가격선은 차트에 점선으로 표시됩니다.</div>';
+/* ---------- alerts: price or a drawn line, panel with list and log ---------- */
+S.alog ||= [];
+const migrateAlerts = () => { S.alerts = (S.alerts || []).map(a => a.kind ? a : {id:nid(), sym:a.sym, kind:'price', cond:a.c === 'dn' ? 'le' : 'ge', p:a.p, freq:'once', on:!a.done, n:a.done ? 1 : 0, made:Date.now()}); };
+migrateAlerts();
+const CONDN = {cross:'교차', cu:'위로 교차', cd:'아래로 교차', ge:'이상', le:'이하'}, FREQN = {once:'한 번만', bar:'봉마다 한 번', min:'1분에 한 번까지'};
+const LASTP = {};
+let alEdit = null;
+function findDraw(sym, id) { return (S.draw[sym] || []).find(d => d.id === id); }
+// price level(s) of a drawing at time t (seconds, UTC); null when the line does not reach t
+function levelsAt(d, t) {
+  if (!d || !d.a) return null;
+  if (d.type === 'hline' || d.type === 'crossl') return [d.a.p];
+  if (d.type === 'hray') return t >= d.a.t ? [d.a.p] : null;
+  if (!d.b) return null;
+  const lin = (A, B, tt = t) => A.t === B.t ? A.p : A.p + (B.p - A.p) * (tt - A.t) / (B.t - A.t);
+  const lo = Math.min(d.a.t, d.b.t), hi = Math.max(d.a.t, d.b.t);
+  if (d.type === 'ext') return [lin(d.a, d.b)];
+  if (d.type === 'ray') return (d.b.t >= d.a.t ? t >= d.a.t : t <= d.a.t) ? [lin(d.a, d.b)] : null;
+  if (d.type === 'channel') { const v = lin(d.a, d.b), off = d.e ? d.e.p - lin(d.a, d.b, d.e.t) : 0; return t >= lo && t <= hi ? (d.e ? [v, v + off] : [v]) : null; }
+  return t >= lo && t <= hi ? [lin(d.a, d.b)] : null;
 }
-$('#alertBtn').addEventListener('click', () => { const c = act(), s = c.cfg.sym, last = c.bars.at(-1)?.close; $('#alS').value = s; $('#alP').value = last ?? ''; renderAl(); $('#alM').classList.add('on'); try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch(e) {} });
-$('#alF').addEventListener('submit', e => { e.preventDefault(); const p = +$('#alP').value; if (!(p > 0)) return; S.alerts.push({sym:$('#alS').value, c:$('#alC').value, p}); save(); renderAl(); toast('알림을 추가했습니다.'); });
-$('#alL').addEventListener('click', e => { const b = e.target.closest('[data-ad]'); if (b) { S.alerts.splice(+b.dataset.ad, 1); save(); renderAl(); } });
+function alDesc(a) {
+  if (a.kind === 'draw') { const d = findDraw(a.sym, a.did); return `${d ? esc(d.nm || TNAME[d.type]) : '지워진 선'} ${CONDN[a.cond]}`; }
+  return `가격 ${fp(a.p, a.sym)} ${CONDN[a.cond]}`;
+}
+function renderAlerts() {
+  ALD = new Set(S.alerts.filter(a => a.on && a.kind === 'draw').map(a => a.did));
+  const on = S.alerts.filter(a => a.on).length, bd = $('#alBadge'); bd.textContent = on; bd.style.display = on ? 'grid' : 'none';
+  $('#alCount').textContent = `얼러트 ${S.alerts.length}개 · 켜짐 ${on}`;
+  if (!pageOn('al')) return;
+  $('#p-list').innerHTML = S.alerts.map(a => `<div class="alr${a.on ? '' : ' off'}"><b>${esc(a.sym)} · ${alDesc(a)}</b><small>${FREQN[a.freq] || ''}${a.n ? ' · ' + a.n + '번 울림' : ''}${a.msg ? ' · ' + esc(a.msg) : ''}</small><span class="ac"><button class="sw3${a.on ? ' on' : ''}" data-aon="${a.id}" title="켜기/끄기"></button><button class="ib" data-aed="${a.id}" title="고치기"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button class="ib" data-adel="${a.id}" title="지우기"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></span></div>`).join('') || '<div style="padding:16px;color:var(--mute)">얼러트가 없어요. + 버튼이나 Alt+A로 만들어요. 선을 고른 뒤 Alt+A를 누르면 그 선에 걸려요.</div>';
+  $('#p-log').innerHTML = (S.alog.length ? `<div class="ph"><b>최근 ${S.alog.length}개</b><button class="btn" data-aclr>기록 지우기</button></div>` : '') + (S.alog.map(x => `<div class="lgr">${esc(x.m)}<small>${esc(new Date(x.t).toLocaleString('ko-KR'))}</small></div>`).join('') || '<div style="padding:16px;color:var(--mute)">울린 얼러트가 여기에 쌓여요.</div>');
+}
+function openAlert(o = {}) {
+  const c = act(), sym = o.edit ? o.edit.sym : c.cfg.sym; alEdit = o.edit || null;
+  const lines = drawsOf(sym).filter(d => LINEY[d.type]); lines.forEach(d => d.id ||= nid());
+  $('#alTitle').textContent = alEdit ? '얼러트 고치기' : '얼러트 만들기';
+  $('#alS').value = sym;
+  $('#alT').innerHTML = '<option value="price">가격</option>' + lines.map(d => `<option value="${d.id}">${esc(d.nm || TNAME[d.type])}${d.type === 'hline' || d.type === 'hray' ? ' · ' + fp(d.a.p, sym) : ''}</option>`).join('');
+  const a = alEdit, dsel = o.draw && LINEY[o.draw.type] ? o.draw : null;
+  $('#alT').value = a ? (a.kind === 'draw' ? a.did : 'price') : dsel ? dsel.id : 'price';
+  $('#alC').value = a ? a.cond : 'cross';
+  const hp = c.hoverPt && c.hoverT != null ? c.main.coordinateToPrice(c.hoverPt.y) : null;
+  $('#alP').value = a && a.kind === 'price' ? a.p : +(o.price ?? hp ?? c.bars.at(-1)?.close ?? 0).toFixed(SYM[sym]?.dec ?? 2);
+  $('#alQ').value = a ? a.freq : 'once'; $('#alMsg').value = a?.msg || '';
+  alSync(); $('#alM').classList.add('on'); setTimeout(() => $('#alP').focus(), 0);
+  try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch(e) {}
+}
+const alSync = () => { $('#alPL').style.visibility = $('#alT').value === 'price' ? '' : 'hidden'; };
+$('#alT').addEventListener('change', alSync);
+$('#alF').addEventListener('submit', e => {
+  e.preventDefault(); const sym = $('#alS').value, tv = $('#alT').value, c = act();
+  const o = {sym, kind:tv === 'price' ? 'price' : 'draw', cond:$('#alC').value, freq:$('#alQ').value, msg:$('#alMsg').value.trim(), tf:c.cfg.sym === sym ? c.cfg.tf : '1m'};
+  if (o.kind === 'price') { o.p = +$('#alP').value; if (!(o.p > 0)) { $('#alP').focus(); return; } } else o.did = tv;
+  if (alEdit) Object.assign(alEdit, o, {on:true}); else S.alerts.push(Object.assign({id:nid(), on:true, n:0, made:Date.now()}, o));
+  LASTP[sym] = TICK[sym]?.c ?? LASTP[sym];
+  save(); $('#alM').classList.remove('on'); renderAlerts(); toast(alEdit ? '얼러트를 고쳤어요.' : '얼러트를 만들었어요. 앱이 열려 있을 때 소리와 팝업으로 알려요.'); alEdit = null;
+});
+$('#alertBtn').addEventListener('click', () => openAlert(selected ? {draw:selList()[0]} : {}));
+$('#alAdd').addEventListener('click', () => openAlert(selected ? {draw:selList()[0]} : {}));
+$('#pg-al').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const D = b.dataset, a = S.alerts.find(x => x.id === (D.aon || D.aed || D.adel));
+  if (D.aon && a) { a.on = !a.on; if (a.on) LASTP[a.sym] = TICK[a.sym]?.c; save(); renderAlerts(); }
+  else if (D.aed && a) openAlert({edit:a});
+  else if (D.adel && a) { const i = S.alerts.indexOf(a); S.alerts.splice(i, 1); save(); renderAlerts(); toast('얼러트를 지웠어요.', '되돌리기', () => { S.alerts.splice(i, 0, a); save(); renderAlerts(); }); }
+  else if (D.aclr != null) { S.alog = []; save(); renderAlerts(); }
+});
 function checkAlerts(sym, price) {
+  const prev = LASTP[sym]; LASTP[sym] = price;
+  if (prev == null) return;
+  const now = Date.now(), t = now / 1000;
   for (const a of S.alerts) {
-    if (a.sym !== sym || a.done) continue;
-    if (a.c === 'up' ? price >= a.p : price <= a.p) {
-      a.done = new Date().toLocaleTimeString('ko-KR'); save();
-      const m = `${sym} ${a.c === 'up' ? '▲' : '▼'} ${fp(a.p, sym)} 도달 (현재 ${fp(price, sym)})`;
-      toast('🔔 ' + m); beep();
-      try { if (window.Notification && Notification.permission === 'granted') new Notification('가격 알림', {body:m}); } catch(e) {}
-    }
+    if (!a.on || a.sym !== sym) continue;
+    const lv = a.kind === 'price' ? [a.p] : levelsAt(findDraw(sym, a.did), t); if (!lv) continue;
+    let hitL = null;
+    for (const L of lv) { const up = prev < L && price >= L, dn = prev > L && price <= L; if ((a.cond === 'cross' && (up || dn)) || (a.cond === 'cu' && up) || (a.cond === 'cd' && dn) || (a.cond === 'ge' && price >= L) || (a.cond === 'le' && price <= L)) { hitL = L; break; } }
+    if (hitL == null) continue;
+    if (a.freq === 'min' && a.last && now - a.last < 60000) continue;
+    if (a.freq === 'bar') { const sec = tfSec(a.tf || '1m') * 1000; if (a.last && Math.floor(a.last / sec) === Math.floor(now / sec)) continue; }
+    a.last = now; a.n = (a.n || 0) + 1; if (a.freq === 'once') a.on = false;
+    const m = `${sym} ${alDesc(a).replace(/<[^>]+>/g, '')} · 현재 ${fp(price, sym)}${a.msg ? ' · ' + a.msg : ''}`;
+    S.alog.unshift({t:now, id:a.id, m}); if (S.alog.length > 200) S.alog.length = 200;
+    save(); renderAlerts(); toast('🔔 ' + m); beep();
+    try { if (window.Notification && Notification.permission === 'granted') new Notification('Candleworks 얼러트', {body:m, tag:a.id}); } catch(e) {}
   }
 }
 function beep() { try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + .6); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + .6); } catch(e) {} }
 function toast(t, btn, fn) {
   const d = document.createElement('div'); d.className = 'tst'; d.textContent = t;
   if (btn) { const b = document.createElement('button'); b.className = 'btn'; b.style.marginLeft = '10px'; b.textContent = btn; b.onclick = () => { fn(); d.remove(); }; d.appendChild(b); }
-  $('#toast').appendChild(d); setTimeout(() => d.remove(), 6000);
+  const T = $('#toast'); T.appendChild(d); while (T.children.length > 3) T.firstChild.remove(); setTimeout(() => d.remove(), 6000);
 }
 
 /* ---------- side panel: order book, trades, 24h stats ---------- */
@@ -1291,21 +1751,55 @@ function renderStats(d) {
   updateTitle(+d.c);
 }
 function updateTitle(p) { const c = act(); if (c) document.title = `${c.cfg.sym} ${fp(p, c.cfg.sym)} · Candleworks`; }
-$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('aside .pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t)); renderObjs(); });
 
-/* ---------- keyboard ---------- */
-const KEYS = [
-  ['Alt+T','추세선'],['Alt+H','수평선'],['Alt+J','수평 반직선'],['Alt+V','수직선'],['Alt+C','평행 채널'],['Alt+F','피보나치 되돌림'],['Alt+R','사각형'],['Alt+E','원·타원'],['Alt+A','화살표'],['Alt+B','붓'],['Alt+M','가격·기간 측정'],['Alt+P','롱·숏 포지션'],['Alt+N','메모'],['Alt+S','영역 선택'],
-  ['Shift (그리는 중)','수평으로 고정'],['Ctrl+Z / Ctrl+Y','되돌리기 / 다시 하기'],['Ctrl+C / Ctrl+V','선택한 도형 복사 / 붙여넣기'],['Ctrl+A','이 심볼 도형 모두 선택'],['방향키','선택한 도형 조금씩 옮기기'],['Delete','선택한 도형 지우기'],['Esc','도구·선택 해제'],['글자 입력','심볼 검색'],['스페이스 / →','리플레이 재생 / 한 봉']
-];
-let clip = null;
+
+/* ---------- keyboard: same keys as the charting site the person is used to; any can be changed ---------- */
+const KEYDEF = {
+  'tool:trend':'Alt+T', 'tool:hline':'Alt+H', 'tool:hray':'Alt+J', 'tool:vline':'Alt+V', 'tool:crossl':'Alt+C', 'tool:fib':'Alt+F', 'tool:rect':'Alt+Shift+R',
+  'tool:arrowu':'Alt+U', 'tool:arrowd':'Alt+D', 'tool:arrow':'Alt+Shift+A', 'tool:arrowm':'Alt+Shift+M', 'tool:long':'Alt+Shift+L', 'tool:short':'Alt+Shift+S', 'tool:text':'Alt+Shift+T', 'tool:brush':'Alt+B', 'tool:ellipse':'Alt+E', 'tool:measure':'Alt+M', 'tool:box':'Alt+Shift+B', 'tool:info':'Alt+I',
+  'cmd:alert':'Alt+A', 'cmd:log':'Alt+L', 'cmd:reset':'Alt+R', 'cmd:shot':'Alt+S', 'cmd:watch':'Alt+W', 'cmd:hidedr':'Ctrl+Alt+H', 'cmd:tree':'Alt+O', 'cmd:mag':'Alt+G', 'cmd:stay':'Alt+K'
+};
+const CMDN = {alert:'얼러트 만들기 (선을 고르고 누르면 그 선에)', log:'로그 스케일', reset:'차트 리셋 (자동 맞춤·최신 봉으로)', shot:'스냅샷 저장', watch:'관심종목에 넣기/빼기', hidedr:'드로잉 숨기기', tree:'오브젝트 트리 열기', mag:'마그넷 켜기/끄기', stay:'계속 그리기 켜기/끄기', lock:'드로잉 잠그기'};
+const ACTS = [...Object.keys(CMDN).map(k => 'cmd:' + k), ...Object.keys(TD).filter(k => DRAWT[k] || ONE[k] || k === 'eraser' || k === 'box' || k === 'zoom').map(k => 'tool:' + k)];
+const KM0 = () => Object.assign({}, KEYDEF, S.keys || {});
+let KM = KM0(), KR = {};
+const remap = () => { KM = KM0(); KR = {}; for (const [a, k] of Object.entries(KM)) if (k) KR[k] = a; };
+remap();
+const keyOf = a => KM[a] || '';
+const actName = a => a.startsWith('cmd:') ? CMDN[a.slice(4)] : TD[a.slice(5)]?.n;
+function combo(e) {
+  if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return null;
+  const k = /^Key[A-Z]$/.test(e.code) ? e.code.slice(3) : /^Digit\d$/.test(e.code) ? e.code.slice(5) : e.key.length === 1 ? e.key.toUpperCase() : e.key;
+  return [(e.ctrlKey || e.metaKey) && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift', k].filter(Boolean).join('+');
+}
+function runAct(a) {
+  const [ty, k] = a.split(':'), c = act();
+  if (ty === 'tool') { setTool(tool === k ? 'cursor' : k); return; }
+  if (k === 'alert') openAlert(selected ? {draw:selList()[0]} : {});
+  else if (k === 'log') setCfg({log:!c.cfg.log});
+  else if (k === 'reset') { if (c.chart) { c.main.priceScale().setAutoScale(true); const n = c.vn; c.chart.timeScale().setVisibleLogicalRange({from:n - 160, to:n + 10}); } }
+  else if (k === 'shot') $('#shotBtn').click();
+  else if (k === 'watch') $('#favBtn').click();
+  else if (k === 'hidedr') setHide(!hideDraw, hideInd);
+  else if (k === 'tree') showPage('ot');
+  else if (k === 'mag') { S.mag = S.mag ? 0 : 1; save(); renderTools(); toast(S.mag ? TD[S.magM].n + ' 켰어요.' : '마그넷을 껐어요.'); }
+  else if (k === 'stay') $('#tools [data-s="stay"]').click();
+  else if (k === 'lock') $('#tools [data-s="lockall"]').click();
+}
+const FIXED = [['Shift (그리는 중)','수평으로 고정'],['Ctrl·Cmd 누르고 있기','마그넷 잠깐 반대로'],['Enter / 더블클릭','폴리라인 끝내기'],['Ctrl+Z / Ctrl+Y','되돌리기 / 다시 하기'],['Ctrl+C / Ctrl+V','선택한 도형 복사 / 붙여넣기'],['Ctrl+A','이 심볼 도형 모두 선택'],['방향키','선택한 도형 조금씩 옮기기'],['Delete','선택한 도형 지우기'],['Esc','그리던 것 취소 · 도구·선택 해제'],['글자 입력','심볼 검색'],['스페이스 / →','리플레이 재생 / 한 봉']];
+let clip = null, rebind = null;
+addEventListener('keyup', e => { if (e.key === 'Control' || e.key === 'Meta') modKey = false; });
 addEventListener('keydown', e => {
+  if (rebind) { e.preventDefault(); e.stopPropagation(); if (e.key === 'Escape') { rebind = null; renderKeys(); return; } const k = combo(e); if (!k) return; S.keys ||= {}; for (const [a, v] of Object.entries(KM)) if (v === k && a !== rebind) S.keys[a] = ''; S.keys[rebind] = k; rebind = null; save(); remap(); renderKeys(); renderTools(); return; }
+  if (e.key === 'Control' || e.key === 'Meta') modKey = true;
   const inField = /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName);
-  if (e.key === 'Escape') { closeM(); setTool('cursor'); select(null); const c = act(); if (c?.rp?.pick) c.replayEnd(); return; }
+  if (e.key === 'Escape') { const pc = cells.find(c => c.pend); if (pc) { pc.pend = null; return; } closeM(); closeFly(); setTool('cursor'); select(null); const c = act(); if (c?.rp?.pick) c.replayEnd(); return; }
   if (inField) return;
+  if (e.key === 'Enter') { const pc = cells.find(c => c.pend?.type === 'path'); if (pc) { pc.finishPath(); e.preventDefault(); return; } }
   if ((e.key === 'Delete' || e.key === 'Backspace') && selected) { delDrawing(); e.preventDefault(); return; }
   const rc = act(); if (rc?.rp && !rc.rp.pick) { if (e.key === ' ') { rc.replayPlay(!rc.rp.play); e.preventDefault(); return; } if (e.key === 'ArrowRight' && !selected) { rc.replayPlay(false); rc.replayStep(); e.preventDefault(); return; } }
-  if (e.altKey) { const m = {KeyH:'hline', KeyJ:'hray', KeyT:'trend', KeyR:'rect', KeyF:'fib', KeyV:'vline', KeyM:'measure', KeyC:'channel', KeyB:'brush', KeyP:'pos', KeyS:'box', KeyE:'ellipse', KeyA:'arrow', KeyN:'text'}[e.code]; if (m) { setTool(m); e.preventDefault(); } return; }
+  const k = combo(e); if (k && KR[k]) { runAct(KR[k]); e.preventDefault(); return; }
+  if (e.altKey) return;
   if (selected && e.key.startsWith('Arrow') && !e.ctrlKey && !e.metaKey) {
     const c = selected.cell, l = drawsOf(c.cfg.sym), dir = {ArrowLeft:[-1, 0], ArrowRight:[1, 0], ArrowUp:[0, 1], ArrowDown:[0, -1]}[e.key]; if (!dir) return;
     const r = c.main.priceScale().getVisibleRange(), dp = dir[1] * (c.cfg.log ? 0 : (r ? (r.to - r.from) / 200 : 0)) * (e.shiftKey ? 10 : 1), dt = dir[0] * c.step() * (e.shiftKey ? 10 : 1);
@@ -1319,15 +1813,32 @@ addEventListener('keydown', e => {
     else if (k === 'y' || (k === 'z' && e.shiftKey)) { redo(); e.preventDefault(); }
     else if (k === 'a') { const n = drawsOf(sym).length; if (n) { select(c, null, [...Array(n).keys()]); e.preventDefault(); } }
     else if (k === 'c' && selected) { clip = selList().map(d => JSON.parse(JSON.stringify(d))); toast(`도형 ${clip.length}개를 복사했어요.`); e.preventDefault(); }
-    else if (k === 'v' && clip?.length) { const l = drawsOf(sym), st = l.length, g2 = 'g' + Date.now().toString(36); const sh = q => q && ({t:q.t + 3 * c.step(), p:q.p}); clip.forEach(d => { const cp = JSON.parse(JSON.stringify(d)); for (const kk of ['a','b','e']) if (cp[kk]) cp[kk] = sh(cp[kk]); if (cp.pts) cp.pts = cp.pts.map(sh); if (cp.g) cp.g = g2; delete cp.lk; l.push(cp); }); clip = clip.map(d => { const x = JSON.parse(JSON.stringify(d)); for (const kk of ['a','b','e']) if (x[kk]) x[kk] = sh(x[kk]); if (x.pts) x.pts = x.pts.map(sh); return x; }); save(); select(c, null, clip.map((_, n) => st + n)); e.preventDefault(); }
+    else if (k === 'v' && clip?.length) { const l = drawsOf(sym), st = l.length, g2 = 'g' + nid(); const sh = q => q && ({t:q.t + 3 * c.step(), p:q.p}); clip.forEach(d => { const cp = JSON.parse(JSON.stringify(d)); for (const kk of ['a','b','e']) if (cp[kk]) cp[kk] = sh(cp[kk]); if (cp.pts) cp.pts = cp.pts.map(sh); if (cp.g) cp.g = g2; delete cp.lk; cp.id = nid(); l.push(cp); }); clip = clip.map(d => { const x = JSON.parse(JSON.stringify(d)); for (const kk of ['a','b','e']) if (x[kk]) x[kk] = sh(x[kk]); if (x.pts) x.pts = x.pts.map(sh); return x; }); save(); select(c, null, clip.map((_, n) => st + n)); e.preventDefault(); }
     return;
   }
   if (e.key === '?') { openKeys(); e.preventDefault(); return; }
   if (/^[a-zA-Z0-9]$/.test(e.key) && !$('.mb.on')) { e.preventDefault(); openSym(e.key.toUpperCase()); }
 });
+function renderKeys() {
+  const m = $('#keyM'); if (!m) return;
+  m.querySelector('.ml').innerHTML = '<p style="color:var(--mute);font-size:12px;margin:8px 0">바꾸기를 누르고 원하는 키를 누르세요. 다른 기능이 쓰던 키면 그쪽은 비워져요.</p>'
+    + ACTS.map(a => `<div class="kr${rebind === a ? ' wait' : ''}"><span>${esc(actName(a) || a)}</span><kbd>${rebind === a ? '키를 누르세요' : esc(KM[a] || '—')}</kbd><button data-rb="${a}">바꾸기</button>${S.keys && a in S.keys ? `<button data-rs="${a}" title="처음 키로">↺</button>` : ''}</div>`).join('')
+    + '<h4 style="color:var(--mute);font-size:11px;margin:16px 0 4px">고정 키</h4>' + FIXED.map(([k, v]) => `<div class="kr"><span>${v}</span><kbd>${k}</kbd></div>`).join('')
+    + `<div style="margin-top:12px"><button class="btn" data-rall>모두 처음 키로</button></div>`;
+}
 function openKeys() {
-  let m = $('#keyM'); if (!m) { m = document.createElement('div'); m.className = 'mb'; m.id = 'keyM'; m.innerHTML = '<div class="md" style="width:min(460px,100%)"><div class="mh">단축키<button class="cl" data-close>×</button></div><div class="ml" style="padding:8px 16px 16px">' + KEYS.map(([k, v]) => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)"><span>${v}</span><kbd style="background:var(--bg);border:1px solid var(--line2);border-radius:5px;padding:1px 8px;font:12px system-ui">${k}</kbd></div>`).join('') + '<p style="color:var(--mute);font-size:12px;margin:10px 0 0">도형은 누른 채로 끌어서 그려도 되고, 두 번 눌러서 그려도 돼요. 그리기 도구를 오른쪽 클릭하면 즐겨찾기 막대에 들어가요.</p></div></div>'; document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('on'); }); }
-  m.classList.add('on');
+  let m = $('#keyM');
+  if (!m) {
+    m = document.createElement('div'); m.className = 'mb'; m.id = 'keyM'; m.innerHTML = '<div class="md" style="width:min(520px,100%)"><div class="mh">단축키<button class="cl" data-close>×</button></div><div class="ml" style="padding:0 16px 16px"></div></div>'; document.body.appendChild(m);
+    m.addEventListener('click', e => {
+      if (e.target === m || e.target.closest('[data-close]')) { rebind = null; m.classList.remove('on'); return; }
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.rb) { rebind = b.dataset.rb; renderKeys(); }
+      else if (b.dataset.rs) { delete S.keys[b.dataset.rs]; save(); remap(); renderKeys(); renderTools(); }
+      else if (b.dataset.rall != null) { S.keys = {}; save(); remap(); renderKeys(); renderTools(); }
+    });
+  }
+  renderKeys(); m.classList.add('on');
 }
 /* undo / redo for drawings */
 let hist = [], fut = [], lastDraw = null;
@@ -1399,8 +1910,10 @@ async function pull(first) {
 function applyState(ns) {
   S = Object.assign(structuredClone(DEF), ns);
   try { localStorage.setItem('cw1', JSON.stringify(S)); } catch(e) {}
+  S.fold ||= {}; S.alog ||= []; S.cur ||= 'cross'; S.gl ||= {}; S.mag ??= 0; S.magM ||= 'magw'; lockAll = !!S.lockAll; migrateAlerts();
+  for (const l of Object.values(S.draw || {})) for (const d of l) d.id ||= nid();
   select(null); while (cells.length) cells.pop().destroy();
-  applyLayout(); renderFav(); renderWL(); syncHeader();
+  remap(); applyLayout(); renderTools(); renderWL(); syncHeader(); renderSide();
 }
 function renderAcct() {
   const b = $('#acctBtn'); if (!b) return;
@@ -1443,7 +1956,8 @@ if (!LC) { document.body.innerHTML = '<p style="padding:40px;color:#d8dee7">차�
 else {
   // a phone or browser can keep an old copy of this page; check for a newer one and reload once if found
   if (location.protocol.startsWith('http')) setTimeout(async () => { try { const r = await fetch(location.pathname + '?check=' + Date.now(), {cache:'no-store'}); const t = await r.text(); const m = t.match(/name="cw-build" content="([^"]+)"/); if (m && m[1] !== BUILD) location.replace(location.pathname + '?v=' + m[1] + location.hash); } catch(e) {} }, 1500);
-  window.__cw = {cells:() => cells}; WS.open(); applyLayout(); loadTickers(); renderFav(); setTool('cursor'); setTimeout(() => booted = true, 0); bootSync(); }
+  for (const l of Object.values(S.draw)) for (const d of l) d.id ||= nid();
+  window.__cw = {cells:() => cells, S:() => S, select, setTool, runAct, checkAlerts}; WS.open(); applyLayout(); loadTickers(); setTool('cursor'); renderSide(); setTimeout(() => booted = true, 0); bootSync(); }
 }
 </script>
 </body>
