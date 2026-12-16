@@ -190,6 +190,21 @@ aside{grid-row:2;border-left:1px solid var(--line);background:var(--panel);displ
 .row.sel{background:rgba(61,123,253,.1)}
 .row .s{font-weight:600}.row .s small{color:var(--mute);font-weight:400}
 .row .p{text-align:right}
+#wl .row{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 64px 18px;padding-left:4px}
+#wl .row.in{padding-left:14px}
+#wl .wlhd{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 64px 18px;padding-left:22px}
+#wl .row .s{display:flex;align-items:center;gap:2px}
+#wl .gp{width:16px;height:24px;display:grid;place-items:center;color:var(--dim);cursor:grab;font-size:10px;letter-spacing:-2px;touch-action:none;flex:none;opacity:0}
+#wl .row:hover .gp,#wl .wfh:hover .gp{opacity:1}
+.wx{width:18px;height:18px;border-radius:4px;color:var(--dim);opacity:0}.row:hover .wx,.wfh:hover .wx{opacity:1}.wx:hover{color:var(--dn);background:var(--line)}
+@media (hover:none){#wl .gp,.wx{opacity:1}}
+.wfh{display:flex;align-items:center;gap:2px;padding:6px 8px 6px 4px;border-top:1px solid var(--line);background:var(--panel)}
+.wfh .wcl{width:18px;color:var(--mute)}.wfh .wn{flex:1;text-align:left;font-weight:700;font-size:12px}.wfh .wn small{color:var(--mute);font-weight:400}
+.wfh input{flex:1;height:24px;background:var(--bg);border:1px solid var(--acc);border-radius:4px;padding:0 6px}
+.wfh.tg .wn{color:var(--acc)}.tgm{color:var(--acc)!important;font-size:10px;border:1px solid var(--acc);border-radius:4px;padding:0 4px;margin-left:4px}
+.wem{padding:8px 16px 10px 30px;color:var(--dim);font-size:11px}
+#wl .dt{box-shadow:inset 0 2px 0 var(--acc)}#wl .db{box-shadow:inset 0 -2px 0 var(--acc)}#wl .di{background:rgba(61,123,253,.22)}
+.wfsel{padding:6px 16px;border-bottom:1px solid var(--line)}.wfsel label{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:12px}.wfsel select{background:var(--bg);border:1px solid var(--line2);border-radius:6px;height:30px;padding:0 6px;color:var(--ink)}
 .chg{text-align:right;font-weight:600;border-radius:4px;padding:2px 4px}
 .flu{animation:fu .7s}.fld{animation:fd .7s}
 @keyframes fu{from{background:var(--upa)}}@keyframes fd{from{background:var(--dna)}}
@@ -331,7 +346,7 @@ footer a{color:var(--mute)}
   <div id="pages"><button data-pg="wl" class="on">관심종목</button><button data-pg="al">얼러트</button><button data-pg="ot">오브젝트 트리</button></div>
   <div class="page on" id="pg-wl">
     <div class="tabs" id="tabs"><button data-t="wl" class="on">관심종목</button><button data-t="ob">호가</button><button data-t="tr">체결</button></div>
-    <div class="pane on" id="p-wl"><div class="hd"><span>심볼</span><span>현재가</span><span>24h</span></div><div id="wl"></div></div>
+    <div class="pane on" id="p-wl"><div id="wl"></div></div>
     <div class="pane ob" id="p-ob"><div class="hd" style="grid-template-columns:repeat(3,minmax(0,1fr))"><span>가격</span><span>수량</span><span>누적</span></div><div id="asks"></div><div class="spr" id="spr">—</div><div id="bids"></div></div>
     <div class="pane" id="p-tr"><div class="hd" style="grid-template-columns:repeat(3,minmax(0,1fr))"><span>가격</span><span>수량</span><span>시간</span></div><div id="trs"></div></div>
     <div class="info" id="info"></div>
@@ -361,6 +376,7 @@ footer a{color:var(--mute)}
   <div class="mh">심볼 검색<button class="cl" data-close>×</button></div>
   <div style="padding:12px 16px 8px"><input class="si" id="symQ" placeholder="예: BTC, ETHUSDT, SOL" autocomplete="off" spellcheck="false"></div>
   <div class="qt" id="quotes"></div>
+  <div class="wfsel"><label>☆로 넣을 곳 <select id="symF"></select></label></div>
   <div class="ml" id="symL"></div>
 </div></div>
 
@@ -1356,7 +1372,7 @@ $('#tfPop').addEventListener('click', e => {
   const b = e.target.closest('[data-tf]'); if (b) { $('#tfPop').classList.remove('on'); setCfg({tf:b.dataset.tf}); }
 });
 addEventListener('click', () => $('#tfPop').classList.remove('on'));
-$('#favBtn').addEventListener('click', () => { const s = act().cfg.sym, k = S.watch.indexOf(s); if (k >= 0) { S.watch.splice(k, 1); toast(`${s}를 관심종목에서 뺐어요.`); } else { S.watch.push(s); toast(`${s}를 관심종목에 넣었어요.`); } save(); syncHeader(); });
+$('#favBtn').addEventListener('click', () => { const s = act().cfg.sym; if (S.watch.includes(s)) { delWatch(s); toast(`${s}를 관심종목에서 뺐어요.`); } else { addWatch(s); const f = S.wf.find(x => x.id === wTarget()); toast(`${s}를 ${f ? "'" + f.n + "' 폴더에" : '관심종목에'} 넣었어요.`); } save(); syncHeader(); });
 $('#typeSel').addEventListener('change', e => setCfg({type:e.target.value}));
 $('#rpBtn').addEventListener('click', () => act()?.replayToggle());
 $('#logBtn').addEventListener('click', () => setCfg({log:!act().cfg.log}));
@@ -1646,12 +1662,81 @@ async function loadTickers() {
 }
 const QUOTES = ['USDT','USDC','FDUSD','BTC','ETH','BNB','TRY','EUR','JPY','BRL'];
 const splitSym = s => { for (const q of QUOTES) if (s.endsWith(q) && s.length > q.length) return [s.slice(0, -q.length), q]; return [s, '']; };
+/* ---------- watchlist with folders ---------- */
+S.wf ||= []; S.wmap ||= {};
+const wfOf = s => S.wf.some(f => f.id === S.wmap[s]) ? S.wmap[s] : null;
+const wTarget = () => S.wf.some(f => f.id === S.wtarget) ? S.wtarget : null;
+function addWatch(s, fid = wTarget()) { if (!S.watch.includes(s)) S.watch.push(s); if (fid) S.wmap[s] = fid; else delete S.wmap[s]; }
+function delWatch(s) { const k = S.watch.indexOf(s); if (k >= 0) S.watch.splice(k, 1); delete S.wmap[s]; }
+let wlEdit = false;
 function renderWL() {
   if (act()) $('#favBtn').classList.toggle('on', S.watch.includes(act().cfg.sym));
+  if (wlEdit) return;
   const a = act()?.cfg.sym;
-  $('#wl').innerHTML = S.watch.map(s => { const t = TICK[s], [b, q] = splitSym(s); const chg = t ? (t.c - t.o) / t.o * 100 : 0; return `<div class="row${s === a ? ' sel' : ''}" data-s="${esc(s)}"><span class="s">${esc(b)}<small>/${esc(q)}</small></span><span class="p" data-p="${esc(s)}">${t ? fp(t.c, s) : '—'}</span><span class="chg ${cls(chg)}" data-c="${esc(s)}">${t ? pct(chg) : ''}</span></div>`; }).join('') || '<div style="padding:16px;color:var(--mute)">심볼 검색 창에서 ☆를 눌러 추가하세요.</div>';
+  const row = (s, inF) => { const t = TICK[s], [b, q] = splitSym(s); const chg = t ? (t.c - t.o) / t.o * 100 : 0; return `<div class="row${s === a ? ' sel' : ''}${inF ? ' in' : ''}" data-s="${esc(s)}"><span class="s"><span class="gp" data-wdrag title="끌어서 옮기기">⋮⋮</span>${esc(b)}<small>/${esc(q)}</small></span><span class="p" data-p="${esc(s)}">${t ? fp(t.c, s) : '—'}</span><span class="chg ${cls(chg)}" data-c="${esc(s)}">${t ? pct(chg) : ''}</span><button class="wx" data-wdel="${esc(s)}" title="관심종목에서 빼기">×</button></div>`; };
+  let h = `<div class="ph"><b>관심종목 ${S.watch.length}</b><button class="ib" data-wa="fold" title="폴더 추가"><svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><path d="M12 10v6M9 13h6"/></svg></button><button class="ib" data-wa="add" title="종목 추가 (검색)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div><div class="hd wlhd"><span>심볼</span><span>현재가</span><span>24h</span><span></span></div>`;
+  h += S.watch.filter(s => !wfOf(s)).map(s => row(s)).join('');
+  for (const f of S.wf) {
+    const ss = S.watch.filter(s => wfOf(s) === f.id);
+    h += `<div class="wfh${S.wtarget === f.id ? ' tg' : ''}" data-wf="${f.id}"><span class="gp" data-wdrag title="끌어서 순서 바꾸기">⋮⋮</span><button class="wcl" data-wcl="${f.id}">${f.cl ? '▸' : '▾'}</button><button class="wn" data-wtg="${f.id}" title="눌러서 추가할 폴더로 정하기 · 두 번 눌러 이름 바꾸기">${esc(f.n)} <small>${ss.length}</small>${S.wtarget === f.id ? ' <small class="tgm">추가 위치</small>' : ''}</button><button class="wx" data-wfdel="${f.id}" title="폴더 지우기 (종목은 남아요)">×</button></div>`;
+    if (!f.cl) h += ss.map(s => row(s, 1)).join('') || '<div class="wem">종목을 끌어다 놓거나, 이 폴더를 눌러 추가 위치로 정한 뒤 ☆를 누르세요.</div>';
+  }
+  if (!S.watch.length && !S.wf.length) h += '<div style="padding:16px;color:var(--mute)">심볼 검색 창에서 ☆를 눌러 추가하세요.</div>';
+  $('#wl').innerHTML = h;
 }
-$('#wl').addEventListener('click', e => { const r = e.target.closest('[data-s]'); if (r) setCfg({sym:r.dataset.s}); });
+$('#wl').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b) {
+    const D = b.dataset;
+    if (D.wa === 'fold') { const f = {id:'w' + nid(), n:'폴더 ' + (S.wf.length + 1)}; S.wf.push(f); S.wtarget = f.id; save(); renderWL(); toast('폴더를 만들었어요. 이제 ☆로 넣는 종목은 이 폴더로 들어가요. 이름은 두 번 눌러 바꿔요.'); return; }
+    if (D.wa === 'add') { openSym(); qTab = '관심'; return; }
+    if (D.wcl) { const f = S.wf.find(x => x.id === D.wcl); f.cl = !f.cl; save(); renderWL(); return; }
+    if (D.wtg) { if (e.detail >= 2) { S.wtarget = D.wtg; save(); renderWL(); wlRename(D.wtg); return; } S.wtarget = S.wtarget === D.wtg ? null : D.wtg; save(); renderWL(); return; }
+    if (D.wfdel) { const i = S.wf.findIndex(x => x.id === D.wfdel), f = S.wf[i]; S.wf.splice(i, 1); if (S.wtarget === f.id) S.wtarget = null; save(); renderWL(); toast(`'${f.n}' 폴더를 지웠어요. 안의 종목은 맨 위로 옮겼어요.`, '되돌리기', () => { S.wf.splice(i, 0, f); save(); renderWL(); }); return; }
+    if (D.wdel) { const s = D.wdel, k = S.watch.indexOf(s), fid = S.wmap[s]; delWatch(s); save(); renderWL(); toast(`${s}를 뺐어요.`, '되돌리기', () => { S.watch.splice(k, 0, s); if (fid) S.wmap[s] = fid; save(); renderWL(); }); return; }
+    return;
+  }
+  if (e.target.closest('[data-wdrag]')) return;
+  const r = e.target.closest('[data-s]'); if (r) { setCfg({sym:r.dataset.s}); if (narrow.matches) app.classList.remove('side'); }
+});
+function wlRename(id) {
+  const b = document.querySelector(`#wl [data-wtg="${id}"]`), f = S.wf.find(x => x.id === id); if (!b || !f) return;
+  wlEdit = true; const inp = document.createElement('input'); inp.value = f.n; inp.maxLength = 30; b.replaceWith(inp); inp.focus(); inp.select();
+  const done = ok => { if (!wlEdit) return; wlEdit = false; if (ok && inp.value.trim()) { f.n = inp.value.trim(); save(); } renderWL(); };
+  inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') done(true); if (ev.key === 'Escape') done(false); });
+  inp.addEventListener('blur', () => done(true));
+}
+$('#wl').addEventListener('pointerdown', e => {
+  const gp = e.target.closest('[data-wdrag]'); if (!gp) return; e.preventDefault();
+  const row = gp.closest('.row,.wfh'), src = row.dataset.wf ? {f:row.dataset.wf} : {s:row.dataset.s};
+  let tgt = null, pos = null, moved = false; row.style.opacity = '.5';
+  const clear = () => document.querySelectorAll('#wl .dt,#wl .db,#wl .di').forEach(x => x.classList.remove('dt', 'db', 'di'));
+  const mv = ev => {
+    moved = true; clear(); tgt = null;
+    const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('#wl .row,#wl .wfh,#wl .ph'); if (!el || el === row) return;
+    if (el.classList.contains('ph')) { tgt = {top:1}; pos = 'after'; el.classList.add('db'); return; }
+    const r = el.getBoundingClientRect(), f = (ev.clientY - r.top) / r.height;
+    if (el.dataset.wf) { tgt = {f:el.dataset.wf}; pos = src.s ? (f < .3 ? 'before' : 'into') : (f < .5 ? 'before' : 'after'); }
+    else { tgt = {s:el.dataset.s}; pos = f < .5 ? 'before' : 'after'; if (src.f) { if (!wfOf(tgt.s)) { tgt = null; return; } tgt = {f:wfOf(tgt.s)}; pos = 'after'; } }
+    el.classList.add(pos === 'into' ? 'di' : pos === 'before' ? 'dt' : 'db');
+  };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); row.style.opacity = ''; clear(); if (moved && tgt) wlMove(src, tgt, pos); };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+});
+function wlMove(src, tgt, pos) {
+  if (src.f) {
+    if (!tgt.f || tgt.f === src.f) return;
+    const i = S.wf.findIndex(x => x.id === src.f), f = S.wf.splice(i, 1)[0]; let j = S.wf.findIndex(x => x.id === tgt.f); if (pos === 'after') j++; S.wf.splice(j, 0, f);
+  } else {
+    const s = src.s; S.watch.splice(S.watch.indexOf(s), 1);
+    if (tgt.top) { delete S.wmap[s]; S.watch.unshift(s); }
+    else if (tgt.f) {
+      if (pos === 'into') { S.wmap[s] = tgt.f; const ms = S.watch.filter(x => wfOf(x) === tgt.f); const at = ms.length ? S.watch.indexOf(ms[0]) : S.watch.length; S.watch.splice(at, 0, s); }
+      else { delete S.wmap[s]; S.watch.push(s); const fi = S.wf.findIndex(x => x.id === tgt.f); if (fi > 0) S.wmap[s] = S.wf[fi - 1].id; }
+    } else { const fid = wfOf(tgt.s); if (fid) S.wmap[s] = fid; else delete S.wmap[s]; S.watch.splice(S.watch.indexOf(tgt.s) + (pos === 'after' ? 1 : 0), 0, s); }
+  }
+  save(); renderWL();
+}
 WS.on('!miniTicker@arr', arr => {
   for (const x of arr) {
     const prev = TICK[x.s]; const c = +x.c;
@@ -1679,9 +1764,10 @@ function renderSym() {
   shown = l.slice(0, 200);
   $('#symL').innerHTML = shown.map((x, i) => { const [b, qq] = splitSym(x.s), chg = x.o ? (x.c - x.o) / x.o * 100 : 0, on = S.watch.includes(x.s); return `<div class="sr${i === hi ? ' hi' : ''}" data-s="${esc(x.s)}"><button class="st${on ? ' on' : ''}" data-star="${esc(x.s)}" title="관심종목">${on ? '★' : '☆'}</button><span class="n">${esc(b)}<small> / ${esc(qq)}</small></span><span>${x.c ? fp(x.c, x.s) : '—'}</span><span class="${cls(chg)}">${x.o ? pct(chg) : ''}</span><span class="v">${x.q ? fc(x.q) : ''}</span></div>`; }).join('') || '<div style="padding:20px 16px;color:var(--mute)">일치하는 심볼이 없습니다.</div>';
 }
-function openSym(init) { $('#symM').classList.add('on'); const i = $('#symQ'); i.value = init || ''; hi = 0; renderSym(); setTimeout(() => i.focus(), 0); }
+function openSym(init) { $('#symF').innerHTML = '<option value="">맨 위 (폴더 없음)</option>' + S.wf.map(f => `<option value="${f.id}">${esc(f.n)}</option>`).join(''); $('#symF').value = wTarget() || ''; $('#symM').classList.add('on'); const i = $('#symQ'); i.value = init || ''; hi = 0; renderSym(); setTimeout(() => i.focus(), 0); }
 const closeM = () => document.querySelectorAll('.mb.on').forEach(m => m.classList.remove('on'));
 $('#symBtn').addEventListener('click', () => openSym());
+$('#symF').addEventListener('change', e => { S.wtarget = e.target.value || null; save(); renderWL(); });
 $('#symQ').addEventListener('input', () => { hi = 0; renderSym(); });
 $('#symQ').addEventListener('keydown', e => {
   if (e.key === 'ArrowDown') { hi = Math.min(hi + 1, shown.length - 1); renderSym(); e.preventDefault(); document.querySelector('.sr.hi')?.scrollIntoView({block:'nearest'}); }
@@ -1690,7 +1776,7 @@ $('#symQ').addEventListener('keydown', e => {
 });
 $('#symL').addEventListener('click', e => {
   const st = e.target.closest('[data-star]');
-  if (st) { const s = st.dataset.star, k = S.watch.indexOf(s); if (k >= 0) S.watch.splice(k, 1); else S.watch.push(s); save(); renderSym(); renderWL(); return; }
+  if (st) { const s = st.dataset.star; if (S.watch.includes(s)) delWatch(s); else addWatch(s, $('#symF').value || null); save(); renderSym(); renderWL(); return; }
   const r = e.target.closest('[data-s]'); if (r) { closeM(); setCfg({sym:r.dataset.s}); }
 });
 document.querySelectorAll('.mb').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('on'); }));
@@ -1983,6 +2069,7 @@ async function pull(first) {
       const m = structuredClone(remote); m.draw ||= {}; m.watch ||= []; m.alerts ||= [];
       for (const [sym, arr] of Object.entries(S.draw || {})) { const have = new Set((m.draw[sym] ||= []).map(d => JSON.stringify(d))); for (const d of arr) if (!have.has(JSON.stringify(d))) m.draw[sym].push(d); }
       for (const w of S.watch || []) if (!m.watch.includes(w)) m.watch.push(w);
+      m.wf ||= []; m.wmap ||= {}; for (const f of S.wf || []) if (!m.wf.some(x => x.id === f.id)) m.wf.push(f); for (const [k, v] of Object.entries(S.wmap || {})) m.wmap[k] ??= v;
       const ah = new Set(m.alerts.map(a => JSON.stringify(a))); for (const a of S.alerts || []) if (!ah.has(JSON.stringify(a))) m.alerts.push(a);
       m._t = Date.now(); applyState(m); await push(); syncState = '계정 내용과 이 기기 내용을 합쳤어요';
     }
@@ -1995,7 +2082,7 @@ async function pull(first) {
 function applyState(ns) {
   S = Object.assign(structuredClone(DEF), ns);
   try { localStorage.setItem('cw1', JSON.stringify(S)); } catch(e) {}
-  S.fold ||= {}; S.alog ||= []; S.tpl ||= {}; S.tdef ||= {}; S.rc ||= []; S.cur ||= 'cross'; S.gl ||= {}; S.mag ??= 0; S.magM ||= 'magw'; lockAll = !!S.lockAll; migrateAlerts();
+  S.fold ||= {}; S.wf ||= []; S.wmap ||= {}; S.alog ||= []; S.tpl ||= {}; S.tdef ||= {}; S.rc ||= []; S.cur ||= 'cross'; S.gl ||= {}; S.mag ??= 0; S.magM ||= 'magw'; lockAll = !!S.lockAll; migrateAlerts();
   for (const l of Object.values(S.draw || {})) for (const d of l) d.id ||= nid();
   select(null); while (cells.length) cells.pop().destroy();
   remap(); applyLayout(); renderTools(); renderWL(); syncHeader(); renderSide();
