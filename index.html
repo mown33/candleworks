@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#12161d">
-<meta name="cw-build" content="20261216110517">
+<meta name="cw-build" content="20261216111609">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -561,7 +561,7 @@ const TD = {
   rect:{n:'사각형', i:'<rect x="4" y="6" width="16" height="12" rx="1"/>'},
   circle:{n:'원', i:'<circle cx="12" cy="12" r="8"/>'},
   ellipse:{n:'타원', i:'<ellipse cx="12" cy="12" rx="9" ry="6.5"/>'},
-  path:{n:'폴리라인 (더블클릭이나 Enter로 끝내기)', i:'<path d="M3 18l5-9 5 6 4-10 4 5"/>'},
+  path:{n:'폴리라인 (오른쪽 클릭·Enter·더블클릭으로 끝내기)', i:'<path d="M3 18l5-9 5 6 4-10 4 5"/>'},
   tri:{n:'삼각형', i:'<path d="M12 4l9 16H3z"/>'},
   text:{n:'텍스트', i:'<path d="M5 6V4h14v2M12 4v16M9 20h6"/>'},
   plabel:{n:'가격 라벨', i:'<path d="M4 8h12l4 4-4 4H4z"/><path d="M7 12h6"/>'},
@@ -627,6 +627,7 @@ class Cell {
     this.ov.addEventListener('pointerdown', e => { modKey = e.ctrlKey || e.metaKey; BX() ? this.boxDown(e) : this.dDown(e); });
     this.ov.addEventListener('pointermove', e => { modKey = e.ctrlKey || e.metaKey; BX() ? this.boxMove(e) : this.dMove(e); });
     this.ov.addEventListener('pointerup', e => BX() ? this.boxUp() : this.dUp(e));
+    this.ov.addEventListener('contextmenu', e => { if (this.pend?.type === 'path') { e.preventDefault(); this.finishPath(); } });
     this.ov.addEventListener('dblclick', e => { if (this.pend?.type === 'path') { e.preventDefault(); this.finishPath(); } });
     el.addEventListener('dblclick', e => {
       if (tool !== 'cursor' || !this.chart) return; const [x, y] = this.loc(e), h = this.hit(x, y); if (!h) return;
@@ -843,6 +844,7 @@ class Cell {
   /* --- creating drawings --- */
   dDown(e) {
     if (!this.chart || !(ONE[tool] || DRAWT[tool])) return;
+    if (e.button === 2) { e.preventDefault(); e.stopPropagation(); return; }
     const [x, y] = this.loc(e), pt = this.toPt(x, y); if (!pt) return;
     e.preventDefault(); e.stopPropagation();
     const add = d => { styled(d); d.id = nid(); const list = drawsOf(this.cfg.sym); list.push(d); save(); if (S.stay) { this.pend = null; return; } setTool('cursor'); select(this, list.length - 1); };
@@ -963,9 +965,18 @@ class Cell {
     let H; try { H = this.chart.panes()[0].getHeight(); } catch(err) { H = 1e9; }
     if (x > this.chart.timeScale().width() || y > H) return;
     const h = this.hit(x, y, e.pointerType === 'touch');
-    if (!h) { if (selected && selected.cell === this && !e.shiftKey) select(null); return; }
+    if (!h && (e.ctrlKey || e.metaKey)) {
+      // Ctrl (Cmd) + drag on empty space: blue box, everything inside gets selected
+      e.stopPropagation(); e.preventDefault(); this.block = true;
+      this.box2 = {x0:x, y0:y, x1:x, y1:y};
+      const mv = ev => { const [mx, my] = this.loc(ev); this.box2.x1 = mx; this.box2.y1 = my; };
+      const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); const b = this.box2; if (b && Math.hypot(b.x1 - b.x0, b.y1 - b.y0) > 4) this.boxUp(); else this.box2 = null; setTimeout(() => this.block = false, 0); };
+      addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+      return;
+    }
+    if (!h) { if (selected && selected.cell === this && !e.shiftKey && !multiMode) select(null); return; }
     const list = drawsOf(this.cfg.sym);
-    if (e.shiftKey || e.ctrlKey || e.metaKey) { select(this, h.i, 'add'); e.stopPropagation(); e.preventDefault(); this.block = true; setTimeout(() => this.block = false, 0); return; }
+    if (e.shiftKey || e.ctrlKey || e.metaKey || multiMode) { select(this, h.i, 'add'); e.stopPropagation(); e.preventDefault(); this.block = true; setTimeout(() => this.block = false, 0); return; }
     if (!(selected && selected.cell === this && selected.multi.includes(h.i) && !h.key)) select(this, h.i);
     const ids = h.key ? [h.i] : selected.multi.slice();
     if (ids.some(k => list[k]?.lk)) return;
@@ -1155,7 +1166,7 @@ class Cell {
 }
 const DRAWT = {trend:1, ext:1, ray:1, info:1, angle:1, arrow:1, arrowm:1, channel:1, rect:1, circle:1, ellipse:1, tri:1, path:1, brush:1, hl:1, fib:1, fibx:1, measure:1, prange:1, drange:1};
 const LINEY = {trend:1, ext:1, ray:1, info:1, angle:1, arrow:1, hline:1, hray:1, crossl:1, channel:1};
-let selected = null;
+let selected = null, multiMode = false;
 function select(cell, i, mode) {
   if (!cell || (i == null && !Array.isArray(mode))) selected = null;
   else {
@@ -1167,6 +1178,7 @@ function select(cell, i, mode) {
     idx = idx.filter(k => list[k]);
     selected = idx.length ? {cell, i:idx[0], multi:idx} : null;
   }
+  if (!selected) multiMode = false;
   renderEB();
 }
 const selList = () => selected ? selected.multi.map(k => drawsOf(selected.cell.cfg.sym)[k]).filter(Boolean) : [];
@@ -1244,6 +1256,7 @@ function renderEB() {
         const b = e.target.closest('[data-e]'); if (!b || !selected) return; const all = selList(); if (!all.length) return; const k = b.dataset.e;
         const cell = selected.cell;
         if (['c', 'fc', 'w', 'ls', 'fs', 'x', 't'].includes(k)) { if (ebpK === k && ebp.classList.contains('on')) { ebp.classList.remove('on'); ebpK = null; } else openEbp(k, b); return; }
+        if (k === 'multi') { multiMode = !multiMode; toast(multiMode ? '여러 개 선택 중이에요. 도형을 누르면 더하거나 빼요. 다시 누르면 끝나요.' : '여러 개 선택을 끝냈어요.'); renderEB(); return; }
         if (k === 'lk') { const on = !all[0].lk; all.forEach(d => d.lk = on); toast(on ? '잠갔어요. 눌러도 움직이지 않아요.' : '잠금을 풀었어요.'); }
         else if (k === 'grp') { const g = 'g' + nid(); all.forEach(d => d.g = g); S.fold[g] = {n:'폴더 ' + (Object.values(S.fold).filter(f => f.sym === cell.cfg.sym).length + 1), sym:cell.cfg.sym}; toast(`도형 ${all.length}개를 폴더로 묶었어요. 하나만 눌러도 함께 선택돼요.`); }
         else if (k === 'ungrp') { all.forEach(d => delete d.g); toast('묶음을 풀었어요.'); }
@@ -1257,7 +1270,7 @@ function renderEB() {
     const d = ds[0], n = ds.length, grouped = n > 1 && ds.every(x => x.g && x.g === d.g), same = ds.every(x => x.type === d.type);
     const ls = d.ls ?? (d.ds ? 1 : 0), w = Math.round(d.w || 1.5);
     const sw = (col, a, fillMode) => `<span class="sw" style="background:${esc(ca(col || '#4c9aff', a))};${fillMode ? 'border-radius:3px;outline:1.5px solid ' + esc(col || '#4c9aff') + ';outline-offset:1px' : ''}"></span>`;
-    eb.innerHTML = (n > 1 ? `<span class="cnt">${n}개</span>` : '')
+    eb.innerHTML = `<button data-e="multi" class="tx${multiMode ? ' on' : ''}" title="여러 개 선택: 켜면 도형을 누를 때마다 더하거나 빼요 (PC는 Ctrl+클릭)">${multiMode ? '선택 끝' : '+선택'}</button>` + (n > 1 ? `<span class="cnt">${n}개</span>` : '')
       + `<button data-e="c" title="선 색 · 불투명도">${sw(d.c, d.o)}</button>`
       + (ds.some(x => FILLT[x.type]) ? `<button data-e="fc" title="채우기 색 · 진하기">${sw(d.fc || d.c, Math.max(.35, d.fa ?? .12), 1)}</button>` : '')
       + `<button data-e="w" class="wd" title="굵기"><span style="height:${w}px"></span><small>${w}</small></button>`
@@ -1867,7 +1880,7 @@ function runAct(a) {
   else if (k === 'stay') $('#tools [data-s="stay"]').click();
   else if (k === 'lock') $('#tools [data-s="lockall"]').click();
 }
-const FIXED = [['Shift (그리는 중)','수평으로 고정'],['Ctrl·Cmd 누르고 있기','마그넷 잠깐 반대로'],['Enter / 더블클릭','폴리라인 끝내기'],['Ctrl+Z / Ctrl+Y','되돌리기 / 다시 하기'],['Ctrl+C / Ctrl+V','선택한 도형 복사 / 붙여넣기'],['Ctrl+A','이 심볼 도형 모두 선택'],['방향키','선택한 도형 조금씩 옮기기'],['Delete','선택한 도형 지우기'],['Esc','그리던 것 취소 · 도구·선택 해제'],['글자 입력','심볼 검색'],['스페이스 / →','리플레이 재생 / 한 봉']];
+const FIXED = [['Shift (그리는 중)','수평으로 고정'],['Ctrl·Cmd 누르고 있기','마그넷 잠깐 반대로'],['오른쪽 클릭 / Enter / 더블클릭','폴리라인 끝내기'],['Ctrl+클릭','도형 더하기·빼기 선택'],['Ctrl+빈 곳 끌기','파란 상자로 여러 개 선택'],['Ctrl+Z / Ctrl+Y','되돌리기 / 다시 하기'],['Ctrl+C / Ctrl+V','선택한 도형 복사 / 붙여넣기'],['Ctrl+A','이 심볼 도형 모두 선택'],['방향키','선택한 도형 조금씩 옮기기'],['Delete','선택한 도형 지우기'],['Esc','그리던 것 취소 · 도구·선택 해제'],['글자 입력','심볼 검색'],['스페이스 / →','리플레이 재생 / 한 봉']];
 let clip = null, rebind = null;
 addEventListener('keyup', e => { if (e.key === 'Control' || e.key === 'Meta') modKey = false; });
 addEventListener('keydown', e => {
