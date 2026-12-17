@@ -738,6 +738,9 @@ class Cell {
     m.priceScale().applyOptions({scaleMargins:{top:0.08, bottom:hasVol ? 0.22 : 0.08}});
     m.setData(this.mainData(B));
     this.main = m; this.ser = [];
+    // empty future bars so the time axis keeps showing dates to the right of the last candle
+    this.ghost = ch.addSeries(LC.LineSeries, {color:'rgba(0,0,0,0)', lineWidth:1, priceScaleId:'ghost', lastValueVisible:false, priceLineVisible:false, crosshairMarkerVisible:false}, 0);
+    this.setGhost(B);
     // indicators
     let pane = 1, ci = 0;
     cfg.inds.forEach((ind, n) => {
@@ -768,6 +771,11 @@ class Cell {
     ch.subscribeCrosshairMove(p => { this.hoverT = p.time; this.hoverPt = p.point; this.legend(); });
     ch.timeScale().subscribeVisibleLogicalRangeChange(r => { if (r && r.from < 30) this.more(); });
     this.legend();
+  }
+  setGhost(B = this.vb()) {
+    const last = B.at(-1); if (!last || !this.ghost) return; const st = this.step(), N = 600;
+    this.ghostEnd = last.time + N * st;
+    this.ghost.setData(Array.from({length:N}, (_, k) => ({time:last.time + (k + 1) * st})));
   }
   async more() {
     if (this.loadingMore || this.noMore || !this.bars.length) return;
@@ -812,7 +820,7 @@ class Cell {
     const t = this.cfg.type;
     const pt = t === 'line' || t === 'area' || t === 'base' ? {time:last.time, value:last.close} : t === 'ha' ? this.mainData(this.bars).at(-1) : {time:last.time, open:last.open, high:last.high, low:last.low, close:last.close};
     try { this.main.update(pt); } catch(e) {}
-    if (now - (this.indT || 0) > 200 || this.lastBarT !== last.time) { this.indT = now; this.lastBarT = last.time; this.pushLast(this.bars); if (this.hoverT == null) this.legend(); }
+    if (now - (this.indT || 0) > 200 || this.lastBarT !== last.time) { if (this.lastBarT !== last.time && this.ghostEnd - last.time < 200 * this.step()) this.setGhost(); this.indT = now; this.lastBarT = last.time; this.pushLast(this.bars); if (this.hoverT == null) this.legend(); }
   }
   legend() {
     const b = this.vb(); if (!b.length) return;
