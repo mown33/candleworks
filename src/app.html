@@ -1701,17 +1701,25 @@ function addWatch(s, fid = wTarget()) { if (!S.watch.includes(s)) S.watch.push(s
 function delWatch(s) { const k = S.watch.indexOf(s); if (k >= 0) S.watch.splice(k, 1); delete S.wmap[s]; }
 let wlEdit = false;
 /* one-time "알트코인" folder: top 30 USDT coins by 24h volume, without BTC/ETH, stablecoins, wrapped and leveraged tokens */
-const NOT_ALT = new Set('BTC ETH USDC FDUSD TUSD USDP DAI BUSD EUR EURI AEUR USDE PYUSD RLUSD USD1 XUSD BFUSD USDS U PAXG XAUT WBTC WBETH BETH STETH WSTETH BNSOL'.split(' '));
-function altTop(n = 30) {
-  return ALL.filter(x => { const [b, q] = splitSym(x.s); return q === 'USDT' && !NOT_ALT.has(b) && !/(UP|DOWN|BULL|BEAR)$/.test(b) || false; }).slice(0, n).map(x => x.s);
-}
+const NOT_ALT = new Set('BTC ETH USDC FDUSD TUSD USDP DAI BUSD EUR EURI AEUR USDE PYUSD RLUSD USD1 XUSD BFUSD USDS U FRAX PAXG XAUT WBTC WBETH BETH STETH WSTETH BNSOL'.split(' '));
+// Binance also lists tokenized stocks/ETFs as <TICKER>B (NVDAB, SPYB...). Real coins ending in B are few, so keep only these.
+const CRYPTO_B = new Set('BNB DGB TRB CKB SHIB ARB BB YB'.split(' '));
+const isAlt = s => { const [b, q] = splitSym(s); return q === 'USDT' && !NOT_ALT.has(b) && !/USD/.test(b) && !/(UP|DOWN|BULL|BEAR)$/.test(b) && (!/B$/.test(b) || CRYPTO_B.has(b)); };
+function altTop(n = 30) { return ALL.filter(x => isAlt(x.s)).slice(0, n).map(x => x.s); }
 function initAltFolder() {
+  // fix-up for the first version, which could put tokenized stocks and some stablecoins in the folder
+  if (S.altInit && S.altInit < 2 && S.wf.some(f => f.id === 'walt') && ALL.length) {
+    const bad = S.watch.filter(s => S.wmap[s] === 'walt' && !isAlt(s)); bad.forEach(delWatch);
+    let n = S.watch.filter(s => S.wmap[s] === 'walt').length;
+    for (const s of altTop(60)) { if (n >= 30) break; if (!S.watch.includes(s)) { addWatch(s, 'walt'); n++; } }
+    S.altInit = 2; save(); if (bad.length) toast(`'알트코인' 폴더에서 주식 토큰·스테이블코인 ${bad.length}개를 빼고 다른 코인으로 채웠어요.`);
+  }
   if (S.altInit || S.wf.some(f => f.id === 'walt') || !ALL.length) return;
   const top = altTop(); if (!top.length) return;
   const before = {watch:S.watch.slice(), wmap:{...S.wmap}, wf:S.wf.slice()};
   S.wf.push({id:'walt', n:'알트코인'});
   for (const s of top) if (!wfOf(s)) addWatch(s, 'walt');   // coins already in one of your folders stay there
-  S.altInit = 1; save();
+  S.altInit = 2; save();
   toast(`관심목록에 '알트코인' 폴더를 만들고 거래량 상위 ${top.length}개를 넣었어요.`, '되돌리기', () => { Object.assign(S, before); save(); renderWL(); });
 }
 function renderWL() {
