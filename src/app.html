@@ -226,6 +226,33 @@ footer a{color:var(--mute)}
 /* modal */
 .mb{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:none;align-items:flex-start;justify-content:center;padding:8vh 16px 16px}
 .mb.on{display:flex}
+.sdlg{background:rgba(0,0,0,.18);justify-content:flex-end;padding:64px 64px 40px}
+.sdlg .md{width:min(460px,100%);max-height:calc(100vh - 110px)}
+.stabs{display:flex;gap:4px;padding:4px 16px 0;border-bottom:1px solid var(--line)}
+.stabs button{padding:9px 12px;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:600}
+.stabs button.on{color:var(--ink);border-color:var(--acc)}
+.sbody{overflow:auto;min-height:0;flex:1 1 auto;padding:12px 16px;display:grid;gap:8px;align-content:start}
+.srow{display:flex;align-items:center;gap:10px;min-height:34px}
+.srow>span{width:88px;flex:none;color:var(--mute);font-size:13px}
+.srow .sc{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.sbody input[type=color]{width:38px;height:30px;padding:1px;border:1px solid var(--line2);border-radius:6px;background:var(--bg);flex:none;cursor:pointer}
+.sbody select,.sbody input[type=number],.sbody input[type=text],.sbody input[type=datetime-local]{background:var(--bg);border:1px solid var(--line2);border-radius:6px;height:34px;padding:0 8px;color:var(--ink);font-size:14px;min-width:0;color-scheme:dark}
+.srow .sc input[type=number],.srow .sc input[type=text],.srow .sc input[type=datetime-local]{flex:1}
+.sbody input[type=range]{flex:1;min-width:60px;accent-color:var(--acc)}
+.sbody .sc b{font-size:12px;color:var(--mute);min-width:36px;font-weight:500;text-align:right}
+.scb{display:flex;align-items:center;gap:8px;font-size:13px;min-height:32px;cursor:pointer}
+.scb input{width:18px;height:18px;accent-color:var(--acc);flex:none}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.slv{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+.lvr{display:flex;align-items:center;gap:6px}
+.lvr input[type=number]{width:0;flex:1}
+.lvr input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc);flex:none}
+.lvr button{color:var(--mute);width:28px;height:28px;border-radius:5px;flex:none;font-size:16px}.lvr button:hover{color:var(--dn);background:var(--panel2)}
+.lvr.off input[type=number],.lvr.off input[type=color]{opacity:.45}
+.sh{font-size:12px;color:var(--ink);font-weight:700;margin-top:4px;border-top:1px solid var(--line);padding-top:10px}.sh small{color:var(--mute);font-weight:400;margin-left:6px}
+.snote{font-size:11.5px;color:var(--mute);line-height:1.5}
+.sbtns{display:flex;flex-wrap:wrap;gap:6px}
+.sft{display:flex;gap:8px;padding:10px 16px;border-top:1px solid var(--line);align-items:center}
 .md{background:var(--panel);border:1px solid var(--line2);border-radius:10px;width:min(620px,100%);max-height:80vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .mh{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);font-weight:700;font-size:15px}
 .mh .cl{margin-left:auto;width:32px;height:32px;border-radius:6px;color:var(--mute);font-size:18px}
@@ -292,6 +319,7 @@ footer a{color:var(--mute)}
  #favBar{display:none!important}
  .tfw{order:6}
  aside{height:70dvh}
+ .sdlg{padding:0}.sdlg .md{max-height:62dvh}.scb{font-size:13px}.sbody select,.sbody input[type=number],.sbody input[type=text],.sbody input[type=datetime-local]{font-size:16px;height:38px}.sft .btn{height:38px}
  .mb{padding:0;align-items:flex-end}.md{width:100%;max-height:88dvh;border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom)}
  .ii input{font-size:16px;width:64px}.af input,.af select{font-size:16px}
  .sr{grid-template-columns:32px minmax(0,1.3fr) minmax(0,1fr) 64px;padding:10px 12px}.sr .v{display:none}
@@ -613,9 +641,13 @@ let tool = 'cursor', hideDraw = false, hideInd = false, lockAll = !!S.lockAll, m
 S.cur ||= 'cross'; S.gl ||= {}; S.mag ??= 0; S.magM ||= 'magw';
 const ONE = {hline:1, hray:1, vline:1, text:1, crossl:1, arrowu:1, arrowd:1, plabel:1, flag:1, long:1, short:1};
 const THREE = {channel:1, fibx:1, tri:1};
-const FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
-const FIBC = ['#8a95a5','#f0506e','#ff7a59','#f5b74a','#1fc796','#2ec4b6','#8a95a5'];
-const FIBX = [0, 0.618, 1, 1.618, 2.618];
+// fib levels: v = ratio, c = color, on = shown. A drawing keeps its own copy in d.lv once edited
+const LV = (v, c, on) => ({v, c, on:on ? 1 : 0});
+const FIBD = {
+  fib:[LV(-0.618,'#c678dd'), LV(-0.272,'#f472b6'), LV(0,'#8a95a5',1), LV(0.236,'#f0506e',1), LV(0.382,'#ff7a59',1), LV(0.5,'#f5b74a',1), LV(0.618,'#1fc796',1), LV(0.786,'#2ec4b6',1), LV(1,'#8a95a5',1), LV(1.272,'#4c9aff'), LV(1.414,'#3d7bfd'), LV(1.618,'#c678dd'), LV(2,'#f472b6'), LV(2.618,'#f0506e'), LV(3.618,'#c678dd'), LV(4.236,'#f472b6')],
+  fibx:[LV(0,'#8a95a5',1), LV(0.236,'#f0506e'), LV(0.382,'#ff7a59'), LV(0.5,'#f5b74a'), LV(0.618,'#1fc796',1), LV(0.786,'#2ec4b6'), LV(1,'#f5b74a',1), LV(1.272,'#4c9aff'), LV(1.414,'#3d7bfd'), LV(1.618,'#ff7a59',1), LV(2,'#f472b6'), LV(2.618,'#f0506e',1), LV(3.618,'#c678dd'), LV(4.236,'#f472b6')]
+};
+const fibLv = d => d.lv || FIBD[d.type] || [];
 const DCOL = {trend:'#4c9aff', ext:'#4c9aff', ray:'#4c9aff', info:'#4c9aff', angle:'#4c9aff', arrow:'#ff7a59', arrowm:'#3d7bfd', arrowu:'#1fc796', arrowd:'#f0506e', hline:'#f5b74a', hray:'#f5b74a', vline:'#8a95a5', crossl:'#8a95a5', channel:'#2ec4b6', rect:'#c678dd', circle:'#f472b6', ellipse:'#f472b6', tri:'#a3e635', path:'#4c9aff', brush:'#f5b74a', hl:'#f5e94a', fib:'#8a95a5', fibx:'#8a95a5', measure:'#3d7bfd', prange:'#3d7bfd', drange:'#3d7bfd', pos:'#d8dee7', text:'#e5e7eb', plabel:'#4c9aff', flag:'#f0506e'};
 const drawsOf = sym => (S.draw[sym] ||= []);
 const nid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -650,7 +682,7 @@ class Cell {
     el.addEventListener('dblclick', e => {
       if (tool !== 'cursor' || !this.chart) return; const [x, y] = this.loc(e), h = this.hit(x, y); if (!h) return;
       const d = drawsOf(this.cfg.sym)[h.i]; if (!d) return;
-      if (d.type !== 'text' && d.type !== 'plabel') { e.stopPropagation(); select(this, h.i); setTimeout(() => { const b = this.el.querySelector('.eb [data-e="c"]'); if (b) openEbp('c', b); }, 0); return; }
+      if (d.type !== 'text' && d.type !== 'plabel') { e.stopPropagation(); select(this, h.i); openSet(this, d); return; }
       e.stopPropagation(); textPrompt(t => { if (t != null && (t || d.type !== 'text')) { d.txt = t; save(); } }, d.txt || '', d.type === 'text' ? '텍스트 고치기' : '글자 넣기 (비우면 없음)');
     }, true);
     el.addEventListener('pointermove', e => { const [x, y] = this.loc(e); this.mxy = [x, y]; }, true);
@@ -936,6 +968,17 @@ class Cell {
     d.pts = pts; d.a = pts[0]; styled(d); d.id = nid(); const list = drawsOf(this.cfg.sym); list.push(d); save();
     if (!S.stay) { setTool('cursor'); select(this, list.length - 1); }
   }
+  /* --- fib level lines: [{x0, x1, y, pr, l}] for the levels that are switched on --- */
+  fibLines(d, W) {
+    const out = []; if (!d.a || !d.b) return out;
+    const ax = this.X(d.a.t), bx = this.X(d.b.t); if (ax == null || bx == null) return out;
+    const xl = !!d.xl, xr = (d.xr ?? 1) == 1, rv = !!d.rv;
+    let x0, x1, base, span;
+    if (d.type === 'fibx') { if (!d.e) return out; const ex = this.X(d.e.t); if (ex == null) return out; x0 = xl ? 0 : ex; x1 = xr ? Math.max(W, ex + 60) : ex + Math.max(60, Math.abs(bx - ax)); base = d.e.p; span = (d.b.p - d.a.p) * (rv ? -1 : 1); }
+    else { x0 = xl ? 0 : Math.min(ax, bx); x1 = xr ? W : Math.max(ax, bx); base = rv ? d.a.p : d.b.p; span = rv ? d.b.p - d.a.p : d.a.p - d.b.p; }
+    for (const l of fibLv(d)) { if (!l.on) continue; const pr = base + span * l.v, y = this.Y(pr); if (y == null || !isFinite(y)) continue; out.push({x0, x1, y, pr, l}); }
+    return out;
+  }
   /* --- geometry: segments for painting/hit-testing, handles for editing --- */
   geo(d, W) {
     const X = p => p ? this.X(p.t) : null, Y = p => p ? this.Y(p.p) : null;
@@ -953,7 +996,7 @@ class Cell {
       case 'pos': { if (!ok(ax, ay, bx, by)) break; const ey = Y(d.e); const x2 = Math.max(bx, ax + 30); S.push([ax, ay, x2, ay], [ax, by, x2, by], [ax, ey, x2, ey], [ax, Math.min(by, ey), ax, Math.max(by, ey)], [x2, Math.min(by, ey), x2, Math.max(by, ey)]); H.push(['a', ax, ay], ['b', x2, by], ['e', ax, ey]); break; }
       case 'path': { const P = d.pts || []; P.forEach((p, k) => { const x = X(p), y = Y(p); if (!ok(x, y)) return; if (k) { const q = P[k - 1], x0 = X(q), y0 = Y(q); if (ok(x0, y0)) S.push([x0, y0, x, y]); } H.push(['p' + k, x, y]); }); break; }
       case 'tri': { if (!ok(ax, ay, bx, by)) break; H.push(['a', ax, ay], ['b', bx, by]); const ex = X(d.e), ey = Y(d.e); if (ok(ex, ey)) { S.push([ax, ay, bx, by], [bx, by, ex, ey], [ex, ey, ax, ay]); H.push(['e', ex, ey]); } else S.push([ax, ay, bx, by]); break; }
-      case 'fibx': { if (!ok(ax, ay, bx, by)) break; S.push([ax, ay, bx, by]); H.push(['a', ax, ay], ['b', bx, by]); const ex = X(d.e), ey = Y(d.e); if (ok(ex, ey)) { S.push([bx, by, ex, ey]); H.push(['e', ex, ey]); FIBX.forEach(f => { const y = this.Y(d.e.p + (d.b.p - d.a.p) * f); if (ok(y)) S.push([ex, y, Math.max(ex + 60, W), y]); }); } break; }
+      case 'fibx': { if (!ok(ax, ay, bx, by)) break; const tl = (d.tl ?? 1) == 1; if (tl) S.push([ax, ay, bx, by]); H.push(['a', ax, ay], ['b', bx, by]); const ex = X(d.e), ey = Y(d.e); if (ok(ex, ey)) { if (tl) S.push([bx, by, ex, ey]); H.push(['e', ex, ey]); this.fibLines(d, W).forEach(q => S.push([q.x0, q.y, q.x1, q.y])); } break; }
       case 'circle': { if (!ok(ax, ay, bx, by)) break; const r = Math.hypot(bx - ax, by - ay); let p0 = null; for (let k = 0; k <= 48; k++) { const t = k / 48 * Math.PI * 2, x = ax + r * Math.cos(t), y = ay + r * Math.sin(t); if (p0) S.push([p0[0], p0[1], x, y]); p0 = [x, y]; } H.push(['a', ax, ay], ['b', bx, by]); break; }
       case 'arrowm': { if (!ok(ax, ay, bx, by)) break; const P = arrowPoly(ax, ay, bx, by, d.w); P.forEach((q, k) => { const r = P[(k + 1) % P.length]; S.push([q[0], q[1], r[0], r[1]]); }); H.push(['a', ax, ay], ['b', bx, by]); break; }
       case 'arrowu': case 'arrowd': { if (!ok(ax, ay)) break; const P = markPoly(ax, ay, d.type === 'arrowu'); P.forEach((q, k) => { const r = P[(k + 1) % P.length]; S.push([q[0], q[1], r[0], r[1]]); }); H.push(['a', ax, ay]); break; }
@@ -962,7 +1005,7 @@ class Cell {
       case 'channel': { if (!ok(ax, ay, bx, by)) break; S.push([ax, ay, bx, by]); H.push(['a', ax, ay], ['b', bx, by]); if (d.e) { const off = d.e.p - this.lineP(d, d.e.t); const ay2 = Y({p:d.a.p + off}), by2 = Y({p:d.b.p + off}); if (ok(ay2, by2)) { S.push([ax, ay2, bx, by2]); const mx = (ax + bx) / 2; H.push(['e', mx, (ay2 + by2) / 2]); } } break; }
       case 'ellipse': { if (!ok(ax, ay, bx, by)) break; const cx = (ax + bx) / 2, cy = (ay + by) / 2, rx = Math.abs(bx - ax) / 2, ry = Math.abs(by - ay) / 2; let p0 = null; for (let k = 0; k <= 40; k++) { const t = k / 40 * Math.PI * 2, x = cx + rx * Math.cos(t), y = cy + ry * Math.sin(t); if (p0) S.push([p0[0], p0[1], x, y]); p0 = [x, y]; } H.push(['a', ax, ay], ['b', bx, by]); break; }
       case 'rect': case 'measure': case 'prange': case 'drange': if (ok(ax, ay, bx, by)) { S.push([ax, ay, bx, ay], [bx, ay, bx, by], [bx, by, ax, by], [ax, by, ax, ay]); H.push(['a', ax, ay], ['b', bx, by]); } break;
-      case 'fib': if (ok(ax, ay, bx, by)) { FIB.forEach(f => { const y = this.Y(d.b.p + (d.a.p - d.b.p) * f); if (ok(y)) S.push([Math.min(ax, bx), y, W, y]); }); H.push(['a', ax, ay], ['b', bx, by]); } break;
+      case 'fib': if (ok(ax, ay, bx, by)) { this.fibLines(d, W).forEach(q => S.push([q.x0, q.y, q.x1, q.y])); if ((d.tl ?? 1) == 1) S.push([ax, ay, bx, by]); H.push(['a', ax, ay], ['b', bx, by]); } break;
       case 'trend': case 'info': case 'angle': if (ok(ax, ay, bx, by)) { S.push(ext(ax, ay, bx, by, !!d.xl, !!d.xr)); H.push(['a', ax, ay], ['b', bx, by]); } break;
       case 'ray': if (ok(ax, ay, bx, by)) { S.push(ext(ax, ay, bx, by, false, true)); H.push(['a', ax, ay], ['b', bx, by]); } break;
       case 'ext': if (ok(ax, ay, bx, by)) { S.push(ext(ax, ay, bx, by, true, true)); H.push(['a', ax, ay], ['b', bx, by]); } break;
@@ -1082,27 +1125,39 @@ class Cell {
       const ax = d.a ? this.X(d.a.t) : null, ay = d.a ? this.Y(d.a.p) : null, bx = d.b ? this.X(d.b.t) : null, by = d.b ? this.Y(d.b.p) : null;
       const stroke = () => { for (const s of g.S) { c.beginPath(); c.moveTo(s[0], s[1]); c.lineTo(s[2], s[3]); c.stroke(); } };
       if ((d.type === 'measure' || d.type === 'prange' || d.type === 'drange') && bx != null) {
-        const dp = d.b.p - d.a.p, up = dp >= 0, cc = d.type === 'measure' ? (up ? C.up : C.dn) : col; fill(cc, .14, ax, ay, bx, by); c.strokeStyle = cc; c.fillStyle = cc;
+        // measure: green up / red down unless the person turned 'auto color' off (picking a color does that)
+        const dp = d.b.p - d.a.p, up = dp >= 0, auto = d.type === 'measure' && (d.ud ?? 1) == 1, cc = auto ? (up ? C.up : C.dn) : col, FS2 = d.fs || 11;
+        if ((d.fl ?? 1) == 1) fill(d.fc || (auto ? cc : (d.c || '#3d7bfd')), d.fa ?? .14, ax, ay, bx, by);
+        c.strokeStyle = cc; c.fillStyle = cc;
+        if (d.bd) c.strokeRect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay));
         const bars = Math.round(this.logOf(d.b.t + TZ) - this.logOf(d.a.t + TZ)), secs = Math.abs(d.b.t - d.a.t);
         const dur = secs >= 86400 ? Math.round(secs / 86400) + '일' : secs >= 3600 ? Math.round(secs / 3600) + '시간' : secs >= 60 ? Math.round(secs / 60) + '분' : secs + '초';
         const pTxt = `${up ? '+' : ''}${fp(dp, sym)} (${pct(dp / d.a.p * 100)})`, tTxt = `${bars}봉 · ${dur}`;
         const head = (x1, y1, x2, y2) => { const an = Math.atan2(y2 - y1, x2 - x1); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - 8 * Math.cos(an - .5), y2 - 8 * Math.sin(an - .5)); c.lineTo(x2 - 8 * Math.cos(an + .5), y2 - 8 * Math.sin(an + .5)); c.closePath(); c.fill(); };
         if (d.type !== 'drange') head((ax + bx) / 2, ay, (ax + bx) / 2, by);
         if (d.type !== 'prange') head(ax, (ay + by) / 2, bx, (ay + by) / 2);
-        tag(c, d.type === 'prange' ? pTxt : d.type === 'drange' ? tTxt : pTxt + ' · ' + tTxt, (ax + bx) / 2, by + (up ? -14 : 14), cc, 'center');
-      } else if (d.type === 'fibx' && bx != null) {
-        c.setLineDash([3, 3]); c.strokeStyle = '#566070'; c.lineWidth = 1; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); if (d.e) c.lineTo(this.X(d.e.t), this.Y(d.e.p)); c.stroke(); c.setLineDash([]);
-        if (d.e) { const ex = this.X(d.e.t); FIBX.forEach((f, k) => { const pr = d.e.p + (d.b.p - d.a.p) * f, y = this.Y(pr); if (y == null || ex == null) return; const cl = ['#8a95a5','#1fc796','#f5b74a','#ff7a59','#f0506e'][k]; c.strokeStyle = cl; c.lineWidth = lw; c.beginPath(); c.moveTo(ex, y); c.lineTo(Math.max(ex + 60, W), y); c.stroke(); c.fillStyle = cl; c.textAlign = 'left'; c.fillText(`${f} (${fp(pr, sym)})`, ex + 4, y - 4); }); }
-      } else if (d.type === 'fib' && bx != null) {
-        FIB.forEach((f, k) => { const pr = d.b.p + (d.a.p - d.b.p) * f, y = this.Y(pr); if (y == null) return; c.strokeStyle = FIBC[k]; c.beginPath(); c.moveTo(Math.min(ax, bx), y); c.lineTo(W, y); c.stroke(); c.fillStyle = FIBC[k]; c.textAlign = 'left'; c.fillText(`${f} (${fp(pr, sym)})`, Math.min(ax, bx) + 4, y - 4); });
-        c.setLineDash([3, 3]); c.strokeStyle = '#566070'; c.lineWidth = 1; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
+        if ((d.lb ?? 1) == 1) tag(c, d.type === 'prange' ? pTxt : d.type === 'drange' ? tTxt : pTxt + ' · ' + tTxt, (ax + bx) / 2, by + (up ? -1 : 1) * (FS2 + 3), cc, 'center', FS2);
+      } else if ((d.type === 'fib' || d.type === 'fibx') && bx != null) {
+        const L = this.fibLines(d, W), one = !!d.oc, lc = l => one ? col : ca(l.c, d.o), FS2 = d.fs || 11, lr = d.lp === 'r';
+        if (d.bg && L.length > 1) {
+          const B = L.slice().sort((p, q) => p.l.v - q.l.v);
+          for (let k = 1; k < B.length; k++) { const p = B[k - 1], q = B[k]; c.save(); c.globalAlpha = d.fa ?? .12; c.fillStyle = one ? (d.c || '#8a95a5') : q.l.c; c.fillRect(Math.min(q.x0, q.x1), Math.min(p.y, q.y), Math.abs(q.x1 - q.x0), Math.abs(q.y - p.y)); c.restore(); }
+        }
+        c.font = FS2 + 'px "Pretendard Variable",system-ui,sans-serif';
+        for (const q of L) {
+          c.strokeStyle = lc(q.l); c.lineWidth = lw; c.setLineDash(dashOf(d)); c.beginPath(); c.moveTo(q.x0, q.y); c.lineTo(q.x1, q.y); c.stroke();
+          const t1 = (d.sl ?? 1) == 1 ? (d.pc ? +(q.l.v * 100).toFixed(2) + '%' : String(q.l.v)) : '', t2 = (d.sp ?? 1) == 1 ? fp(q.pr, sym) : '', txt = t1 && t2 ? `${t1} (${t2})` : t1 || t2;
+          if (txt) { c.fillStyle = lc(q.l); c.textAlign = lr ? 'right' : 'left'; c.fillText(txt, lr ? Math.max(q.x0, q.x1) - 4 : Math.min(q.x0, q.x1) + 4, q.y - 4); }
+        }
+        c.font = '11px "Pretendard Variable",system-ui,sans-serif'; c.setLineDash([]);
+        if ((d.tl ?? 1) == 1) { c.save(); c.setLineDash([3, 3]); c.globalAlpha = .7; c.strokeStyle = col; c.lineWidth = 1; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); if (d.type === 'fibx' && d.e) { const ex = this.X(d.e.t), ey = this.Y(d.e.p); if (ex != null && ey != null) c.lineTo(ex, ey); } c.stroke(); c.restore(); }
       } else if (d.type === 'pos' && bx != null && d.e) {
-        const ey = this.Y(d.e.p), x2 = Math.max(bx, ax + 30); fill(C.up, .16, ax, ay, x2, by); fill(C.dn, .16, ax, ay, x2, ey);
-        c.setLineDash([]); c.lineWidth = 1; c.strokeStyle = '#d8dee7'; c.beginPath(); c.moveTo(ax, ay); c.lineTo(x2, ay); c.stroke();
-        const rew = d.b.p - d.a.p, risk = d.a.p - d.e.p, rr = risk ? Math.abs(rew / risk) : 0, long = rew >= 0;
-        tag(c, `목표 ${fp(d.b.p, sym)} (${pct(rew / d.a.p * 100)})`, (ax + x2) / 2, by + (long ? -11 : 11), C.up, 'center');
-        tag(c, `손절 ${fp(d.e.p, sym)} (${pct(-risk / d.a.p * 100)})`, (ax + x2) / 2, ey + (long ? 11 : -11), C.dn, 'center');
-        tag(c, `${long ? '롱' : '숏'} 진입 ${fp(d.a.p, sym)} · 손익비 ${rr.toFixed(2)}`, x2 + 4, ay, '#d8dee7', 'left');
+        const ey = this.Y(d.e.p), x2 = Math.max(bx, ax + 30), tc = d.tc || C.up, sc = d.sc || C.dn, fa = d.fa ?? .16; fill(tc, fa, ax, ay, x2, by); fill(sc, fa, ax, ay, x2, ey);
+        c.setLineDash(dashOf(d)); c.lineWidth = d.w || 1; c.strokeStyle = col; c.beginPath(); c.moveTo(ax, ay); c.lineTo(x2, ay); c.stroke(); c.setLineDash([]);
+        const rew = d.b.p - d.a.p, risk = d.a.p - d.e.p, rr = risk ? Math.abs(rew / risk) : 0, long = rew >= 0, FS2 = d.fs || 11, o = FS2;
+        tag(c, `목표 ${fp(d.b.p, sym)} (${pct(rew / d.a.p * 100)})`, (ax + x2) / 2, by + (long ? -o : o), tc, 'center', FS2);
+        tag(c, `손절 ${fp(d.e.p, sym)} (${pct(-risk / d.a.p * 100)})`, (ax + x2) / 2, ey + (long ? o : -o), sc, 'center', FS2);
+        tag(c, `${long ? '롱' : '숏'} 진입 ${fp(d.a.p, sym)} · 손익비 ${rr.toFixed(2)}`, x2 + 4, ay, col, 'left', FS2);
       } else if (d.type === 'text') {
         if (ax == null || ay == null) return; c.textAlign = 'left'; c.font = (d.fs || 13) + 'px "Pretendard Variable",system-ui,sans-serif'; c.fillStyle = col; c.fillText(d.txt, ax, ay + 4); c.font = '11px "Pretendard Variable",system-ui,sans-serif';
         if (sel) { c.setLineDash([3, 3]); c.lineWidth = 1; stroke(); }
@@ -1224,11 +1279,15 @@ const hsl2hex = (h, s, l) => { s /= 100; l /= 100; const k = n => (n + h / 30) %
 const PALETTE = [[0, 0, 100], [0, 0, 88], [0, 0, 74], [0, 0, 60], [0, 0, 46], [0, 0, 34], [0, 0, 22], [0, 0, 12], [0, 0, 6], [0, 0, 0]].map(x => hsl2hex(...x))
   .concat(...[[88, 74], [80, 66], [72, 58], [62, 52], [50, 44], [40, 36]].map(([l, s2]) => [0, 24, 45, 90, 150, 175, 200, 220, 262, 320].map(h => hsl2hex(h, h === 45 ? 92 : s2 + 26, l))));
 const ca = (hex, a) => { if (a == null || a >= 1 || !/^#[0-9a-f]{6}$/i.test(hex || '')) return hex; const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
-const FILLT = {rect:1, circle:1, ellipse:1, tri:1, channel:1};
+const FILLT = {rect:1, circle:1, ellipse:1, tri:1, channel:1, measure:1, prange:1, drange:1};
 const EXTT = {trend:1, info:1, angle:1};
-const FONTT = {text:1, plabel:1, arrowu:1, arrowd:1, flag:1, trend:1, ray:1, ext:1, hline:1, hray:1, rect:1, arrow:1, arrowm:1};
-const STYK = ['c', 'o', 'w', 'ls', 'fc', 'fa', 'fs', 'xl', 'xr', 'pl'];
-const styleOf = d => Object.fromEntries(STYK.filter(k => d[k] != null).map(k => [k, d[k]]));
+const FONTT = {text:1, plabel:1, arrowu:1, arrowd:1, flag:1, trend:1, ray:1, ext:1, hline:1, hray:1, rect:1, arrow:1, arrowm:1, fib:1, fibx:1, measure:1, prange:1, drange:1, pos:1};
+const FS11 = {fib:1, fibx:1, measure:1, prange:1, drange:1, pos:1};
+const fsOf = d => d.fs || (d.type === 'text' ? 13 : FS11[d.type] ? 11 : 12);
+// picking one line color on these means 'use this color': fib levels go one color, measure stops auto green/red
+const setCol = (d, v) => { d.c = v; if (d.type === 'fib' || d.type === 'fibx') d.oc = 1; if (d.type === 'measure') d.ud = 0; };
+const STYK = ['c', 'o', 'w', 'ls', 'fc', 'fa', 'fs', 'xl', 'xr', 'pl', 'lv', 'oc', 'bg', 'rv', 'sp', 'sl', 'pc', 'tl', 'lp', 'ud', 'fl', 'lb', 'bd', 'tc', 'sc'];
+const styleOf = d => structuredClone(Object.fromEntries(STYK.filter(k => d[k] != null).map(k => [k, d[k]])));
 S.tpl ||= {}; S.tdef ||= {}; S.rc ||= [];
 const styled = d => { const t = S.tdef[d.type]; if (t) Object.assign(d, structuredClone(t)); return d; };
 const dashOf = d => { const ls = d.ls ?? (d.ds ? 1 : 0), w = d.w || 1.5; return ls === 1 ? [w * 4, w * 3] : ls === 2 ? [0.1, w * 2.6] : []; };
@@ -1240,14 +1299,14 @@ function openEbp(k, btn) {
   const all = selList(); if (!all.length) return; const d = all[0]; ebpK = k;
   let h = '';
   if (k === 'c' || k === 'fc') {
-    const cur = k === 'c' ? d.c : (d.fc || d.c), al = k === 'c' ? (d.o ?? 1) : (d.fa ?? .12);
+    const cur = k === 'c' ? d.c : (d.fc || d.c), al = k === 'c' ? (d.o ?? 1) : (d.fa ?? (FS11[d.type] ? .14 : .12));
     h = `<h5>${k === 'c' ? '선 색' : '채우기 색'}</h5><div class="pal">${PALETTE.map(s => `<button data-pc="${s}" style="background:${s}" class="${(cur || '').toLowerCase() === s ? 'on' : ''}" title="${s}"></button>`).join('')}</div>`
       + (S.rc.length ? `<h5>최근 색</h5><div class="pal">${S.rc.map(s => `<button data-pc="${s}" style="background:${s}" title="${s}"></button>`).join('')}</div>` : '')
       + `<div class="pr2"><label>직접 고르기 <input type="color" data-pcc value="${/^#[0-9a-f]{6}$/i.test(cur || '') ? cur : '#4c9aff'}"></label></div>`
       + `<div class="pr2"><label>${k === 'c' ? '불투명도' : '채우기 진하기'} <input type="range" min="0" max="100" data-pa value="${Math.round(al * 100)}"><b>${Math.round(al * 100)}%</b></label></div>`;
   } else if (k === 'w') h = '<h5>굵기</h5>' + [1, 2, 3, 4].map(v => `<button class="ln${Math.round(d.w || 1.5) === v || (!d.w && v === 2 && false) ? ' on' : ''}" data-pw="${v}"><span style="height:${v}px"></span>${v}px</button>`).join('');
   else if (k === 'ls') h = '<h5>선 모양</h5>' + ['실선', '파선', '점선'].map((n, i) => `<button class="ln${(d.ls ?? (d.ds ? 1 : 0)) === i ? ' on' : ''}" data-pl="${i}"><svg viewBox="0 0 24 24">${LSI[i]}</svg>${n}</button>`).join('');
-  else if (k === 'fs') h = '<h5>글자 크기</h5>' + [10, 12, 14, 16, 20, 24, 28].map(v => `<button class="ln${(d.fs || (d.type === 'text' ? 13 : 12)) === v ? ' on' : ''}" data-pf="${v}">${v}</button>`).join('');
+  else if (k === 'fs') h = '<h5>글자 크기</h5>' + [10, 11, 12, 14, 16, 20, 24, 28].map(v => `<button class="ln${fsOf(d) === v ? ' on' : ''}" data-pf="${v}">${v}</button>`).join('');
   else if (k === 'x') h = '<h5>선 늘이기 · 표시</h5>' + [['xl', '왼쪽으로 늘이기'], ['xr', '오른쪽으로 늘이기'], ['pl', '가격 표시']].map(([kk, n]) => `<button class="ln${d[kk] ? ' on' : ''}" data-px="${kk}"><span class="ck">${d[kk] ? '✓' : ''}</span>${n}</button>`).join('');
   else if (k === 't') {
     const ty = d.type, list = S.tpl[ty] || [];
@@ -1263,7 +1322,7 @@ const setAll = fn => { const all = selList(); if (!all.length) return; all.forEa
 const pushRc = c => { S.rc = [c, ...S.rc.filter(x => x !== c)].slice(0, 10); };
 ebp.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const D = b.dataset, k = ebpK, all = selList(); if (!all.length) return;
-  if (D.pc) { pushRc(D.pc); setAll(d => { if (k === 'c') d.c = D.pc; else d.fc = D.pc; }); openEbp(k, document.querySelector(`.eb [data-e="${k}"]`)); return; }
+  if (D.pc) { pushRc(D.pc); setAll(d => { if (k === 'c') setCol(d, D.pc); else d.fc = D.pc; }); openEbp(k, document.querySelector(`.eb [data-e="${k}"]`)); return; }
   if (D.pw) setAll(d => d.w = +D.pw);
   else if (D.pl) setAll(d => { d.ls = +D.pl; delete d.ds; });
   else if (D.pf) setAll(d => d.fs = +D.pf);
@@ -1277,7 +1336,7 @@ ebp.addEventListener('click', e => {
 });
 ebp.addEventListener('input', e => {
   const t = e.target, k = ebpK;
-  if (t.dataset.pcc != null) { const v = t.value; selList().forEach(d => { if (k === 'c') d.c = v; else d.fc = v; }); save(); }
+  if (t.dataset.pcc != null) { const v = t.value; selList().forEach(d => { if (k === 'c') setCol(d, v); else d.fc = v; }); save(); }
   if (t.dataset.pa != null) { const v = +t.value / 100; t.nextElementSibling.textContent = t.value + '%'; selList().forEach(d => { if (k === 'c') d.o = v; else d.fa = v; }); save(); }
 });
 ebp.addEventListener('change', e => { if (e.target.dataset.pcc != null) { pushRc(e.target.value); save(); select(selected.cell, null, selected.multi); } });
@@ -1297,6 +1356,7 @@ function renderEB() {
         if (k === 'lk') { const on = !all[0].lk; all.forEach(d => d.lk = on); toast(on ? '잠갔어요. 눌러도 움직이지 않아요.' : '잠금을 풀었어요.'); }
         else if (k === 'grp') { const g = 'g' + nid(); all.forEach(d => d.g = g); S.fold[g] = {n:'폴더 ' + (Object.values(S.fold).filter(f => f.sym === cell.cfg.sym).length + 1), sym:cell.cfg.sym}; toast(`도형 ${all.length}개를 폴더로 묶었어요. 하나만 눌러도 함께 선택돼요.`); }
         else if (k === 'ungrp') { all.forEach(d => delete d.g); toast('묶음을 풀었어요.'); }
+        else if (k === 'set') { openSet(cell, all[0]); return; }
         else if (k === 'dup') { dupSel(); return; }
         else if (k === 'del') { delDrawing(); return; }
         else if (k === 'al') { openAlert({draw:all[0]}); return; }
@@ -1312,15 +1372,114 @@ function renderEB() {
       + (ds.some(x => FILLT[x.type]) ? `<button data-e="fc" title="채우기 색 · 진하기">${sw(d.fc || d.c, Math.max(.35, d.fa ?? .12), 1)}</button>` : '')
       + `<button data-e="w" class="wd" title="굵기"><span style="height:${w}px"></span><small>${w}</small></button>`
       + `<button data-e="ls" title="선 모양 (실선·파선·점선)"><svg viewBox="0 0 24 24">${LSI[ls]}</svg></button>`
-      + (ds.some(x => FONTT[x.type]) ? `<button data-e="fs" class="tx" title="글자 크기">${d.fs || (d.type === 'text' ? 13 : 12)}</button>` : '')
+      + (ds.some(x => FONTT[x.type]) ? `<button data-e="fs" class="tx" title="글자 크기">${fsOf(d)}</button>` : '')
       + (ds.some(x => EXTT[x.type]) ? `<button data-e="x" title="선 늘이기 · 가격 표시"><svg viewBox="0 0 24 24"><path d="M2 18L22 6" stroke-dasharray="${d.xl || d.xr ? '0' : '2 2'}"/><path d="M8 14.4L16 9.6"/></svg></button>` : '')
       + (same ? `<button data-e="t" class="tx" title="템플릿: 저장·적용·기본값">템플릿</button>` : '')
       + '<i class="es"></i>'
       + (n > 1 ? (grouped ? `<button data-e="ungrp" class="tx" title="묶음 풀기">풀기</button>` : `<button data-e="grp" class="tx" title="선택한 도형을 폴더로 묶기">묶기</button>`) : (d.g ? `<button data-e="ungrp" class="tx" title="폴더에서 빼기">풀기</button>` : ''))
       + (n === 1 && TXT[d.type] ? `<button data-e="txt" title="글자 넣기·고치기"><svg viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg></button>` : '')
       + (n === 1 && LINEY[d.type] ? `<button data-e="al" title="이 선에 얼러트 걸기 (Alt+A)"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>` : '')
+      + (n === 1 ? `<button data-e="set" title="설정 (더블클릭): 색·레벨·좌표 자세히"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>` : '')
       + `<button data-e="lk" class="${d.lk ? 'on' : ''}" title="잠금 (움직이지 않게)"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 ${d.lk ? '8 0' : '7.5-1'}v${d.lk ? '3' : '0'}"/></svg></button><button data-e="dup" title="복제"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button><button data-e="del" title="삭제 (Delete)" class="dl"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`;
   }
+}
+/* ---------- drawing settings dialog: every detail (colors, fib levels, coordinates) in one place ---------- */
+const hex6 = (v, f) => /^#[0-9a-f]{6}$/i.test(v || '') ? v : f;
+const PTN = {pos:{a:'진입', b:'목표', e:'손절'}, fibx:{a:'1번 점', b:'2번 점', e:'3번 점 (확장 기준)'}};
+const tIn = t => { const dt = new Date((t + TZ) * 1000); return isNaN(dt) ? '' : dt.toISOString().slice(0, 19); };
+function openSet(cell, d) {
+  if (!d || !cell) return;
+  ebp.classList.remove('on'); ebpK = null;
+  document.querySelector('.sdlg')?.remove();
+  const sym = cell.cfg.sym, T = d.type, orig = JSON.parse(JSON.stringify(d)), isFib = T === 'fib' || T === 'fibx';
+  let tab = 's';
+  const m = document.createElement('div'); m.className = 'mb on sdlg';
+  m.innerHTML = `<div class="md"><div class="mh">${esc(d.nm || TNAME[T] || '도형')} 설정<span style="flex:1"></span><button class="ib" data-x title="닫기">×</button></div>
+    <div class="stabs"><button data-tab="s" class="on">스타일</button>${d.pts ? '' : '<button data-tab="p">좌표</button>'}</div>
+    <div class="sbody"></div>
+    <div class="sft"><button class="btn" data-def title="새로 그리는 같은 도형도 이 스타일로">기본값으로 저장</button><span style="flex:1"></span><button class="btn" data-cancel>취소</button><button class="btn pri" data-ok>확인</button></div></div>`;
+  document.body.appendChild(m);
+  const body = m.querySelector('.sbody');
+  const row = (lb, ctl) => `<div class="srow"><span>${lb}</span><div class="sc">${ctl}</div></div>`;
+  const colIn = (k, v, f) => `<input type="color" data-k="${k}" value="${hex6(v, f)}">`;
+  const pctIn = (k, v) => `<input type="range" min="0" max="100" data-p="${k}" value="${Math.round(v * 100)}"><b>${Math.round(v * 100)}%</b>`;
+  const selIn = (k, opts, cur, str) => `<select data-${str ? 's' : 'n'}="${k}">${opts.map(([v, n]) => `<option value="${v}"${String(v) === String(cur) ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
+  const cb = (k, def, lb) => `<label class="scb"><input type="checkbox" data-b="${k}"${(d[k] ?? def) == 1 ? ' checked' : ''}>${lb}</label>`;
+  function render() {
+    m.querySelectorAll('.stabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    let h = '';
+    if (tab === 'p') {
+      const nm = PTN[T] || {a:'1번 점', b:'2번 점', e:'3번 점'}, dec = SYM[sym]?.dec ?? decOf(Math.abs(d.a?.p || 1));
+      for (const k of ['a', 'b', 'e']) {
+        if (!d[k]) continue;
+        const onlyT = T === 'vline', onlyP = T === 'hline';
+        h += `<div class="sh">${nm[k]}</div>` + (onlyT ? '' : row('가격', `<input type="number" step="any" data-pt="${k}" data-f="p" value="${(+d[k].p).toFixed(dec)}">`)) + (onlyP ? '' : row('날짜 · 시간', `<input type="datetime-local" step="1" data-pt="${k}" data-f="t" value="${tIn(d[k].t)}">`));
+      }
+      h += '<div class="snote">시간은 이 기기 기준 시각이에요. 값을 고치면 차트에 바로 보여요.</div>';
+      body.innerHTML = h; return;
+    }
+    const mark = {text:1, plabel:1, arrowu:1, arrowd:1, flag:1}[T];
+    h += row(T === 'text' ? '글자 색' : isFib ? '선 색' : T === 'pos' ? '진입선 색' : '선 색', colIn('c', d.c, DCOL[T] || '#4c9aff') + pctIn('o', d.o ?? 1));
+    if (isFib) h += '<div class="snote">한 색으로를 켜면 모든 레벨이 이 색이 되고, 끄면 레벨마다 아래에서 고른 색을 써요. 추세선은 늘 이 색이에요.</div>';
+    if (!mark) {
+      h += row('굵기', T === 'hl' ? selIn('w', [6, 8, 12, 16, 20, 28].map(v => [v, v + 'px']), d.w || 12) : selIn('w', [1, 1.5, 2, 3, 4].map(v => [v, v + 'px']), d.w || 1.5));
+      if (T !== 'hl' && T !== 'brush') h += row('선 모양', selIn('ls', [[0, '실선'], [1, '파선'], [2, '점선']], d.ls ?? (d.ds ? 1 : 0)));
+    }
+    if (T === 'measure') h += cb('ud', 1, '오르면 초록 · 내리면 빨강 (자동 색)');
+    if (FILLT[T]) h += row('배경', (FS11[T] ? cb('fl', 1, '') : '') + `<input type="color" data-k="fc" value="${hex6(d.fc || d.c, '#4c9aff')}">` + pctIn('fa', d.fa ?? (FS11[T] ? .14 : T === 'rect' || T === 'tri' ? .12 : .1)));
+    if (T === 'pos') h += row('목표 색', colIn('tc', d.tc, C.up)) + row('손절 색', colIn('sc', d.sc, C.dn)) + row('배경 진하기', pctIn('fa', d.fa ?? .16));
+    if (FS11[T] && !isFib && T !== 'pos') h += `<div class="sgrid">${cb('lb', 1, '숫자 라벨 보이기')}${cb('bd', 0, '테두리')}</div>`;
+    if (EXTT[T]) h += `<div class="sgrid">${cb('xl', 0, '왼쪽으로 늘이기')}${cb('xr', 0, '오른쪽으로 늘이기')}${cb('pl', 0, '양 끝 가격 표시')}</div>`;
+    if (FONTT[T]) h += row('글자 크기', selIn('fs', [10, 11, 12, 13, 14, 16, 20, 24, 28].map(v => [v, v]), fsOf(d)));
+    if (TXT[T]) h += row('글자', `<input type="text" maxlength="80" data-t="txt" value="${esc(d.txt || '')}" placeholder="${T === 'text' ? '' : '비우면 없음'}">`);
+    if (isFib) {
+      h += `<div class="sgrid">${cb('oc', 0, '모든 레벨 한 색으로')}${cb('tl', 1, '추세선 보이기')}${cb('xl', 0, '왼쪽으로 늘이기')}${cb('xr', 1, '오른쪽으로 늘이기')}${cb('rv', 0, '거꾸로 (0과 1 뒤집기)')}${cb('bg', 0, '레벨 사이 배경 채우기')}${cb('sl', 1, '레벨 값 표시')}${cb('pc', 0, '레벨을 %로 표시')}${cb('sp', 1, '가격 표시')}</div>`;
+      h += row('배경 진하기', pctIn('fa', d.fa ?? .12)) + row('글자 위치', selIn('lp', [['l', '왼쪽'], ['r', '오른쪽']], d.lp || 'l', 1));
+      const L = fibLv(d);
+      h += `<div class="sh">레벨 <small>체크로 켜고 끄기 · 숫자 고치기 · 색 · ×로 빼기</small></div><div class="slv">${L.map((l, i) => `<div class="lvr${l.on ? '' : ' off'}"><input type="checkbox" data-lv="${i}" data-f="on"${l.on ? ' checked' : ''}><input type="number" step="any" data-lv="${i}" data-f="v" value="${l.v}"><input type="color" data-lv="${i}" data-f="c" value="${hex6(l.c, '#8a95a5')}"><button data-lvd="${i}" title="이 레벨 빼기">×</button></div>`).join('')}</div>`
+        + `<div class="sbtns"><button class="btn" data-lvadd>+ 레벨 추가</button><button class="btn" data-lvall="1">모두 켜기</button><button class="btn" data-lvall="0">모두 끄기</button><button class="btn" data-lvreset>기본 레벨로</button></div>`;
+    }
+    body.innerHTML = h;
+  }
+  const own = () => { if (!d.lv) d.lv = structuredClone(FIBD[T]); return d.lv; };
+  function apply(t, commit) {
+    const D = t.dataset;
+    if (D.k) { d[D.k] = t.value; if (D.k === 'c' && T === 'measure' && (d.ud ?? 1) == 1) { d.ud = 0; const u = body.querySelector('[data-b="ud"]'); if (u) u.checked = false; } }
+    else if (D.p) { const v = +t.value / 100; t.nextElementSibling.textContent = t.value + '%'; if (D.p === 'o' && v >= 1) delete d.o; else d[D.p] = v; }
+    else if (D.n) { d[D.n] = +t.value; if (D.n === 'ls') delete d.ds; }
+    else if (D.s) d[D.s] = t.value;
+    else if (D.b) d[D.b] = t.checked ? 1 : 0;
+    else if (D.t) { if (t.value || T !== 'text') d.txt = t.value; }
+    else if (D.lv) { const L = own(), l = L[+D.lv]; if (!l) return; if (D.f === 'on') { l.on = t.checked ? 1 : 0; t.parentElement.classList.toggle('off', !t.checked); } else if (D.f === 'v') { const v = parseFloat(t.value); if (!isFinite(v)) return; l.v = v; } else l.c = t.value; }
+    else if (D.pt) {
+      const p = d[D.pt]; if (!p) return;
+      if (D.f === 'p') { const v = parseFloat(t.value); if (!isFinite(v)) return; p.p = v; }
+      else { const ms = Date.parse(t.value + 'Z'); if (!isFinite(ms)) return; p.t = ms / 1000 - TZ; if (T === 'pos' && D.pt === 'a' && d.e) d.e.t = p.t; }
+    } else return;
+    if (commit) save();
+  }
+  body.addEventListener('input', e => apply(e.target, false));
+  body.addEventListener('change', e => apply(e.target, true));
+  const close = ok => {
+    if (!ok) { for (const k of Object.keys(d)) delete d[k]; Object.assign(d, orig); }
+    save(); m.remove(); removeEventListener('keydown', kd, true); if (selected) select(selected.cell, null, selected.multi);
+  };
+  m.addEventListener('click', e => {
+    if (e.target === m) return close(true);
+    const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
+    if (D.tab) { tab = D.tab; render(); }
+    else if (D.x != null || D.ok != null) close(true);
+    else if (D.cancel != null) close(false);
+    else if (D.def != null) { S.tdef[T] = styleOf(d); save(); toast(`이제 새로 그리는 ${TNAME[T] || '도형'}은 이 스타일로 그려져요.`); }
+    else if (D.lvd != null) { own().splice(+D.lvd, 1); save(); render(); }
+    else if (D.lvadd != null) { const L = own(), mx = L.reduce((a, l) => Math.max(a, l.v), 0); L.push(LV(+(mx + 0.5).toFixed(3), PALETTE[30 + L.length % 10], 1)); save(); render(); const ins = body.querySelectorAll('[data-f="v"]'); ins[ins.length - 1]?.focus(); ins[ins.length - 1]?.select(); }
+    else if (D.lvall != null) { own().forEach(l => l.on = +D.lvall); save(); render(); }
+    else if (D.lvreset != null) { delete d.lv; save(); render(); toast('레벨을 처음 상태로 되돌렸어요.'); }
+  });
+  // while open, keys belong to the dialog (Delete must not remove the drawing, Esc cancels)
+  const kd = e => { if (!m.isConnected) { removeEventListener('keydown', kd, true); return; } e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(false); } else if (e.key === 'Enter' && m.contains(e.target) && e.target.tagName === 'INPUT') { e.target.blur?.(); close(true); } };
+  addEventListener('keydown', kd, true);
+  render();
 }
 function delDrawing() {
   if (!selected) return; const sym = selected.cell.cfg.sym, l = drawsOf(sym), ids = selected.multi.slice().sort((a, b) => b - a), old = ids.map(k => l[k]);
@@ -1340,7 +1499,7 @@ const TXT = {text:1, plabel:1, arrowu:1, arrowd:1, flag:1, trend:1, ray:1, ext:1
 function arrowPoly(ax, ay, bx, by, w) { const L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, nx = -uy, ny = ux, hw = 4 + (w || 1.5) * 1.5, hl = Math.min(L * .45, 14 + hw * 2), hw2 = hw * 2.4, cx = bx - ux * hl, cy = by - uy * hl; return [[ax + nx * hw, ay + ny * hw], [cx + nx * hw, cy + ny * hw], [cx + nx * hw2, cy + ny * hw2], [bx, by], [cx - nx * hw2, cy - ny * hw2], [cx - nx * hw, cy - ny * hw], [ax - nx * hw, ay - ny * hw]]; }
 function markPoly(x, y, up) { const s = up ? 1 : -1; return [[x, y], [x + 9, y + s * 11], [x + 4, y + s * 11], [x + 4, y + s * 26], [x - 4, y + s * 26], [x - 4, y + s * 11], [x - 9, y + s * 11]]; }
 function distSeg(px, py, x1, y1, x2, y2) { if ([x1,y1,x2,y2].some(v => v == null)) return 1e9; const dx = x2 - x1, dy = y2 - y1, l = dx*dx + dy*dy; let t = l ? ((px-x1)*dx + (py-y1)*dy) / l : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - x1 - t*dx, py - y1 - t*dy); }
-function tag(c, txt, x, y, col, al) { c.font = '11px "Pretendard Variable",system-ui,sans-serif'; const w = c.measureText(txt).width + 10; const x0 = al === 'right' ? x - w : al === 'center' ? x - w/2 : x; c.fillStyle = col; c.beginPath(); c.roundRect ? c.roundRect(x0, y - 9, w, 18, 3) : c.rect(x0, y - 9, w, 18); c.fill(); c.fillStyle = '#0c0f14'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(txt, x0 + 5, y + .5); c.textBaseline = 'alphabetic'; }
+function tag(c, txt, x, y, col, al, fs) { fs ||= 11; const hh = fs + 7; c.font = fs + 'px "Pretendard Variable",system-ui,sans-serif'; const w = c.measureText(txt).width + 10; const x0 = al === 'right' ? x - w : al === 'center' ? x - w/2 : x; c.fillStyle = col; c.beginPath(); c.roundRect ? c.roundRect(x0, y - hh / 2, w, hh, 3) : c.rect(x0, y - hh / 2, w, hh); c.fill(); c.fillStyle = '#0c0f14'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(txt, x0 + 5, y + .5); c.textBaseline = 'alphabetic'; c.font = '11px "Pretendard Variable",system-ui,sans-serif'; }
 
 /* ---------- layout ---------- */
 const LAYS = {l1:1, l2h:2, l2v:2, l3:3, l4:4};
