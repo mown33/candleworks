@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#12161d">
-<meta name="cw-build" content="20261218021825">
+<meta name="cw-build" content="20261218081759">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -694,7 +694,7 @@ class Cell {
     try {
       const [k] = await Promise.all([fetchK(sym, tf, 0, Math.min(8, Math.ceil(tfSec(tf) * 400 / 1000))), symInfo(sym)]);
       if (tok !== this.tok) return;
-      this.bars = k.map(toBar); this.reindex();
+      this.bars = k.map(toBar); this.barsTf = tf; this.reindex();
       this.msg.style.display = 'none';
       this.build(false);
       const u1 = NATIVE(tf) ? WS.on(sym.toLowerCase() + '@kline_' + tf, d => this.onK(d.k)) : null, u2 = WS.on(sym.toLowerCase() + '@aggTrade', d => this.onT(d));
@@ -862,10 +862,14 @@ class Cell {
   /* --- coordinate helpers for drawings --- */
   get vn() { return this.rp && this.rp.n ? Math.min(this.rp.n, this.bars.length) : this.bars.length; }
   vb() { return this.rp && this.rp.n ? this.bars.slice(0, this.vn) : this.bars; }
-  step() { return tfSec(this.cfg.tf); }
+  step() { return tfSec(this.barsTf || this.cfg.tf); } // the bars' own timeframe, so drawings don't jump while a new timeframe is still loading
   timeAt(l) { const b = this.bars, n = this.vn, i = Math.round(l); if (!n) return 0; if (i < 0) return b[0].time + i * this.step(); if (i >= n) return b[n-1].time + (i - n + 1) * this.step(); return b[i].time; }
+  timeAtF(l) { const i = Math.floor(l), f = l - i, t0 = this.timeAt(i); if (!f) return t0; return Math.round(t0 + f * (this.timeAt(i + 1) - t0)); }
   logOf(t) { const b = this.bars, n = this.vn; if (!n) return 0; if (t <= b[0].time) return (t - b[0].time) / this.step(); if (t >= b[n-1].time) return n - 1 + (t - b[n-1].time) / this.step(); let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (b[m].time <= t) lo = m; else hi = m; } return lo + (t - b[lo].time) / (b[hi].time - b[lo].time); }
-  X(t) { return this.chart.timeScale().logicalToCoordinate(this.logOf(t + TZ)); }
+  // the chart library only places whole bar numbers (it returns 0 for 12.5), so place the in-between spots ourselves;
+  // a point drawn on 1m that lands inside a 4h or 1d bar then stays exactly where it was drawn
+  X(t) { return this.LX(this.logOf(t + TZ)); }
+  LX(l) { const ts = this.chart.timeScale(), i = Math.floor(l), x = ts.logicalToCoordinate(i); if (x == null || l === i) return x; const x2 = ts.logicalToCoordinate(i + 1); return x2 == null ? x : x + (l - i) * (x2 - x); }
   Y(p) { return this.main.priceToCoordinate(p); }
   loc(e) { const r = this.el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
   toPt(x, y, noMag) {
@@ -1024,7 +1028,8 @@ class Cell {
     e.stopPropagation(); e.preventDefault(); this.block = true;
     const origs = ids.map(k => JSON.parse(JSON.stringify(list[k])));
     const l0 = this.chart.timeScale().coordinateToLogical(x), p0 = this.main.coordinateToPrice(y);
-    const shift = (p, dl, dp) => p && ({t:this.timeAt(Math.round(this.logOf(p.t + TZ) + dl)) - TZ, p:p.p + dp});
+    // move by whole bars but keep each point's spot inside its bar, so a drawing made on a smaller timeframe doesn't get squashed onto bar edges
+    const shift = (p, dl, dp) => p && ({t:dl ? this.timeAtF(this.logOf(p.t + TZ) + dl) - TZ : p.t, p:p.p + dp});
     const mv = ev => {
       modKey = ev.ctrlKey || ev.metaKey;
       const [mx, my] = this.loc(ev);
@@ -2163,7 +2168,7 @@ else {
   // a phone or browser can keep an old copy of this page; check for a newer one and reload once if found
   if (location.protocol.startsWith('http')) setTimeout(async () => { try { const r = await fetch(location.pathname + '?check=' + Date.now(), {cache:'no-store'}); const t = await r.text(); const m = t.match(/name="cw-build" content="([^"]+)"/); if (m && m[1] !== BUILD) location.replace(location.pathname + '?v=' + m[1] + location.hash); } catch(e) {} }, 1500);
   for (const l of Object.values(S.draw)) for (const d of l) d.id ||= nid();
-  window.__cw = {cells:() => cells, S:() => S, select, setTool, runAct, checkAlerts}; WS.open(); applyLayout(); loadTickers(); setTool('cursor'); renderSide(); setTimeout(() => booted = true, 0); bootSync(); }
+  window.__cw = {cells:() => cells, S:() => S, setCfg, save, select, setTool, runAct, checkAlerts}; WS.open(); applyLayout(); loadTickers(); setTool('cursor'); renderSide(); setTimeout(() => booted = true, 0); bootSync(); }
 }
 </script>
 </body>
