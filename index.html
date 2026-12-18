@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#12161d">
-<meta name="cw-build" content="20261218101940">
+<meta name="cw-build" content="20261218233304">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -485,7 +485,7 @@ const DEF = {
     {sym:'XRPUSDT',tf:'4h',type:'candle',log:false,inds:[{k:'vol',p:[]},{k:'macd',p:[12,26,9]}]}
   ],
   favTf:['1m','5m','15m','1h','4h','1d','1w'], favTools:['trend','hline','fib','measure'],
-  watch:['BTCUSDT','ETHUSDT','SOLUSDT','XRPUSDT','BNBUSDT','DOGEUSDT','ADAUSDT','AVAXUSDT','LINKUSDT','SUIUSDT','TRXUSDT','TONUSDT'],
+  watch:['BTCUSDT','ETHUSDT','SOLUSDT','XRPUSDT','BNBUSDT','DOGEUSDT','ADAUSDT','AVAXUSDT','LINKUSDT','SUIUSDT','TRXUSDT','TONUSDT','ZECUSDT'],
   draw:{}, alerts:[]
 };
 let S;
@@ -1856,7 +1856,7 @@ async function loadTickers() {
     ALL.forEach(x => TICK[x.s] = x);
     ALL.sort((a, b) => b.q - a.q);
     $('#fInfo').textContent = `거래 가능 심볼 ${ALL.length.toLocaleString()}개`;
-    initAltFolder(); renderWL(); renderSym();
+    initAltFolder(); addZec(); renderWL(); renderSym();
   } catch(e) { toast('Binance 심볼 목록을 받지 못했습니다. 인터넷 연결을 확인하세요.'); }
 }
 const QUOTES = ['USDT','USDC','FDUSD','BTC','ETH','BNB','TRY','EUR','JPY','BRL'];
@@ -1889,6 +1889,13 @@ function initAltFolder() {
   for (const s of top) if (!wfOf(s)) addWatch(s, 'walt');   // coins already in one of your folders stay there
   S.altInit = 2; save();
   toast(`관심목록에 '알트코인' 폴더를 만들고 거래량 상위 ${top.length}개를 넣었어요.`, '되돌리기', () => { Object.assign(S, before); save(); renderWL(); });
+}
+/* one-time: the person asked to add Zcash (2026-12-18). Goes into the '알트코인' folder if it exists. */
+function addZec() {
+  if (S.zecAdd || !ALL.some(x => x.s === 'ZECUSDT')) return;
+  S.zecAdd = 1;
+  if (!S.watch.includes('ZECUSDT')) addWatch('ZECUSDT', S.wf.some(f => f.id === 'walt') ? 'walt' : null);
+  save();
 }
 function renderWL() {
   if (act()) $('#favBtn').classList.toggle('on', S.watch.includes(act().cfg.sym));
