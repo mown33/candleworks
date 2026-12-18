@@ -204,7 +204,7 @@ aside{grid-row:2;border-left:1px solid var(--line);background:var(--panel);displ
 .wfh.tg .wn{color:var(--acc)}.tgm{color:var(--acc)!important;font-size:10px;border:1px solid var(--acc);border-radius:4px;padding:0 4px;margin-left:4px}
 .wem{padding:8px 16px 10px 30px;color:var(--dim);font-size:11px}
 #wl .dt{box-shadow:inset 0 2px 0 var(--acc)}#wl .db{box-shadow:inset 0 -2px 0 var(--acc)}#wl .di{background:rgba(61,123,253,.22)}
-.wfsel{padding:6px 16px;border-bottom:1px solid var(--line)}.wfsel label{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:12px}.wfsel select{background:var(--bg);border:1px solid var(--line2);border-radius:6px;height:30px;padding:0 6px;color:var(--ink)}
+.wfsel{padding:6px 16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}#symCnt{margin-left:auto;color:var(--mute);font-size:12px}.wfsel label{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:12px}.wfsel select{background:var(--bg);border:1px solid var(--line2);border-radius:6px;height:30px;padding:0 6px;color:var(--ink)}
 .chg{text-align:right;font-weight:600;border-radius:4px;padding:2px 4px}
 .flu{animation:fu .7s}.fld{animation:fd .7s}
 @keyframes fu{from{background:var(--upa)}}@keyframes fd{from{background:var(--dna)}}
@@ -376,7 +376,7 @@ footer a{color:var(--mute)}
   <div class="mh">심볼 검색<button class="cl" data-close>×</button></div>
   <div style="padding:12px 16px 8px"><input class="si" id="symQ" placeholder="예: BTC, ETHUSDT, SOL" autocomplete="off" spellcheck="false"></div>
   <div class="qt" id="quotes"></div>
-  <div class="wfsel"><label>☆로 넣을 곳 <select id="symF"></select></label></div>
+  <div class="wfsel"><label>☆로 넣을 곳 <select id="symF"></select></label><label>정렬 <select id="symSort"><option value="q">거래량순</option><option value="up">상승률순</option><option value="dn">하락률순</option><option value="az">이름순</option></select></label><span id="symCnt"></span></div>
   <div class="ml" id="symL"></div>
 </div></div>
 
@@ -1678,11 +1678,12 @@ let TICK = {}, ALL = [];
 async function loadTickers() {
   try {
     const t = await api('/api/v3/ticker/24hr');
-    ALL = t.filter(x => +x.quoteVolume > 0 && +x.lastPrice > 0).map(x => ({s:x.symbol, c:+x.lastPrice, o:+x.openPrice, h:+x.highPrice, l:+x.lowPrice, q:+x.quoteVolume, P:+x.priceChangePercent}));
+    const live = Date.now() - 864e5;
+    ALL = t.filter(x => +x.quoteVolume > 0 && +x.lastPrice > 0 && (!x.closeTime || x.closeTime > live)).map(x => ({s:x.symbol, c:+x.lastPrice, o:+x.openPrice, h:+x.highPrice, l:+x.lowPrice, q:+x.quoteVolume, P:+x.priceChangePercent}));
     ALL.forEach(x => TICK[x.s] = x);
     ALL.sort((a, b) => b.q - a.q);
     $('#fInfo').textContent = `거래 가능 심볼 ${ALL.length.toLocaleString()}개`;
-    renderWL(); renderSym();
+    initAltFolder(); renderWL(); renderSym();
   } catch(e) { toast('Binance 심볼 목록을 받지 못했습니다. 인터넷 연결을 확인하세요.'); }
 }
 const QUOTES = ['USDT','USDC','FDUSD','BTC','ETH','BNB','TRY','EUR','JPY','BRL'];
@@ -1694,6 +1695,20 @@ const wTarget = () => S.wf.some(f => f.id === S.wtarget) ? S.wtarget : null;
 function addWatch(s, fid = wTarget()) { if (!S.watch.includes(s)) S.watch.push(s); if (fid) S.wmap[s] = fid; else delete S.wmap[s]; }
 function delWatch(s) { const k = S.watch.indexOf(s); if (k >= 0) S.watch.splice(k, 1); delete S.wmap[s]; }
 let wlEdit = false;
+/* one-time "알트코인" folder: top 30 USDT coins by 24h volume, without BTC/ETH, stablecoins, wrapped and leveraged tokens */
+const NOT_ALT = new Set('BTC ETH USDC FDUSD TUSD USDP DAI BUSD EUR EURI AEUR USDE PYUSD RLUSD USD1 XUSD BFUSD USDS U PAXG XAUT WBTC WBETH BETH STETH WSTETH BNSOL'.split(' '));
+function altTop(n = 30) {
+  return ALL.filter(x => { const [b, q] = splitSym(x.s); return q === 'USDT' && !NOT_ALT.has(b) && !/(UP|DOWN|BULL|BEAR)$/.test(b) || false; }).slice(0, n).map(x => x.s);
+}
+function initAltFolder() {
+  if (S.altInit || S.wf.some(f => f.id === 'walt') || !ALL.length) return;
+  const top = altTop(); if (!top.length) return;
+  const before = {watch:S.watch.slice(), wmap:{...S.wmap}, wf:S.wf.slice()};
+  S.wf.push({id:'walt', n:'알트코인'});
+  for (const s of top) if (!wfOf(s)) addWatch(s, 'walt');   // coins already in one of your folders stay there
+  S.altInit = 1; save();
+  toast(`관심목록에 '알트코인' 폴더를 만들고 거래량 상위 ${top.length}개를 넣었어요.`, '되돌리기', () => { Object.assign(S, before); save(); renderWL(); });
+}
 function renderWL() {
   if (act()) $('#favBtn').classList.toggle('on', S.watch.includes(act().cfg.sym));
   if (wlEdit) return;
@@ -1777,25 +1792,32 @@ WS.on('!miniTicker@arr', arr => {
 });
 
 /* ---------- symbol search ---------- */
-let qTab = 'USDT', hi = 0, shown = [];
+let qTab = 'USDT', hi = 0, shown = [], symLim = 200, symAll = [];
 $('#quotes').innerHTML = ['관심', 'USDT', 'USDC', 'FDUSD', 'BTC', 'ETH', '전체'].map(q => `<button data-q="${q}" class="${q === qTab ? 'on' : ''}">${q}</button>`).join('');
-$('#quotes').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; qTab = b.dataset.q; document.querySelectorAll('#quotes button').forEach(x => x.classList.toggle('on', x === b)); hi = 0; renderSym(); });
+$('#quotes').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; qTab = b.dataset.q; document.querySelectorAll('#quotes button').forEach(x => x.classList.toggle('on', x === b)); hi = 0; symLim = 200; $('#symL').scrollTop = 0; renderSym(); });
 function renderSym() {
   const q = $('#symQ').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
   let l = ALL;
   if (qTab === '관심') l = S.watch.map(s => TICK[s] || {s, c:0, o:0, q:0});
   else if (qTab !== '전체') l = l.filter(x => splitSym(x.s)[1] === qTab);
-  if (q) { l = l.filter(x => x.s.includes(q)); l = l.slice().sort((a, b) => (b.s.startsWith(q) - a.s.startsWith(q)) || b.q - a.q); }
-  shown = l.slice(0, 200);
+  const so = S.symSort || 'q', ch = x => x.o ? (x.c - x.o) / x.o : 0;
+  const by = so === 'up' ? (a, b) => ch(b) - ch(a) : so === 'dn' ? (a, b) => ch(a) - ch(b) : so === 'az' ? (a, b) => a.s < b.s ? -1 : a.s > b.s ? 1 : 0 : (a, b) => b.q - a.q;
+  if (q) l = l.filter(x => x.s.includes(q));
+  if (qTab !== '관심' || so !== 'q') l = l.slice().sort((a, b) => (q ? b.s.startsWith(q) - a.s.startsWith(q) : 0) || by(a, b));
+  symAll = l; shown = l.slice(0, symLim);
+  $('#symCnt').textContent = `${(qTab === '전체' || qTab === '관심') ? qTab : qTab + ' 코인'} ${l.length.toLocaleString()}개`;
   $('#symL').innerHTML = shown.map((x, i) => { const [b, qq] = splitSym(x.s), chg = x.o ? (x.c - x.o) / x.o * 100 : 0, on = S.watch.includes(x.s); return `<div class="sr${i === hi ? ' hi' : ''}" data-s="${esc(x.s)}"><button class="st${on ? ' on' : ''}" data-star="${esc(x.s)}" title="관심종목">${on ? '★' : '☆'}</button><span class="n">${esc(b)}<small> / ${esc(qq)}</small></span><span>${x.c ? fp(x.c, x.s) : '—'}</span><span class="${cls(chg)}">${x.o ? pct(chg) : ''}</span><span class="v">${x.q ? fc(x.q) : ''}</span></div>`; }).join('') || '<div style="padding:20px 16px;color:var(--mute)">일치하는 심볼이 없습니다.</div>';
 }
-function openSym(init) { $('#symF').innerHTML = '<option value="">맨 위 (폴더 없음)</option>' + S.wf.map(f => `<option value="${f.id}">${esc(f.n)}</option>`).join(''); $('#symF').value = wTarget() || ''; $('#symM').classList.add('on'); const i = $('#symQ'); i.value = init || ''; hi = 0; renderSym(); setTimeout(() => i.focus(), 0); }
+function openSym(init) { $('#symF').innerHTML = '<option value="">맨 위 (폴더 없음)</option>' + S.wf.map(f => `<option value="${f.id}">${esc(f.n)}</option>`).join(''); $('#symF').value = wTarget() || ''; $('#symM').classList.add('on'); const i = $('#symQ'); i.value = init || ''; hi = 0; symLim = 200; $('#symL').scrollTop = 0; renderSym(); setTimeout(() => i.focus(), 0); }
 const closeM = () => document.querySelectorAll('.mb.on').forEach(m => m.classList.remove('on'));
 $('#symBtn').addEventListener('click', () => openSym());
 $('#symF').addEventListener('change', e => { S.wtarget = e.target.value || null; save(); renderWL(); });
-$('#symQ').addEventListener('input', () => { hi = 0; renderSym(); });
+$('#symQ').addEventListener('input', () => { hi = 0; symLim = 200; renderSym(); });
+$('#symSort').value = S.symSort || 'q';
+$('#symSort').addEventListener('change', e => { S.symSort = e.target.value; save(); hi = 0; symLim = 200; $('#symL').scrollTop = 0; renderSym(); });
+$('#symL').addEventListener('scroll', e => { const m = e.target; if (shown.length < symAll.length && m.scrollTop + m.clientHeight > m.scrollHeight - 400) { symLim += 200; renderSym(); } }, {passive:true});
 $('#symQ').addEventListener('keydown', e => {
-  if (e.key === 'ArrowDown') { hi = Math.min(hi + 1, shown.length - 1); renderSym(); e.preventDefault(); document.querySelector('.sr.hi')?.scrollIntoView({block:'nearest'}); }
+  if (e.key === 'ArrowDown') { if (hi >= shown.length - 2 && shown.length < symAll.length) symLim += 200; hi = Math.min(hi + 1, Math.min(symLim, symAll.length) - 1); renderSym(); e.preventDefault(); document.querySelector('.sr.hi')?.scrollIntoView({block:'nearest'}); }
   else if (e.key === 'ArrowUp') { hi = Math.max(hi - 1, 0); renderSym(); e.preventDefault(); document.querySelector('.sr.hi')?.scrollIntoView({block:'nearest'}); }
   else if (e.key === 'Enter' && shown[hi]) { closeM(); setCfg({sym:shown[hi].s}); }
 });
