@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#12161d">
-<meta name="cw-build" content="20261217030456">
+<meta name="cw-build" content="20261218021825">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -567,6 +567,7 @@ const TD = {
   short:{n:'매도 포지션', i:'<rect x="4" y="5" width="16" height="7" rx="1" stroke-dasharray="2 2"/><rect x="4" y="12" width="16" height="8" rx="1"/><path d="M8 14.5l2.5 3 2.5-3"/>'},
   prange:{n:'가격 범위', i:'<path d="M5 5h14M5 19h14M12 6v12M9 9l3-3 3 3M9 15l3 3 3-3"/>'},
   drange:{n:'날짜 범위', i:'<path d="M5 5v14M19 5v14M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3"/>'},
+  ruler:{n:'자 (잠깐 재기 · 우클릭하거나 차트를 누르면 사라져요)', i:'<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'},
   measure:{n:'날짜·가격 범위', i:'<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M12 7v10M7 12h10"/>'},
   brush:{n:'브러시', i:'<path d="M3 17c3-1 4-6 7-6s3 5 6 4 4-6 5-8"/>'},
   hl:{n:'형광펜', i:'<path d="M3 16c3-1 4-5 7-5s3 4 6 3 4-5 5-7" stroke-width="4" opacity=".55"/>'},
@@ -604,7 +605,7 @@ const GROUPS = [
   {id:'geo', n:'기하학적 도형', items:['brush','hl','|','arrowm','arrow','arrowu','arrowd','|','rect','circle','ellipse','path','tri']},
   {id:'ann', n:'주석', items:['text','plabel','flag']},
   0,
-  {s:'measure', icon:'<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>', n:'재기 (날짜·가격 범위)'},
+  {s:'ruler', n:'자 (잠깐 재기 · 우클릭하면 사라져요 · Shift+클릭으로도 시작)'},
   {s:'zoom'},
   0,
   {id:'mag', n:'마그넷', items:['magw','mags'], toggle:1},
@@ -639,6 +640,16 @@ class Cell {
     this.box = el.querySelector('.box'); this.ov = el.querySelector('.ov'); this.lg = el.querySelector('.lg'); this.msg = el.querySelector('.msg');
     this.ctx = this.ov.getContext('2d');
     el.addEventListener('pointerdown', () => setActive(this.i), true);
+    el.addEventListener('pointerdown', e => { if (this.ruler && e.button !== 2) this.ruler = null; }, true);
+    el.addEventListener('contextmenu', e => {
+      if (this.clearRuler()) { e.preventDefault(); e.stopPropagation(); return; }
+      // a saved date/price range also goes away with one right-click
+      if (tool !== 'cursor' || !this.chart || hideDraw || lockAll) return;
+      const [x, y] = this.loc(e), h = this.hit(x, y), l = drawsOf(this.cfg.sym), d = h && l[h.i];
+      if (!d || d.type !== 'measure' || d.lk) return;
+      e.preventDefault(); e.stopPropagation(); if (selected && selected.cell === this) select(null);
+      l.splice(h.i, 1); save(); toast('날짜·가격 범위를 지웠어요.', '되돌리기', () => { drawsOf(this.cfg.sym).splice(h.i, 0, d); save(); });
+    }, true);
     const BX = () => tool === 'box' || tool === 'zoom';
     this.ov.addEventListener('pointerdown', e => { modKey = e.ctrlKey || e.metaKey; BX() ? this.boxDown(e) : this.dDown(e); });
     this.ov.addEventListener('pointermove', e => { modKey = e.ctrlKey || e.metaKey; BX() ? this.boxMove(e) : this.dMove(e); });
@@ -890,12 +901,17 @@ class Cell {
       if (lx != null && Math.hypot(lx - x, ly - y) < 6) { this.finishPath(); return; }
       P[P.length - 1] = pt; P.push(pt); return;
     }
+    if (!this.pend && tool === 'ruler') { this.pend = {type:'measure', tmp:1, sym:this.cfg.sym, a:pt, b:pt, c:DCOL.measure, st:1}; this.downXY = [x, y]; this.ov.setPointerCapture?.(e.pointerId); return; }
     if (!this.pend) { this.pend = {type:tool, a:pt, b:pt, c:DCOL[tool], st:1}; this.downXY = [x, y]; this.ov.setPointerCapture?.(e.pointerId); return; }
     if (THREE[tool] && this.pend.st === 1) { this.pend.b = pt; this.pend.e = pt; this.pend.st = 2; return; }
     const d = this.pend; this.pend = null;
     if (THREE[d.type]) d.e = pt; else d.b = pt;
-    delete d.st; add(d);
+    delete d.st;
+    // ruler: a quick look only, never saved; right-click, any click or Esc clears it
+    if (d.tmp) { this.ruler = d; if (!S.stay || this.rq) setTool('cursor'); this.rq = false; return; }
+    add(d);
   }
+  clearRuler() { const had = !!(this.ruler || this.pend?.tmp); this.ruler = null; if (this.pend?.tmp) { this.pend = null; if (this.rq || !S.stay) setTool('cursor'); } this.rq = false; return had; }
   finishPath() {
     const d = this.pend; if (!d || d.type !== 'path') return; this.pend = null;
     const P = d.pts.slice(0, -1).filter((q, k, A) => !k || q.t !== A[k - 1].t || q.p !== A[k - 1].p);
@@ -998,6 +1014,7 @@ class Cell {
       addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
       return;
     }
+    if (!h && e.shiftKey && !multiMode) { select(null); setTool('ruler'); this.rq = true; this.dDown(e); return; }
     if (!h) { if (selected && selected.cell === this && !e.shiftKey && !multiMode) select(null); return; }
     const list = drawsOf(this.cfg.sym);
     if (e.shiftKey || e.ctrlKey || e.metaKey || multiMode) { select(this, h.i, 'add'); e.stopPropagation(); e.preventDefault(); this.block = true; setTimeout(() => this.block = false, 0); return; }
@@ -1059,7 +1076,7 @@ class Cell {
     c.lineWidth = 1.5;
     if (this.box2) { const b = this.box2; c.save(); c.fillStyle = 'rgba(61,123,253,.12)'; c.strokeStyle = C.acc; c.setLineDash([4, 3]); c.lineWidth = 1; c.fillRect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0)); c.strokeRect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0)); c.restore(); }
     if (hideDraw) return;
-    const list = drawsOf(sym).slice(); if (this.pend) list.push(this.pend);
+    const list = drawsOf(sym).slice(); if (this.pend) list.push(this.pend); if (this.ruler && this.ruler.sym === sym) list.push(this.ruler);
     const fill = (col, a, x1, y1, x2, y2) => { c.save(); c.globalAlpha = a; c.fillStyle = col; c.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); c.restore(); };
     list.forEach((d, i) => {
       if (d.hd) return;
@@ -1188,7 +1205,7 @@ class Cell {
   }
   destroy() { clearInterval(this.rpT); this.tok++; this.unsub?.(); this.chart?.remove(); this.el.remove(); }
 }
-const DRAWT = {trend:1, ext:1, ray:1, info:1, angle:1, arrow:1, arrowm:1, channel:1, rect:1, circle:1, ellipse:1, tri:1, path:1, brush:1, hl:1, fib:1, fibx:1, measure:1, prange:1, drange:1};
+const DRAWT = {trend:1, ext:1, ray:1, info:1, angle:1, arrow:1, arrowm:1, channel:1, rect:1, circle:1, ellipse:1, tri:1, path:1, brush:1, hl:1, fib:1, fibx:1, measure:1, prange:1, drange:1, ruler:1};
 const LINEY = {trend:1, ext:1, ray:1, info:1, angle:1, arrow:1, hline:1, hray:1, crossl:1, channel:1};
 let selected = null, multiMode = false;
 function select(cell, i, mode) {
@@ -1981,7 +1998,7 @@ addEventListener('keydown', e => {
   if (rebind) { e.preventDefault(); e.stopPropagation(); if (e.key === 'Escape') { rebind = null; renderKeys(); return; } const k = combo(e); if (!k) return; S.keys ||= {}; for (const [a, v] of Object.entries(KM)) if (v === k && a !== rebind) S.keys[a] = ''; S.keys[rebind] = k; rebind = null; save(); remap(); renderKeys(); renderTools(); return; }
   if (e.key === 'Control' || e.key === 'Meta') modKey = true;
   const inField = /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName);
-  if (e.key === 'Escape') { const pc = cells.find(c => c.pend); if (pc) { pc.pend = null; return; } closeM(); closeFly(); setTool('cursor'); select(null); const c = act(); if (c?.rp?.pick) c.replayEnd(); return; }
+  if (e.key === 'Escape') { if (cells.some(c => c.ruler || c.pend?.tmp)) { cells.forEach(c => c.clearRuler()); return; } const pc = cells.find(c => c.pend); if (pc) { pc.pend = null; return; } closeM(); closeFly(); setTool('cursor'); select(null); const c = act(); if (c?.rp?.pick) c.replayEnd(); return; }
   if (inField) return;
   if (e.key === 'Enter') { const pc = cells.find(c => c.pend?.type === 'path'); if (pc) { pc.finishPath(); e.preventDefault(); return; } }
   if ((e.key === 'Delete' || e.key === 'Backspace') && selected) { delDrawing(); e.preventDefault(); return; }
