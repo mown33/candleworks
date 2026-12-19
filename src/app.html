@@ -542,141 +542,103 @@ const WS = {
   }
 };
 
-/* ---------- stocks (Korea, US) through our relay server (Toss Securities data) ---------- */
-// Stock symbols look like KR:005930 or US:SPY. Coins keep their Binance names.
+/* ---------- stocks and indices (Korea, US): delayed Yahoo Finance charts through our Supabase function ---------- */
+// Symbols: KR:005930.KS (KOSPI), KR:196170.KQ (KOSDAQ), KR:^KS11 (index), US:SPY, US:^GSPC. Coins keep Binance names.
 const isStk = s => /^(KR|US):/.test(s || '');
-const stkMkt = s => s.slice(0, 2), stkCode = s => s.slice(3);
-const RELAY = () => (S.relay || '').replace(/\/+$/, '');
+const stkMkt = s => s.slice(0, 2), ysym = s => s.slice(3);
+const stkCode = s => ysym(s).replace(/\.(KS|KQ)$/, '');
+const MKT_FN = () => SB.url + '/functions/v1/market';
 class StkErr extends Error {}
-async function rapi(path) {
-  if (!RELAY()) throw new StkErr('주식 시세 서버 주소가 아직 없어요. 심볼 검색 › 국내주식 탭에서 넣어 주세요.');
-  const t = await tok();
-  if (!t) throw new StkErr('주식 시세는 로그인해야 볼 수 있어요. 오른쪽 위 계정에서 로그인해 주세요.');
-  const r = await fetch(RELAY() + path, {headers:{Authorization:'Bearer ' + t}, signal:AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined});
+async function mapi(q) {
+  const r = await fetch(MKT_FN() + '?' + q, {headers:{apikey:SB.key, Authorization:'Bearer ' + SB.key}, signal:AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined});
   const j = await r.json().catch(() => null);
-  if (r.status === 401) throw new StkErr('주식 시세 서버가 이 계정을 받아 주지 않아요 (로그인 확인).');
-  if (!r.ok) throw new StkErr('주식 시세 서버 오류: ' + (j?.error?.message || j?.error || 'HTTP ' + r.status));
-  return j?.result;
+  if (r.status === 404 && j?.error === 'not-found') throw new StkErr('이 종목의 차트를 찾지 못했어요.');
+  if (!r.ok) throw new StkErr('주식 시세를 받지 못했어요 (' + (j?.message || j?.error || 'HTTP ' + r.status) + '). 잠시 뒤 다시 해 주세요.');
+  return j;
 }
+// popular symbols shown before you type; names in Korean so Korean search works without a full list
+const POP = {
+  KR:[['^KS11','코스피 지수'],['^KQ11','코스닥 지수'],['005930.KS','삼성전자'],['000660.KS','SK하이닉스'],['373220.KS','LG에너지솔루션'],['207940.KS','삼성바이오로직스'],['005380.KS','현대차'],['000270.KS','기아'],['068270.KS','셀트리온'],['035420.KS','NAVER'],['035720.KS','카카오'],['105560.KS','KB금융'],['055550.KS','신한지주'],['005490.KS','POSCO홀딩스'],['051910.KS','LG화학'],['006400.KS','삼성SDI'],['012450.KS','한화에어로스페이스'],['329180.KS','HD현대중공업'],['069500.KS','KODEX 200'],['229200.KS','KODEX 코스닥150'],['247540.KQ','에코프로비엠'],['086520.KQ','에코프로'],['196170.KQ','알테오젠']],
+  US:[['^GSPC','S&P 500 지수'],['^IXIC','나스닥 종합 지수'],['^NDX','나스닥 100 지수'],['^DJI','다우존스 지수'],['SPY','SPDR S&P 500 ETF'],['QQQ','Invesco QQQ (나스닥100)'],['VOO','Vanguard S&P 500 ETF'],['AAPL','애플'],['MSFT','마이크로소프트'],['NVDA','엔비디아'],['GOOGL','알파벳(구글)'],['AMZN','아마존'],['META','메타'],['TSLA','테슬라'],['AVGO','브로드컴'],['TSM','TSMC']]
+};
 const STK = {
-  names:{}, lists:{}, loading:{},
+  names:{}, krx:null,
   name(s) { return this.names[s] || stkCode(s); },
-  // markets: KR = KOSPI + KOSDAQ (+ETF etc), US = NYSE + NASDAQ + AMEX (+ETF etc)
-  async list(m) {
-    if (this.lists[m]) return this.lists[m];
-    return this.loading[m] ||= (async () => {
-      const mk = m === 'KR' ? ['KOSPI', 'KOSDAQ', 'KR_ETC'] : ['NASDAQ', 'NYSE', 'AMEX', 'US_ETC'];
-      const all = [];
-      for (const x of mk) { try { const l = await rapi('/api/stocks/all?market=' + x); for (const it of l || []) { const s = m + ':' + it.symbol; this.names[s] = it.name; all.push({s, n:it.name, mk:x, t:it.securityType, c:TICK[s]?.c || 0, o:TICK[s]?.o || 0, q:0}); } } catch(e) { if (x === mk[0]) { this.loading[m] = null; throw e; } } }
-      try { localStorage.setItem('cw-stkn', JSON.stringify(Object.fromEntries(Object.entries(this.names).filter(([s]) => S.watch.includes(s) || S.cells.some(c => c.sym === s))))); } catch(e) {}
-      return this.lists[m] = all;
-    })();
-  },
-  // live feed: one socket to the relay, same on()/unsub shape as the Binance socket
-  sock:null, subs:new Map(), up:false, back:1000, timer:null,
-  on(stream, h) {
-    const [s, kind] = stream.split('@'), sym = s.slice(0, 2).toUpperCase() + ':' + (s.slice(0, 2) === 'kr' ? s.slice(3) : s.slice(3).toUpperCase());
-    const ch = kind === 'aggTrade' || kind === 'ticker' ? 'trade' : kind.startsWith('depth') ? 'orderbook' : null;
-    if (!ch) return () => {};
-    const topic = ch + ':' + stkMkt(sym).toLowerCase() + ':' + stkCode(sym);
-    const f = kind === 'aggTrade' ? d => h({p:d.price, q:d.volume, T:Date.parse(d.timestamp), m:false})
-      : kind === 'ticker' ? () => { const t = TICK[sym]; if (t) h({s:sym, c:t.c, P:t.o ? (t.c - t.o) / t.o * 100 : 0, h:t.h, l:t.l, q:t.q, o:t.o}); }
-      : d => h({asks:(d.asks || []).map(x => [x.price, x.volume]), bids:(d.bids || []).map(x => [x.price, x.volume])});
-    let set = this.subs.get(topic); if (!set) { set = new Set(); this.subs.set(topic, set); }
-    set.add(f); this.declare();
-    return () => { set.delete(f); if (!set.size) this.subs.delete(topic); this.declare(); };
-  },
-  declare() { clearTimeout(this.dt); this.dt = setTimeout(() => { if (!this.subs.size) return; if (!this.sock) return this.open(); if (this.sock.readyState === 1 && this.authed) this.sock.send(JSON.stringify({op:'set', topics:[...this.subs.keys()]})); }, 150); },
-  async open() {
-    if (this.sock || !RELAY()) return;
-    const t = await tok().catch(() => null); if (!t || this.sock) return;
-    const s = new WebSocket(RELAY().replace(/^http/, 'ws') + '/ws'); this.sock = s; this.authed = false;
-    s.onopen = () => { this.back = 1000; s.send(JSON.stringify({op:'auth', token:t})); this.authed = true; s.send(JSON.stringify({op:'set', topics:[...this.subs.keys()]})); this.ping = setInterval(() => s.readyState === 1 && s.send('{"op":"ping"}'), 25000); };
-    s.onmessage = e => {
-      let m; try { m = JSON.parse(e.data); } catch(err) { return; }
-      if (m.type === 'message') {
-        const [ch, mk, code] = m.topic.split(':'), sym = mk.toUpperCase() + ':' + code;
-        if (ch === 'trade') stkTick(sym, +m.data.price, +m.data.volume);
-        this.subs.get(m.topic)?.forEach(f => { try { f(m.data); } catch(err) { console.error(err); } });
-      } else if (m.type === 'status') { this.up = m.up; }
-      else if (m.type === 'subscriptions' && m.rejected?.length) console.warn('stock feed rejected', m.rejected);
-    };
-    s.onclose = () => { clearInterval(this.ping); this.sock = null; this.authed = false; if (this.subs.size) { setTimeout(() => this.open(), this.back); this.back = Math.min(this.back * 2, 30000); } };
-    s.onerror = () => {};
+  on() { return () => {}; },  // no live feed for delayed stock data; charts refresh by polling
+  async krxList() {          // optional full Korean list (data/krx.json next to the page)
+    if (this.krx) return this.krx;
+    try { const r = await fetch('data/krx.json', {cache:'force-cache'}); if (r.ok) { this.krx = (await r.json()).map(([s, n]) => ['KR:' + s, n]); this.krx.forEach(([s, n]) => this.names[s] ||= n); } } catch(e) {}
+    return this.krx ||= [];
   }
 };
-try { Object.assign(STK.names, JSON.parse(localStorage.getItem('cw-stkn') || '{}')); } catch(e) {}
-// KR prices have no decimals; US prices have cents
+for (const m in POP) POP[m] = POP[m].map(([s, n]) => (STK.names[m + ':' + s] = n, m + ':' + s));
+try { for (const [s, n] of Object.entries(JSON.parse(localStorage.getItem('cw-stkn') || '{}'))) STK.names[s] ||= n; } catch(e) {}
+const keepName = (s, n) => { if (!n || STK.names[s]) return; STK.names[s] = n; try { const o = JSON.parse(localStorage.getItem('cw-stkn') || '{}'); o[s] = n; localStorage.setItem('cw-stkn', JSON.stringify(o)); } catch(e) {} };
 async function stkInfo(sym) {
-  const kr = stkMkt(sym) === 'KR';
-  SYM[sym] = Object.assign(SYM[sym] || {}, {dec:kr ? 0 : 2, tick:kr ? 1 : 0.01, base:STK.name(sym), quote:kr ? 'KRW' : 'USD'});
-  if (!STK.names[sym]) rapi('/api/stocks?symbols=' + stkCode(sym)).then(l => { if (l?.[0]) { STK.names[sym] = l[0].name; SYM[sym].base = l[0].name; } }).catch(() => {});
+  const idx = ysym(sym).startsWith('^'), kr = stkMkt(sym) === 'KR';
+  SYM[sym] = Object.assign(SYM[sym] || {}, {dec:kr && !idx ? 0 : 2, tick:kr && !idx ? 1 : 0.01, base:STK.name(sym), quote:idx ? '' : kr ? 'KRW' : 'USD'});
   return SYM[sym];
 }
-const KST = 9 * 3600e3;
-const kstDay = ms => Math.floor((ms + KST) / 864e5) * 864e5 - KST;           // 00:00 KST of that day
-const monday = ms => { const d = kstDay(ms), wd = (new Date(d + KST).getUTCDay() + 6) % 7; return d - wd * 864e5; };
-const month1 = ms => { const d = new Date(ms + KST); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - KST; };
+// timeframe -> Yahoo interval, how much history, and what to merge it into
+const STF = {
+  '1m':['1m','5d',60], '3m':['1m','5d',180], '5m':['5m','1mo',300], '15m':['15m','1mo',900], '30m':['30m','1mo',1800],
+  '1h':['60m','1y',3600], '2h':['60m','2y',7200], '4h':['60m','2y',14400], '6h':['60m','2y',21600], '8h':['60m','2y',28800], '12h':['60m','2y',43200],
+  '1d':['1d','10y',0], '3d':['1d','10y',0], '1w':['1wk','10y',0], '1M':['1mo','max',0]
+};
+const RECENT = {'1m':'1d','5m':'1d','15m':'5d','30m':'5d','60m':'5d','1d':'1mo','1wk':'3mo','1mo':'1y'};
 function aggBy(k, keyFn) { const out = []; for (const x of k) { const st = keyFn(x[0]), l = out.at(-1); if (l && l[0] === st) { l[2] = Math.max(l[2], x[2]); l[3] = Math.min(l[3], x[3]); l[4] = x[4]; l[5] += x[5]; } else out.push([st, x[1], x[2], x[3], x[4], x[5]]); } return out; }
-async function stkCandles(sym, iv, endTime, pages) {
-  let all = [], before = endTime ? new Date(endTime).toISOString() : null;
-  for (let i = 0; i < pages; i++) {
-    const r = await rapi(`/api/candles?symbol=${stkCode(sym)}&interval=${iv}&count=200${before ? '&before=' + encodeURIComponent(before) : ''}`);
-    const c = (r?.candles || []).map(x => [iv === '1d' ? kstDay(Date.parse(x.timestamp)) : Date.parse(x.timestamp), +x.openPrice, +x.highPrice, +x.lowPrice, +x.closePrice, +x.volume]).reverse();
-    all = c.concat(all);
-    if (!r?.nextBefore || !c.length) break;
-    before = r.nextBefore;
-  }
-  const seen = new Set(); return all.filter(x => !seen.has(x[0]) && seen.add(x[0])).sort((a, b) => a[0] - b[0]);
+async function stkK(sym, tf, endTime, recent) {
+  const m = STF[tf];
+  if (!m) throw new StkErr('주식은 초봉이 없어요. 1분봉 이상을 골라 주세요.');
+  const [iv, range, agg] = m, daily = !/m$/.test(iv);
+  let q = `f=chart&interval=${iv}&s=${encodeURIComponent(ysym(sym))}`;
+  if (!/\.(KS|KQ)$/.test(ysym(sym)) && stkMkt(sym) === 'KR' && !ysym(sym).startsWith('^')) q = `f=chart&interval=${iv}&s=${ysym(sym)}.KS,${ysym(sym)}.KQ`;
+  if (endTime) { if (iv !== '1d' && iv !== '1wk') return []; const p2 = Math.floor(endTime / 1000); q += `&period1=${p2 - 10 * 365 * 86400}&period2=${p2}`; }
+  else q += '&range=' + (recent ? RECENT[iv] : range);
+  const j = await mapi(q);
+  keepName(sym, j.name);
+  if (!recent && !endTime) mapi('f=quote&s=' + encodeURIComponent(ysym(sym))).then(x => { const v = x[ysym(sym)]; if (v) stkTick(sym, +v.price, +v.prev); }).catch(() => {});
+  // daily and longer bars: put them at 00:00 of that calendar day on your clock, like the coin charts
+  const day = t => (Math.floor((t + (j.tz || 0)) / 86400) * 86400 - TZ) * 1000;
+  let k = j.t.map((t, i) => [daily ? day(t) : t * 1000, j.o[i], j.h[i], j.l[i], j.c[i], j.v[i]]);
+  if (endTime) k = k.filter(x => x[0] < endTime);
+  if (agg && agg !== tfSec(iv === '60m' ? '1h' : iv)) k = aggBy(k, ms => Math.floor(ms / (agg * 1000)) * agg * 1000);
+  if (tf === '3d') k = aggBy(k, ms => Math.floor((ms / 1000 + TZ) / 259200) * 259200e3 - TZ * 1000);
+  return k;
 }
-// Toss gives 1-minute (Korean stocks only) and daily candles; everything else is built from those.
-// Second bars (and US intraday) have no history: they start from today's recent trades and grow live.
-async function stkK(sym, tf, endTime) {
-  const sec = tfSec(tf), kr = stkMkt(sym) === 'KR';
-  if (sec >= 86400) {
-    const pages = Math.min(15, Math.ceil(sec / 86400 * 300 / 200));
-    const d = await stkCandles(sym, '1d', endTime, pages);
-    return tf === '1d' ? d : aggBy(d, tf === '1w' ? monday : tf === '1M' ? month1 : ms => Math.floor((kstDay(ms) + KST) / (3 * 864e5)) * 3 * 864e5 - KST);
-  }
-  if (sec >= 60 && kr) {
-    const pages = Math.min(25, Math.ceil(sec / 60 * 300 / 200));
-    const m = await stkCandles(sym, '1m', endTime, pages);
-    return sec === 60 ? m : aggSec(m, sec).map(x => [x[0], x[1], x[2], x[3], x[4], x[5]]);
-  }
-  if (endTime) return [];
-  const tr = await rapi(`/api/trades?symbol=${stkCode(sym)}&count=50`);
-  const k = (tr || []).map(t => [Date.parse(t.timestamp), +t.price, +t.price, +t.price, +t.price, +t.volume]).sort((a, b) => a[0] - b[0]);
-  if (!k.length) { const p = await rapi('/api/prices?symbols=' + stkCode(sym)); const x = p?.[0]; if (x) k.push([Date.parse(x.timestamp) || Date.now(), +x.lastPrice, +x.lastPrice, +x.lastPrice, +x.lastPrice, 0]); }
-  return aggSec(k, sec);
-}
-// watchlist / ticker values for stocks: reference = previous close, refreshed by polling and by live trades
-function stkTick(sym, c, v) {
-  const prev = TICK[sym]; const t = TICK[sym] = Object.assign(prev || {s:sym, o:0, q:0}, {c}); t.h ??= c; t.l ??= c;
-  if (c > t.h) t.h = c; if (c < t.l) t.l = c; if (v) t.q += v * c;
+// watchlist / header values: price and change against the previous close
+function stkTick(sym, c, prev) {
+  if (c == null || isNaN(c)) return;
+  const old = TICK[sym]; const t = TICK[sym] = Object.assign(old || {s:sym, q:0}, {c}); if (prev) t.o = prev;
+  t.h = Math.max(t.h ?? c, c); t.l = Math.min(t.l ?? c, c);
   if (S.watch.includes(sym)) {
-    const pe = document.querySelector(`[data-p="${sym}"]`), ce = document.querySelector(`[data-c="${sym}"]`);
-    if (pe && t._last != null && t._last !== c) { pe.textContent = fp(c, sym); pe.classList.remove('flu','fld'); void pe.offsetWidth; pe.classList.add(c > t._last ? 'flu' : 'fld'); }
-    else if (pe) pe.textContent = fp(c, sym);
+    const pe = document.querySelector(`[data-p="${CSS.escape(sym)}"]`), ce = document.querySelector(`[data-c="${CSS.escape(sym)}"]`);
+    if (pe) { if (t._last != null && t._last !== c) { pe.classList.remove('flu','fld'); void pe.offsetWidth; pe.classList.add(c > t._last ? 'flu' : 'fld'); } pe.textContent = fp(c, sym); }
     if (ce && t.o) { const chg = (c - t.o) / t.o * 100; ce.textContent = pct(chg); ce.className = 'chg ' + cls(chg); }
   }
   t._last = c; checkAlerts(sym, c);
   if (sym === sideSym) renderStats({s:sym, c, P:t.o ? (c - t.o) / t.o * 100 : 0, h:t.h, l:t.l, q:t.q, o:t.o});
 }
-const stkRef = {};
 async function pollStocks() {
+  if (document.hidden) return;
   const syms = [...new Set(S.watch.concat(S.cells.map(c => c.sym), sideSym ? [sideSym] : []).filter(isStk))];
-  if (!syms.length || !RELAY() || !AUTH || document.hidden) return;
-  for (const m of ['KR', 'US']) {
-    const ss = syms.filter(s => stkMkt(s) === m); if (!ss.length) continue;
-    try { const p = await rapi('/api/prices?symbols=' + ss.map(stkCode).join(',')); for (const x of p || []) stkTick(m + ':' + x.symbol, +x.lastPrice); } catch(e) { return; }
+  for (let i = 0; i < syms.length; i += 20) {
+    const part = syms.slice(i, i + 20);
+    try { const j = await mapi('f=quote&s=' + part.map(s => encodeURIComponent(ysym(s))).join(',')); for (const s of part) { const x = j[ysym(s)]; if (x) stkTick(s, +x.price, +x.prev); } } catch(e) { return; }
   }
-  // previous close and today's range from daily candles, once per symbol per 10 minutes
-  for (const s of syms) {
-    if (stkRef[s] > Date.now() - 600e3) continue; stkRef[s] = Date.now();
-    try { const d = await stkCandles(s, '1d', 0, 1); const today = d.at(-1), y = d.at(-2); if (!today) continue; const t = TICK[s] ||= {s, c:today[4], q:0}; const isToday = today[0] === kstDay(Date.now()); t.o = isToday ? (y ? y[4] : today[1]) : today[4]; if (isToday) { t.h = today[2]; t.l = today[3]; t.q = today[5] * today[4]; } stkTick(s, t.c || today[4]); } catch(e) {}
+  // charts on screen: fetch the newest bars and merge them in
+  for (const c of cells) {
+    const {sym, tf} = c.cfg; if (!isStk(sym) || !c.bars.length || c.rp || c.barsTf !== tf) continue;
+    try {
+      const k = await stkK(sym, tf, 0, true); if (c.cfg.sym !== sym || c.cfg.tf !== tf) continue;
+      let added = false;
+      for (const x of k.map(toBar)) { const i = c.idx.get(x.time); if (i != null) c.bars[i] = x; else if (x.time > c.bars.at(-1).time) { c.bars.push(x); c.idx.set(x.time, c.bars.length - 1); added = true; } }
+      if (added) c.refreshData(); else c.dirty = true;
+      checkAlerts(sym, c.bars.at(-1).close);
+    } catch(e) {}
   }
 }
-setInterval(pollStocks, 5000);
+setInterval(pollStocks, 60000); setTimeout(pollStocks, 3000);
 
 /* ---------- indicator math ---------- */
 const smaA = (a, n) => { const o = Array(a.length).fill(null); let s = 0, c = 0; for (let i = 0; i < a.length; i++) { const v = a[i]; if (v == null) { s = 0; c = 0; continue; } s += v; c++; if (c > n) { s -= a[i-n]; c = n; } if (c === n) o[i] = s / n; } return o; };
@@ -990,7 +952,7 @@ class Cell {
     const b = this.bars; if (!b.length) return;
     const price = +d.p, q = +d.q, T = d.T, tf = this.cfg.tf, sec = tfSec(tf), last = b.at(-1);
     if (T < last.ms) return;
-    const start = sec <= 43200 ? Math.floor(T / (sec * 1000)) * sec * 1000 : isStk(this.cfg.sym) && tf === '1d' && kstDay(T) > last.ms ? kstDay(T) : last.ms;
+    const start = sec <= 43200 ? Math.floor(T / (sec * 1000)) * sec * 1000 : last.ms;
     checkAlerts(this.cfg.sym, price);
     if (start === last.ms) { last.close = price; if (price > last.high) last.high = price; if (price < last.low) last.low = price; last.volume += q; }
     else if (start > last.ms) { const nb = {ms:start, time:start / 1000 + TZ, open:price, high:price, low:price, close:price, volume:q}; b.push(nb); this.idx.set(nb.time, b.length - 1); }
@@ -1992,7 +1954,7 @@ async function loadTickers() {
   } catch(e) { toast('Binance 심볼 목록을 받지 못했습니다. 인터넷 연결을 확인하세요.'); }
 }
 const QUOTES = ['USDT','USDC','FDUSD','BTC','ETH','BNB','TRY','EUR','JPY','BRL'];
-const splitSym = s => { if (isStk(s)) return stkMkt(s) === 'KR' ? [STK.name(s), stkCode(s)] : [stkCode(s), 'US']; for (const q of QUOTES) if (s.endsWith(q) && s.length > q.length) return [s.slice(0, -q.length), q]; return [s, '']; };
+const splitSym = s => { if (isStk(s)) return ysym(s).startsWith('^') ? [STK.name(s), '지수'] : stkMkt(s) === 'KR' ? [STK.name(s), stkCode(s)] : [stkCode(s), 'US']; for (const q of QUOTES) if (s.endsWith(q) && s.length > q.length) return [s.slice(0, -q.length), q]; return [s, '']; };
 /* ---------- watchlist with folders ---------- */
 S.wf ||= []; S.wmap ||= {};
 const wfOf = s => S.wf.some(f => f.id === S.wmap[s]) ? S.wmap[s] : null;
@@ -2109,35 +2071,28 @@ let qTab = 'USDT', hi = 0, shown = [], symLim = 200, symAll = [];
 $('#quotes').innerHTML = ['관심', 'USDT', 'USDC', 'FDUSD', 'BTC', 'ETH', '전체', '국내주식', '미국주식'].map(q => `<button data-q="${q}" class="${q === qTab ? 'on' : ''}">${q}</button>`).join('');
 $('#quotes').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; qTab = b.dataset.q; document.querySelectorAll('#quotes button').forEach(x => x.classList.toggle('on', x === b)); hi = 0; symLim = 200; $('#symL').scrollTop = 0; renderSym(); });
 const STAB = {'국내주식':'KR', '미국주식':'US'};
-const PIN = {KR:['005930','000660','069500','229200','005380','035420'], US:['SPY','QQQ','DIA','IWM','VOO','AAPL','NVDA','TSLA']};
-let relayEdit = false;
+let stkQ = '', stkRes = {}, stkT = null; const stkMiss = new Set();
+const inMkt = (mk, y) => mk === 'KR' ? /\.(KS|KQ)$/.test(y) || y === '^KS11' || y === '^KQ11' || y === '^KS200' : !/\./.test(y) && !['^KS11','^KQ11','^KS200'].includes(y);
 function renderStkSym(mk) {
-  const L = $('#symL'), note = h => { symAll = shown = []; L.innerHTML = `<div class="stkn">${h}</div>`; };
-  $('#symCnt').innerHTML = RELAY() ? `${mk === 'KR' ? '국내' : '미국'} 주식 <button class="lk" data-relay-edit>시세 서버 설정</button>` : '';
-  if (!RELAY() || relayEdit) return note(`<b>주식 시세 서버 주소</b><p>토스증권 시세를 받아 오는 내 서버 주소예요. 서버를 설치하면 화면에 나오는 https://…sslip.io 주소를 넣어 주세요.</p><div class="stkf"><input class="si" id="relayQ" placeholder="https://1-2-3-4.sslip.io" value="${esc(S.relay || '')}" autocomplete="off" spellcheck="false"><button class="btn pri" data-relay-save>저장</button></div>${S.relay ? '<button class="lk" data-relay-cancel>취소</button>' : ''}`);
-  if (!AUTH) return note('<b>로그인이 필요해요</b><p>주식 시세는 본인만 쓰도록 로그인한 계정으로만 받아요. 오른쪽 위 계정 버튼에서 로그인해 주세요.</p>');
-  const list = STK.lists[mk];
-  if (!list) { note('종목 목록 불러오는 중…'); STK.list(mk).then(() => { if (STAB[qTab] === mk) renderSym(); }).catch(e => { if (STAB[qTab] === mk) note(`<b>종목 목록을 받지 못했어요</b><p>${esc(e.message)}</p><button class="lk" data-relay-edit>시세 서버 주소 바꾸기</button>`); }); return; }
-  const raw = $('#symQ').value.trim(), qu = raw.toUpperCase(), ql = raw.toLowerCase();
-  let l = list.map(x => Object.assign(x, {c:TICK[x.s]?.c || 0, o:TICK[x.s]?.o || 0, q:TICK[x.s]?.q || 0}));
-  if (raw) l = l.filter(x => stkCode(x.s).startsWith(qu) || x.n.toLowerCase().includes(ql));
-  const pin = s => { const k = PIN[mk].indexOf(stkCode(s)); return k < 0 ? 99 : k; };
-  const so = S.symSort || 'q', ch = x => x.o ? (x.c - x.o) / x.o : 0;
-  l = l.slice().sort(so === 'up' ? (a, b) => ch(b) - ch(a) : so === 'dn' ? (a, b) => ch(a) - ch(b) : so === 'az' ? (a, b) => a.n.localeCompare(b.n, 'ko') : (a, b) => (raw ? (stkCode(b.s) === qu || b.n.toLowerCase() === ql) - (stkCode(a.s) === qu || a.n.toLowerCase() === ql) : 0) || pin(a.s) - pin(b.s) || b.q - a.q);
-  symAll = l; shown = l.slice(0, symLim);
-  $('#symCnt').innerHTML = `${mk === 'KR' ? '국내' : '미국'} 주식 ${l.length.toLocaleString()}개 <button class="lk" data-relay-edit>시세 서버 설정</button>`;
-  L.innerHTML = shown.map((x, i) => { const chg = x.o ? (x.c - x.o) / x.o * 100 : 0, on = S.watch.includes(x.s); return `<div class="sr${i === hi ? ' hi' : ''}" data-s="${esc(x.s)}"><button class="st${on ? ' on' : ''}" data-star="${esc(x.s)}" title="관심종목">${on ? '★' : '☆'}</button><span class="n">${esc(x.n)}<small> ${esc(stkCode(x.s))}</small></span><span>${x.c ? fp(x.c, x.s) : '—'}</span><span class="${cls(chg)}">${x.o ? pct(chg) : ''}</span><span class="v">${esc(x.mk)}</span></div>`; }).join('') || '<div style="padding:20px 16px;color:var(--mute)">일치하는 종목이 없습니다.</div>';
-}
-$('#symL').addEventListener('click', e => {
-  if (e.target.closest('[data-relay-edit]')) { relayEdit = true; renderSym(); return; }
-  if (e.target.closest('[data-relay-cancel]')) { relayEdit = false; renderSym(); return; }
-  if (e.target.closest('[data-relay-save]')) {
-    let v = $('#relayQ').value.trim().replace(/\/+$/, ''); if (v && !/^https?:\/\//.test(v)) v = 'https://' + v;
-    if (v && !/^https:\/\/[^\s/]+$/.test(v)) { toast('https:// 로 시작하는 서버 주소만 넣을 수 있어요.'); return; }
-    S.relay = v; relayEdit = false; STK.lists = {}; STK.loading = {}; STK.sock?.close(); save(); renderSym(); cells.forEach(c => isStk(c.cfg.sym) && c.load());
+  const L = $('#symL'), raw = $('#symQ').value.trim(), ql = raw.toLowerCase();
+  if (mk === 'KR' && !STK.krx) STK.krxList().then(() => { if (STAB[qTab] === 'KR') renderSym(); });
+  let l = [];
+  if (!raw) l = POP[mk].slice();
+  else {
+    const local = (mk === 'KR' && STK.krx?.length ? STK.krx.map(x => x[0]) : []).concat(POP[mk]);
+    l = [...new Set(local)].filter(s => stkMkt(s) === mk && (stkCode(s).toLowerCase().startsWith(ql) || STK.name(s).toLowerCase().includes(ql)));
+    const key = mk + '|' + raw;
+    if (stkRes[key]) l = [...new Set(l.concat(stkRes[key]))];
+    else if (stkQ !== key && /[a-z0-9]/i.test(raw)) { stkQ = key; clearTimeout(stkT); stkT = setTimeout(() => mapi('f=search&q=' + encodeURIComponent(raw)).then(r => { stkRes[key] = r.filter(x => inMkt(mk, x.s)).map(x => { const s = mk + ':' + x.s; keepName(s, x.n); return s; }); if (STAB[qTab] === mk && $('#symQ').value.trim() === raw) renderSym(); }).catch(() => { stkRes[key] = []; }), 300); }
   }
-});
-$('#symM').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'relayQ') { e.stopPropagation(); $('[data-relay-save]')?.click(); } }, true);
+  const so = S.symSort || 'q', ch = s => { const t = TICK[s]; return t?.o ? (t.c - t.o) / t.o : 0; };
+  if (so === 'up') l.sort((a, b) => ch(b) - ch(a)); else if (so === 'dn') l.sort((a, b) => ch(a) - ch(b)); else if (so === 'az') l.sort((a, b) => STK.name(a).localeCompare(STK.name(b), 'ko'));
+  symAll = l.map(s => ({s})); shown = symAll.slice(0, symLim);
+  $('#symCnt').textContent = (raw ? '검색 결과 ' + l.length + '개' : '많이 보는 종목') + ' · 약 15~20분 늦은 시세';
+  L.innerHTML = shown.map(({s}, i) => { const t = TICK[s], chg = t?.o ? (t.c - t.o) / t.o * 100 : 0, on = S.watch.includes(s); return `<div class="sr${i === hi ? ' hi' : ''}" data-s="${esc(s)}"><button class="st${on ? ' on' : ''}" data-star="${esc(s)}" title="관심종목">${on ? '★' : '☆'}</button><span class="n">${esc(STK.name(s))}<small> ${esc(stkCode(s))}</small></span><span>${t?.c ? fp(t.c, s) : '—'}</span><span class="${cls(chg)}">${t?.o ? pct(chg) : ''}</span><span class="v">${ysym(s).startsWith('^') ? '지수' : mk === 'KR' ? (/KQ$/.test(s) ? '코스닥' : '코스피') : ''}</span></div>`; }).join('') || `<div style="padding:20px 16px;color:var(--mute)">${raw && !stkRes[mk + '|' + raw] && /[a-z0-9]/i.test(raw) ? '찾는 중…' : '일치하는 종목이 없어요. 국내 종목은 6자리 코드(예: 005930)나 영어 이름으로도 찾아 보세요.'}</div>`;
+  const need = shown.map(x => x.s).filter(s => !TICK[s] && !stkMiss.has(s)).slice(0, 20); need.forEach(s => stkMiss.add(s));
+  if (need.length) mapi('f=quote&s=' + need.map(s => encodeURIComponent(ysym(s))).join(',')).then(j => { let any = false; for (const s of need) { const x = j[ysym(s)]; if (x?.price) { const t = TICK[s] ||= {s, q:0}; t.c = +x.price; t.o = +x.prev; any = true; } } if (any && STAB[qTab] === mk) renderSym(); }).catch(() => {});
+}
 function renderSym() {
   $('#symQ').placeholder = STAB[qTab] === 'KR' ? '예: 삼성전자, 005930' : STAB[qTab] === 'US' ? '예: SPY, QQQ, AAPL' : '예: BTC, ETHUSDT, SOL';
   if (STAB[qTab]) return renderStkSym(STAB[qTab]);
