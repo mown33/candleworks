@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#12161d">
-<meta name="cw-build" content="20261219102923">
+<meta name="cw-build" content="20261219104923">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -399,7 +399,7 @@ footer a{color:var(--mute)}
   <button data-pg="ot" title="오브젝트 트리 및 데이터 윈도우"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
 </nav>
 
-<footer><span id="clock"></span><span>데이터: Binance 공개 시세 (REST · WebSocket)</span><span id="fInfo"></span><span style="margin-left:auto">단축키: ? 키를 누르면 전체 목록 · 도형은 눌러서 끌면 바로 그려져요</span></footer>
+<footer><span id="clock"></span><span id="fSrc">데이터: Binance 공개 시세 (REST · WebSocket)</span><span id="fInfo"></span><span style="margin-left:auto">단축키: ? 키를 누르면 전체 목록 · 도형은 눌러서 끌면 바로 그려져요</span></footer>
 </div>
 
 <div class="mb" id="symM"><div class="md">
@@ -606,12 +606,13 @@ async function stkK(sym, tf, endTime, recent) {
   else q += '&range=' + (recent ? RECENT[iv] : range);
   const j = await mapi(q);
   keepName(sym, j.name);
+  if (j.dh != null) { const t = TICK[sym] ||= {s:sym, q:0, c:j.price}; t.h = j.dh; t.l = j.dl; t.v = j.dv; t.q = (j.dv || 0) * (j.price || 0); t._day = 1; }
   if (!recent && !endTime) mapi('f=quote&s=' + encodeURIComponent(ysym(sym))).then(x => { const v = x[ysym(sym)]; if (v) stkTick(sym, +v.price, +v.prev); }).catch(() => {});
   // daily and longer bars: put them at 00:00 of that calendar day on your clock, like the coin charts
   const day = t => (Math.floor((t + (j.tz || 0)) / 86400) * 86400 - TZ) * 1000;
   let k = j.t.map((t, i) => [daily ? day(t) : t * 1000, j.o[i], j.h[i], j.l[i], j.c[i], j.v[i]]);
   if (endTime) k = k.filter(x => x[0] < endTime);
-  if (agg && agg !== tfSec(iv === '60m' ? '1h' : iv)) k = aggBy(k, ms => Math.floor(ms / (agg * 1000)) * agg * 1000);
+  if (agg) k = aggBy(k, ms => Math.floor(ms / (agg * 1000)) * agg * 1000);
   if (tf === '3d') k = aggBy(k, ms => Math.floor((ms / 1000 + TZ) / 259200) * 259200e3 - TZ * 1000);
   return k;
 }
@@ -626,7 +627,7 @@ function stkTick(sym, c, prev) {
     if (ce && t.o) { const chg = (c - t.o) / t.o * 100; ce.textContent = pct(chg); ce.className = 'chg ' + cls(chg); }
   }
   t._last = c; checkAlerts(sym, c);
-  if (sym === sideSym) renderStats({s:sym, c, P:t.o ? (c - t.o) / t.o * 100 : 0, h:t.h, l:t.l, q:t.q, o:t.o});
+  if (sym === sideSym) renderStats({s:sym, c, P:t.o ? (c - t.o) / t.o * 100 : 0, h:t.h, l:t.l, q:t.q, v:t.v, o:t.o});
 }
 async function pollStocks() {
   if (document.hidden) return;
@@ -1639,6 +1640,7 @@ function setActive(i, force) {
 function syncHeader() {
   const c = act(); if (!c) return; const cfg = c.cfg;
   $('#symBtn span').textContent = isStk(cfg.sym) ? STK.name(cfg.sym) : cfg.sym;
+  $('#fSrc').textContent = isStk(cfg.sym) ? '데이터: 야후 파이낸스 (약 15~20분 늦은 시세, 1분마다 갱신)' : '데이터: Binance 공개 시세 (REST · WebSocket)';
   renderTfs();
   $('#favBtn').classList.toggle('on', S.watch.includes(cfg.sym));
   $('#typeSel').value = cfg.type;
@@ -2254,7 +2256,7 @@ function bindSide() {
     WS.on(l + '@aggTrade', d => { trades.unshift(d); if (trades.length > 80) trades.length = 80; if (Date.now() - trT > 200) { trT = Date.now(); renderTrades(); } }),
     WS.on(l + '@ticker', d => renderStats(d))
   ];
-  const t = TICK[s]; if (t) renderStats({s, c:t.c, P:t.P ?? (t.o ? (t.c - t.o) / t.o * 100 : 0), h:t.h, l:t.l, q:t.q, o:t.o});
+  const t = TICK[s]; if (t) renderStats({s, c:t.c, P:t.P ?? (t.o ? (t.c - t.o) / t.o * 100 : 0), h:t.h, l:t.l, q:t.q, v:t.v, o:t.o});
   else { $('#sPrice').textContent = '—'; $('#sPrice').className = ''; $('#sChg').textContent = ''; $('#sSym').textContent = isStk(s) ? STK.name(s) : s; }
   renderWL();
 }
@@ -2273,9 +2275,13 @@ function renderStats(d) {
   $('#sPrice').textContent = fp(+d.c, s); $('#sPrice').className = cls(chg);
   $('#sSym').textContent = isStk(s) ? STK.name(s) + ' · ' + (stkMkt(s) === 'KR' ? '한국 주식' : '미국 주식') : s + ' · Binance';
   $('#sChg').textContent = (d.p != null ? ((+d.p >= 0 ? '+' : '') + fp(+d.p, s) + ' ') : '') + pct(chg); $('#sChg').className = cls(chg);
-  $('#sHigh').textContent = fp(+d.h, s); $('#sLow').textContent = fp(+d.l, s); $('#sVol').textContent = fc(+d.q);
+  const st = isStk(s), P = st ? '오늘' : '24h', idx = st && ysym(s).startsWith('^'), hl = st && !TICK[s]?._day;
+  $('#sHigh').textContent = hl ? '—' : fp(+d.h, s); $('#sLow').textContent = hl ? '—' : fp(+d.l, s); $('#sVol').textContent = st ? (d.v ? fc(+d.v) : '—') : fc(+d.q);
+  $('#sChg').nextElementSibling.textContent = st ? '전일 대비' : '24h 변동'; $('#sHigh').nextElementSibling.textContent = P + ' 고가'; $('#sLow').nextElementSibling.textContent = P + ' 저가'; $('#sVol').nextElementSibling.textContent = st ? '오늘 거래량' : '24h 거래대금';
   const [b, q] = splitSym(s);
-  $('#info').innerHTML = `<div><small>현재가</small><b class="${cls(chg)}">${fp(+d.c, s)}</b></div><div><small>24h 변동</small><span class="${cls(chg)}">${pct(chg)}</span></div><div><small>24h 고가</small>${fp(+d.h, s)}</div><div><small>24h 저가</small>${fp(+d.l, s)}</div><div><small>24h 거래량 (${esc(b)})</small>${d.v != null ? fc(+d.v) : '—'}</div><div><small>24h 거래대금 (${esc(q)})</small>${fc(+d.q)}</div>`;
+  $('#info').innerHTML = st
+    ? `<div><small>현재가 (약 15~20분 지연)</small><b class="${cls(chg)}">${fp(+d.c, s)}</b></div><div><small>전일 대비</small><span class="${cls(chg)}">${pct(chg)}</span></div><div><small>오늘 고가</small>${hl ? '—' : fp(+d.h, s)}</div><div><small>오늘 저가</small>${hl ? '—' : fp(+d.l, s)}</div><div><small>오늘 거래량${idx ? '' : ' (주)'}</small>${d.v ? fc(+d.v) : '—'}</div><div><small>전일 종가</small>${d.o ? fp(+d.o, s) : '—'}</div>`
+    : `<div><small>현재가</small><b class="${cls(chg)}">${fp(+d.c, s)}</b></div><div><small>24h 변동</small><span class="${cls(chg)}">${pct(chg)}</span></div><div><small>24h 고가</small>${fp(+d.h, s)}</div><div><small>24h 저가</small>${fp(+d.l, s)}</div><div><small>24h 거래량 (${esc(b)})</small>${d.v != null ? fc(+d.v) : '—'}</div><div><small>24h 거래대금 (${esc(q)})</small>${fc(+d.q)}</div>`;
   updateTitle(+d.c);
 }
 function updateTitle(p) { const c = act(); if (c) document.title = `${isStk(c.cfg.sym) ? STK.name(c.cfg.sym) : c.cfg.sym} ${fp(p, c.cfg.sym)} · Candleworks`; }
