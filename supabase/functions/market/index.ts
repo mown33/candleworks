@@ -39,7 +39,7 @@ function compact(raw: string, sym: string) {
   const r = j?.chart?.result?.[0];
   if (!r) return null;
   const q = r.indicators?.quote?.[0] || {};
-  const out = { s: sym, cur: r.meta?.currency, ex: r.meta?.exchangeName, name: r.meta?.shortName || r.meta?.longName, tz: r.meta?.gmtoffset, prev: r.meta?.chartPreviousClose ?? r.meta?.previousClose, price: r.meta?.regularMarketPrice, t: [] as number[], o: [] as number[], h: [] as number[], l: [] as number[], c: [] as number[], v: [] as number[] };
+  const out = { s: sym, cur: r.meta?.currency, ex: r.meta?.exchangeName, name: r.meta?.shortName || r.meta?.longName, tz: r.meta?.gmtoffset, prev: r.meta?.chartPreviousClose ?? r.meta?.previousClose, price: r.meta?.regularMarketPrice, dh: r.meta?.regularMarketDayHigh, dl: r.meta?.regularMarketDayLow, dv: r.meta?.regularMarketVolume, t: [] as number[], o: [] as number[], h: [] as number[], l: [] as number[], c: [] as number[], v: [] as number[] };
   (r.timestamp || []).forEach((t: number, i: number) => {
     if (q.close?.[i] == null || q.open?.[i] == null) return;
     out.t.push(t); out.o.push(q.open[i]); out.h.push(q.high[i]); out.l.push(q.low[i]); out.c.push(q.close[i]); out.v.push(q.volume?.[i] || 0);
