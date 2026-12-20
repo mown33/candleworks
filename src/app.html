@@ -148,6 +148,13 @@ select.hb{background:var(--panel);border:1px solid var(--line2);padding:0 6px;ap
 .ebp .ln span:not(.sw):not(.ck){width:28px;background:currentColor;border-radius:2px}.ebp .ln svg{width:28px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
 .ebp .ck{width:14px;color:var(--acc)}.ebp .sw{width:14px;height:14px;border-radius:50%;flex:none}.ebp .fsp{height:1px;background:var(--line2);margin:4px 2px}
 .tpr{display:flex;align-items:center}
+.stp button.on{background:var(--line);outline:1px solid var(--acc)}
+.stn{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mute);padding:0 2px 6px;max-width:300px}.stn b{color:var(--fg,#e6e9ef);font-weight:600}.stn .ln{width:auto!important;min-width:0!important;padding:3px 8px!important;margin-left:auto;color:var(--acc);white-space:nowrap}
+.stk{position:absolute;left:8px;bottom:34px;z-index:5;display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:14px;background:rgba(20,24,32,.85);border:1px solid var(--line2);font-size:12px;color:inherit}.stk .sw{width:10px;height:10px;border-radius:50%}.stk .x{color:var(--mute)}
+.stp{display:grid;grid-template-columns:auto repeat(4,44px);gap:3px;align-items:center;margin:2px 0 4px}.stp.bx{grid-template-columns:repeat(5,1fr)}
+.stp small{color:var(--mute);font-size:11px;text-align:center}.stp .rl{font-size:12px;padding-right:6px;white-space:nowrap}
+.stp button{height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;font-size:10px;color:var(--mute)}.stp button:hover{background:var(--line)}
+.stp button svg{width:34px;height:12px;fill:none;stroke-linecap:round}.stp.bx button{height:44px;padding:0 4px}.stp .bxs{width:34px;height:18px;border-radius:3px}
 .eb .wd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.eb .wd span{width:16px;background:currentColor;border-radius:2px}.eb .wd small{font-size:9px;line-height:1}
 .eb .cnt{padding:0 8px;color:var(--acc);font-weight:700;font-size:12px;flex:none}.eb .tx{width:auto;padding:0 10px;font-weight:600;color:var(--ink)}
 .sw2{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}.pr small{color:var(--mute);font-size:11px}
@@ -479,7 +486,7 @@ const DEF = {
     {sym:'XRPUSDT',tf:'4h',type:'candle',log:false,inds:[{k:'vol',p:[]},{k:'macd',p:[12,26,9]}]}
   ],
   favTf:['1m','5m','15m','1h','4h','1d','1w'], favTools:['trend','hline','fib','measure'],
-  watch:['BTCUSDT','ETHUSDT','SOLUSDT','XRPUSDT','BNBUSDT','DOGEUSDT','ADAUSDT','AVAXUSDT','LINKUSDT','SUIUSDT','TRXUSDT','TONUSDT'],
+  watch:['BTCUSDT','ETHUSDT','SOLUSDT','XRPUSDT','BNBUSDT','DOGEUSDT','ADAUSDT','AVAXUSDT','LINKUSDT','SUIUSDT','TRXUSDT','TONUSDT','ZECUSDT'],
   draw:{}, alerts:[]
 };
 let S;
@@ -770,6 +777,13 @@ class Cell {
     el.addEventListener('pointerdown', e => { if (this.ruler && e.button !== 2) this.ruler = null; }, true);
     el.addEventListener('contextmenu', e => {
       if (this.clearRuler()) { e.preventDefault(); e.stopPropagation(); return; }
+      // with a drawing tool picked, right-click cancels it (and any half-made drawing) and goes back to the cursor.
+      // a polyline with 2+ points is finished instead, as before.
+      if (tool !== 'cursor') {
+        if (this.pend?.type === 'path' && this.pend.pts?.length >= 3) return;
+        e.preventDefault(); e.stopPropagation();
+        this.box2 = null; setTool('cursor'); this.paint(); return;
+      }
       // a saved date/price range also goes away with one right-click
       if (tool !== 'cursor' || !this.chart || hideDraw || lockAll) return;
       const [x, y] = this.loc(e), h = this.hit(x, y), l = drawsOf(this.cfg.sym), d = h && l[h.i];
@@ -1393,8 +1407,45 @@ const setCol = (d, v) => { d.c = v; if (d.type === 'fib' || d.type === 'fibx') d
 const STYK = ['c', 'o', 'w', 'ls', 'fc', 'fa', 'fs', 'xl', 'xr', 'pl', 'lv', 'oc', 'bg', 'rv', 'sp', 'sl', 'pc', 'tl', 'lp', 'ud', 'fl', 'lb', 'bd', 'tc', 'sc'];
 const styleOf = d => structuredClone(Object.fromEntries(STYK.filter(k => d[k] != null).map(k => [k, d[k]])));
 S.tpl ||= {}; S.tdef ||= {}; S.rc ||= [];
-const styled = d => { const t = S.tdef[d.type]; if (t) Object.assign(d, structuredClone(t)); return d; };
+const styled = d => {
+  const t = S.tdef[d.type]; if (t) Object.assign(d, structuredClone(t));
+  // a picked scale template keeps applying to every new line / box until another one is picked or it is turned off
+  const k = S.stk, line = LINET.has(d.type), box = BOXT.has(d.type);
+  if (k && (line || box)) { const st = scaleStyle(k[0], line ? k[1] : null); Object.assign(d, structuredClone(st.st)); if (st.txt && !d.txt) d.txt = st.txt; }
+  return d;
+};
 const dashOf = d => { const ls = d.ls ?? (d.ds ? 1 : 0), w = d.w || 1.5; return ls === 1 ? [w * 4, w * 3] : ls === 2 ? [0.1, w * 2.6] : []; };
+/* built-in scale templates (2026-12-20): color = scale (big → small, thicker for bigger), line shape = reading.
+   main count solid, alternate count dashed, CHoCH/BOS thin dotted + label, zones = filled box in the scale color.
+   Colors chosen to stay apart on the dark background and for red-green color blindness. */
+const SCALES = [['월봉', '#ff6b3d', 4], ['주봉', '#f0d43a', 3], ['일봉', '#4fb8ff', 2.5], ['4시간', '#2fd59f', 2], ['1시간↓', '#c58cff', 1.5]];
+const SKINDS = [['메인', 0], ['대안', 1], ['CHoCH', 2], ['BOS', 2]];
+const LINET = new Set(['trend', 'ext', 'ray', 'info', 'angle', 'arrow', 'path', 'hline', 'hray', 'vline', 'crossl', 'arrowm']);
+const BOXT = new Set(['rect', 'ellipse', 'circle', 'tri']);
+const STRUCT_TXT = new Set(['CHoCH', 'BOS']);
+function scaleStyle(si, ki, ty) {
+  const [, c, w] = SCALES[si];
+  if (ki == null) return {n:`${SCALES[si][0]} 박스`, st:{c, o:.7, w:1, fc:c, fa:[.16, .14, .13, .12, .11][si]}};
+  const [kn, ls] = SKINDS[ki];
+  const st = {c, w:ls === 2 ? Math.max(2, Math.round(w * .7)) : w, ls};
+  return {n:`${SCALES[si][0]} · ${kn}`, st, txt:ls === 2 ? kn : null};
+}
+const stkName = () => S.stk ? scaleStyle(S.stk[0], S.stk[1]).n : '';
+const stkNote = () => S.stk ? `<div class="stn"><span class="sw" style="background:${SCALES[S.stk[0]][1]}"></span>새로 그리는 선·박스: <b>${esc(stkName())}</b><button class="ln" data-stoff>고정 끄기</button></div>` : '<div class="stn">칸을 누르면 고른 도형에 적용되고, 그 뒤로 새로 그리는 선·박스도 계속 그 스타일이에요.</div>';
+function renderStk() {
+  for (const c of cells) {
+    let el = c.el.querySelector('.stk');
+    if (!S.stk) { el?.remove(); continue; }
+    if (!el) { el = document.createElement('button'); el.className = 'stk'; el.title = '눌러서 고정 끄기'; el.addEventListener('click', e => { e.stopPropagation(); S.stk = null; save(); renderStk(); toast('스타일 고정을 껐어요. 새로 그리는 선은 기본 스타일이에요.'); }); c.el.appendChild(el); }
+    el.innerHTML = `<span class="sw" style="background:${SCALES[S.stk[0]][1]}"></span>${esc(stkName())} <span class="x">×</span>`;
+  }
+}
+function scaleGrid(ty) {
+  if (LINET.has(ty)) return '<h5>스케일 템플릿 <small style="color:var(--mute);font-weight:400">색 = 스케일, 선 모양 = 해석</small></h5>' + stkNote() + '<div class="stp"><span></span>' + SKINDS.map(k => `<small>${k[0]}</small>`).join('')
+    + SCALES.map((sc, si) => `<span class="rl" style="color:${sc[1]}">${sc[0]}</span>` + SKINDS.map((k, ki) => { const {n, st} = scaleStyle(si, ki); const da = st.ls === 1 ? `stroke-dasharray="${st.w * 4} ${st.w * 3}"` : st.ls === 2 ? `stroke-dasharray="0.1 ${st.w * 2.6}"` : ''; return `<button data-sc="${si},${ki}" title="${esc(n)}"${S.stk && S.stk[0] === si && S.stk[1] === ki ? ' class="on"' : ''}><svg viewBox="0 0 34 12"><path d="M2 6h30" stroke="${sc[1]}" stroke-width="${st.w}" ${da}/></svg></button>`; }).join('')).join('') + '</div><div class="fsp"></div>';
+  if (BOXT.has(ty)) return '<h5>스케일 템플릿</h5>' + stkNote() + '<div class="stp bx">' + SCALES.map((sc, si) => { const {st} = scaleStyle(si); return `<button data-sc="${si}" title="${esc(sc[0])} 박스"${S.stk && S.stk[0] === si ? ' class="on"' : ''}><span class="bxs" style="background:${ca(sc[1], st.fa * 2.2)};border:1px solid ${ca(sc[1], st.o)}"></span>${sc[0]}</button>`; }).join('') + '</div><div class="fsp"></div>';
+  return '';
+}
 const ebp = document.createElement('div'); ebp.className = 'pop ebp'; document.body.appendChild(ebp);
 let ebpK = null;
 addEventListener('pointerdown', e => { if (!e.target.closest('.ebp,.eb')) { ebp.classList.remove('on'); ebpK = null; } }, true);
@@ -1414,7 +1465,7 @@ function openEbp(k, btn) {
   else if (k === 'x') h = '<h5>선 늘이기 · 표시</h5>' + [['xl', '왼쪽으로 늘이기'], ['xr', '오른쪽으로 늘이기'], ['pl', '가격 표시']].map(([kk, n]) => `<button class="ln${d[kk] ? ' on' : ''}" data-px="${kk}"><span class="ck">${d[kk] ? '✓' : ''}</span>${n}</button>`).join('');
   else if (k === 't') {
     const ty = d.type, list = S.tpl[ty] || [];
-    h = `<h5>${esc(TNAME[ty] || ty)} 템플릿</h5>` + (list.map((t, i) => `<div class="tpr"><button class="ln" data-ta="${i}"><span class="sw" style="background:${esc(t.st.c || '#4c9aff')}"></span>${esc(t.n)}</button><button class="ib" data-td="${i}" title="지우기">×</button></div>`).join('') || '<div style="padding:4px 10px 8px;color:var(--mute);font-size:12px">저장한 템플릿이 없어요.</div>')
+    h = scaleGrid(ty) + `<h5>${esc(TNAME[ty] || ty)} 템플릿</h5>` + (list.map((t, i) => `<div class="tpr"><button class="ln" data-ta="${i}"><span class="sw" style="background:${esc(t.st.c || '#4c9aff')}"></span>${esc(t.n)}</button><button class="ib" data-td="${i}" title="지우기">×</button></div>`).join('') || '<div style="padding:4px 10px 8px;color:var(--mute);font-size:12px">저장한 템플릿이 없어요.</div>')
       + `<div class="fsp"></div><button class="ln" data-tsave>지금 스타일을 템플릿으로 저장…</button><button class="ln" data-tdef>기본값으로 (새로 그릴 때 이 스타일)</button>${S.tdef[ty] ? '<button class="ln" data-treset>기본값 처음으로 되돌리기</button>' : ''}`;
   }
   ebp.innerHTML = h; ebp.classList.add('on');
@@ -1431,6 +1482,8 @@ ebp.addEventListener('click', e => {
   else if (D.pl) setAll(d => { d.ls = +D.pl; delete d.ds; });
   else if (D.pf) setAll(d => d.fs = +D.pf);
   else if (D.px) { const on = !all[0][D.px]; setAll(d => { if (on) d[D.px] = 1; else delete d[D.px]; }); openEbp('x', document.querySelector('.eb [data-e="x"]')); return; }
+  else if (D.sc != null) { const [si, ki] = D.sc.split(',').map(Number), t = scaleStyle(si, Number.isNaN(ki) ? null : ki); setAll(d => { for (const kk of STYK) delete d[kk]; delete d.ds; Object.assign(d, structuredClone(t.st)); if (t.txt) d.txt = t.txt; else if (STRUCT_TXT.has(d.txt)) delete d.txt; }); S.stk = [si, Number.isNaN(ki) ? (S.stk?.[1] ?? 0) : ki]; save(); renderStk(); toast(`'${t.n}' 스타일을 적용했어요. 앞으로 새로 그리는 선·박스도 이 스타일이에요.`); }
+  else if (D.stoff != null) { S.stk = null; save(); renderStk(); toast('스타일 고정을 껐어요.'); }
   else if (D.ta) { const t = S.tpl[all[0].type][+D.ta]; setAll(d => { for (const kk of STYK) delete d[kk]; delete d.ds; Object.assign(d, structuredClone(t.st)); }); toast(`'${t.n}' 템플릿을 적용했어요.`); }
   else if (D.td) { S.tpl[all[0].type].splice(+D.td, 1); save(); openEbp('t', document.querySelector('.eb [data-e="t"]')); return; }
   else if (D.tsave != null) { const d = all[0]; textPrompt(n => { if (!n) return; (S.tpl[d.type] ||= []).push({n, st:styleOf(d)}); save(); toast(`'${n}' 템플릿을 저장했어요. 같은 도형을 고르고 템플릿 버튼에서 적용해요.`); }, '', '템플릿 이름'); }
@@ -1621,6 +1674,7 @@ function applyLayout() {
   if (S.active >= n) S.active = 0;
   document.querySelectorAll('#lays .hb').forEach(b => b.classList.toggle('on', b.dataset.l === S.layout));
   setActive(S.active, true);
+  if (typeof renderStk === 'function') renderStk();
 }
 function setActive(i, force) {
   if (i === S.active && !force) return;
@@ -1952,7 +2006,7 @@ async function loadTickers() {
     ALL.forEach(x => TICK[x.s] = x);
     ALL.sort((a, b) => b.q - a.q);
     $('#fInfo').textContent = `거래 가능 심볼 ${ALL.length.toLocaleString()}개`;
-    initAltFolder(); renderWL(); renderSym();
+    initAltFolder(); addZec(); renderWL(); renderSym();
   } catch(e) { toast('Binance 심볼 목록을 받지 못했습니다. 인터넷 연결을 확인하세요.'); }
 }
 const QUOTES = ['USDT','USDC','FDUSD','BTC','ETH','BNB','TRY','EUR','JPY','BRL'];
@@ -1985,6 +2039,13 @@ function initAltFolder() {
   for (const s of top) if (!wfOf(s)) addWatch(s, 'walt');   // coins already in one of your folders stay there
   S.altInit = 2; save();
   toast(`관심목록에 '알트코인' 폴더를 만들고 거래량 상위 ${top.length}개를 넣었어요.`, '되돌리기', () => { Object.assign(S, before); save(); renderWL(); });
+}
+/* one-time: the person asked to add Zcash (2026-12-18). Goes into the '알트코인' folder if it exists. */
+function addZec() {
+  if (S.zecAdd || !ALL.some(x => x.s === 'ZECUSDT')) return;
+  S.zecAdd = 1;
+  if (!S.watch.includes('ZECUSDT')) addWatch('ZECUSDT', S.wf.some(f => f.id === 'walt') ? 'walt' : null);
+  save();
 }
 function renderWL() {
   if (act()) $('#favBtn').classList.toggle('on', S.watch.includes(act().cfg.sym));
