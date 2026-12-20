@@ -292,6 +292,12 @@ footer a{color:var(--mute)}
 .stkn{padding:18px 16px;color:var(--ink);line-height:1.6}.stkn p{color:var(--mute);margin:4px 0 12px}.stkf{display:flex;gap:8px}.stkf .si{flex:1}
 .lk{background:none;border:0;color:var(--acc);cursor:pointer;padding:0 4px;font:inherit}
 .ig{padding:12px 16px;display:grid;gap:6px}
+/* coin heatmap */
+.hmd{width:min(1200px,100%);height:min(820px,90vh);max-height:none}
+.hmc{display:flex;gap:6px;margin-left:12px;font-weight:400}.hmc select{font-size:12px;height:28px}
+.hmw{position:relative;flex:1;min-height:0;margin:0 12px}#hmC{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.hmt{position:absolute;pointer-events:none;display:none;background:rgba(19,19,19,.92);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:var(--shadow);white-space:nowrap;z-index:2}.hmt b{font-size:14px}
+.hml{display:flex;align-items:center;gap:8px;padding:8px 16px 12px;font-size:11px;color:var(--mute)}.hml i{width:180px;height:8px;border-radius:4px;background:linear-gradient(90deg,#c4202e,#801922,#3a1d21,#303030,#1a3326,#056636,#089950)}.hml small{margin-left:auto}
 /* indicator dialog: frosted glass, search on top, categories left, list right */
 .imd{width:min(840px,100%);height:min(638px,86vh);max-height:none;background:rgba(19,19,19,.85);-webkit-backdrop-filter:blur(15px) saturate(1.6);backdrop-filter:blur(15px) saturate(1.6);border:0;box-shadow:0 0 0 1px rgba(140,140,140,.1),0 12px 40px rgba(0,0,0,.45)}
 #indM{background:rgba(0,0,0,.35)}
@@ -357,6 +363,7 @@ footer a{color:var(--mute)}
  aside{height:70dvh}
  .sdlg{padding:0}.sdlg .md{max-height:62dvh}.scb{font-size:13px}.sbody select,.sbody input[type=number],.sbody input[type=text],.sbody input[type=datetime-local]{font-size:16px;height:38px}.sft .btn{height:38px}
  .mb{padding:0;align-items:flex-end}.md{width:100%;max-height:88dvh;border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+ .hmd{height:92dvh}.hmc{margin-left:0}.hmd .mh{flex-wrap:wrap}.hmc select{font-size:14px}
  .ibd{flex-direction:column}.icat{width:auto;flex-direction:row;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto;padding:6px 8px}.icat button{white-space:nowrap;flex:none}.icat small{margin-left:6px}.imd{height:88dvh}
  .ii input{font-size:16px;width:64px}.af input,.af select{font-size:16px}
  .sr{grid-template-columns:32px minmax(0,1.3fr) minmax(0,1fr) 64px;padding:10px 12px}.sr .v{display:none}
@@ -383,6 +390,7 @@ footer a{color:var(--mute)}
     <option value="candle">캔들</option><option value="hollow">빈 캔들</option><option value="ha">하이킨아시</option><option value="bar">바</option><option value="line">라인</option><option value="area">영역</option><option value="base">베이스라인</option>
   </select>
   <button class="hb" id="indBtn"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 4 8-9"/><path d="M3 21h18"/></svg><span class="hbt">지표</span></button>
+  <button class="hb" id="hmBtn" title="코인 히트맵"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="10" height="9" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="15" y="11" width="6" height="9" rx="1"/><rect x="3" y="15" width="10" height="5" rx="1"/></svg><span class="hbt">히트맵</span></button>
   <button class="hb" id="alertBtn"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="hbt">알림</span></button>
   <button class="hb" id="rpBtn" title="바 리플레이 (과거 차트를 한 봉씩 다시 보기)"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M10.5 9.5l4 2.5-4 2.5z"/></svg><span class="hbt">리플레이</span></button>
   <div class="sep"></div>
@@ -449,6 +457,14 @@ footer a{color:var(--mute)}
   <div class="mh">지표<button class="cl" data-close>×</button></div>
   <div class="isr"><input class="si" id="indQ" placeholder="지표 검색 (이름이나 영문 약자)" autocomplete="off"></div>
   <div class="ibd"><nav class="icat" id="indCat"></nav><div class="ml"><div id="indOn" class="ion"></div><div class="av" id="indAv"></div></div></div>
+</div></div>
+
+<div class="mb" id="hmM"><div class="md hmd">
+  <div class="mh">코인 히트맵 <small style="color:var(--mute);font-weight:400;font-size:12px">바이낸스 USDT · 24시간</small>
+    <div class="hmc"><select class="hb" id="hmN"><option value="50">상위 50</option><option value="100" selected>상위 100</option><option value="200">상위 200</option></select><select class="hb" id="hmSz"><option value="q">크기: 거래대금</option><option value="eq">크기: 모두 같게</option></select><select class="hb" id="hmG"><option value="all">전체</option><option value="watch">관심종목만</option></select></div>
+    <button class="cl" data-close>×</button></div>
+  <div class="hmw"><canvas id="hmC"></canvas><div class="hmt" id="hmT"></div></div>
+  <div class="hml"><span>-3%</span><i></i><span>+3%</span><small id="hmI"></small></div>
 </div></div>
 
 <div class="mb" id="acM"><div class="md" style="width:min(440px,100%)">
@@ -2332,6 +2348,52 @@ $('#symL').addEventListener('click', e => {
 document.querySelectorAll('.mb').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('on'); }));
 
 /* ---------- indicators dialog ---------- */
+/* ---------- coin heatmap: tiles sized by 24h quote volume (squarified treemap), colored by 24h change; tap a tile to open its chart ---------- */
+const hmCol = p => p >= 3 ? '#089950' : p >= 1 ? '#056636' : p > 0 ? '#1a3326' : p === 0 ? '#303030' : p > -1 ? '#3a1d21' : p > -3 ? '#801922' : '#c4202e';
+function squarify(items, x, y, w, h) {
+  const out = [], tot = items.reduce((p, q) => p + q.v, 0); if (!tot || w <= 0 || h <= 0) return out;
+  const sc = w * h / tot; let rest = items.map(it => ({...it, a:it.v * sc}));
+  const worst = (row, len) => { const s = row.reduce((p, q) => p + q.a, 0), mx = Math.max(...row.map(q => q.a)), mn = Math.min(...row.map(q => q.a)); return Math.max(len * len * mx / (s * s), s * s / (len * len * mn)); };
+  while (rest.length) {
+    const len = Math.min(w, h); let row = [rest[0]], k = 1;
+    while (k < rest.length && worst(row.concat(rest[k]), len) <= worst(row, len)) { row.push(rest[k]); k++; }
+    rest = rest.slice(k); const s = row.reduce((p, q) => p + q.a, 0);
+    if (w >= h) { const cw = s / h; let cy = y; for (const r of row) { const ch = r.a / cw; out.push({...r, x, y:cy, w:cw, h:ch}); cy += ch; } x += cw; w -= cw; }
+    else { const ch = s / w; let cx = x; for (const r of row) { const cw = r.a / ch; out.push({...r, x:cx, y, w:cw, h:ch}); cx += cw; } y += ch; h -= ch; }
+  }
+  return out;
+}
+let hmTiles = [];
+function drawHeatmap() {
+  const cv = $('#hmC'), box = cv.parentElement, dpr = devicePixelRatio || 1, W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
+  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  const n = +$('#hmN').value, eq = $('#hmSz').value === 'eq', wl = $('#hmG').value === 'watch';
+  let list = ALL.filter(x => wl ? S.watch.includes(x.s) && !isStk(x.s) : (isAlt(x.s) || x.s === 'BTCUSDT' || x.s === 'ETHUSDT')).sort((a, b) => b.q - a.q).slice(0, n);
+  list = list.map(x => { const t = TICK[x.s] || x, p = t.o ? (t.c - t.o) / t.o * 100 : (x.P || 0); return {s:x.s, v:eq ? 1 : Math.max(x.q, 1), p, c:t.c, q:x.q}; });
+  hmTiles = squarify(list, 0, 0, W, H);
+  const FONT = '-apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+  for (const t of hmTiles) {
+    c.fillStyle = hmCol(+t.p.toFixed(2)); c.fillRect(t.x + .5, t.y + .5, Math.max(0, t.w - 1), Math.max(0, t.h - 1));
+    const m = Math.min(t.w, t.h); if (m < 22) continue;
+    const fs = m > 160 ? 24 : m > 100 ? 18 : m > 60 ? 14 : m > 36 ? 12 : 11, [b] = splitSym(t.s);
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `600 ${fs}px ${FONT}`;
+    const cx = t.x + t.w / 2, cy = t.y + t.h / 2;
+    let f = fs; c.font = `600 ${f}px ${FONT}`; while (f > 9 && c.measureText(b).width > t.w - 6) { f--; c.font = `600 ${f}px ${FONT}`; }
+    if (c.measureText(b).width > t.w - 4) continue;
+    const f2 = Math.max(9, f * .75); c.font = `${f2}px ${FONT}`; const pw = c.measureText(pct(t.p)).width;
+    if (t.h > f * 2.6 && pw <= t.w - 4) { c.font = `600 ${f}px ${FONT}`; c.fillText(b, cx, cy - f * .45); c.font = `${f2}px ${FONT}`; c.fillText(pct(t.p), cx, cy + f * .6); }
+    else { c.font = `600 ${f}px ${FONT}`; c.fillText(b, cx, cy); }
+  }
+  $('#hmI').textContent = `${hmTiles.length}개 · 칸 크기 ${eq ? '모두 같게' : '24시간 거래대금'} · 색 24시간 등락률`;
+}
+const hmAt = e => { const r = $('#hmC').getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return [hmTiles.find(t => x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h), x, y]; };
+$('#hmBtn').addEventListener('click', () => { $('#hmM').classList.add('on'); drawHeatmap(); loadTickers().then(() => $('#hmM').classList.contains('on') && drawHeatmap()); });
+['hmN', 'hmSz', 'hmG'].forEach(id => $('#' + id).addEventListener('change', drawHeatmap));
+addEventListener('resize', () => { if ($('#hmM').classList.contains('on')) drawHeatmap(); });
+setInterval(() => { if ($('#hmM').classList.contains('on') && !document.hidden) drawHeatmap(); }, 3000);
+$('#hmC').addEventListener('pointermove', e => { const [t, x, y] = hmAt(e), tt = $('#hmT'); if (!t) { tt.style.display = 'none'; return; } const [b, q] = splitSym(t.s); tt.innerHTML = `<b>${esc(b)}</b><small style="color:var(--mute)">/${esc(q)}</small><br>${fp(t.c, t.s)} · <span class="${cls(t.p)}">${pct(t.p)}</span><br><span style="color:var(--mute)">24시간 거래대금 ${(t.q / 1e6).toLocaleString(undefined, {maximumFractionDigits:1})}M USDT</span>`; tt.style.display = 'block'; const bw = tt.offsetWidth, W = $('#hmC').clientWidth; tt.style.left = Math.min(x + 14, W - bw - 4) + 'px'; tt.style.top = (y + 14) + 'px'; });
+$('#hmC').addEventListener('pointerleave', () => $('#hmT').style.display = 'none');
+$('#hmC').addEventListener('click', e => { const [t] = hmAt(e); if (!t) return; $('#hmM').classList.remove('on'); setCfg({sym:t.s}); });
 const ICAT = [['all', '전체'], ['fav', '즐겨찾기'], ['on', '적용됨'], ['trend', '추세'], ['mom', '모멘텀'], ['volu', '거래량'], ['vola', '변동성']];
 const ICATOF = {vol:['volu'], sma:['trend'], ema:['trend'], wma:['trend'], bb:['vola', 'trend'], vwap:['volu', 'trend'], st:['trend'], ichi:['trend'], rsi:['mom'], macd:['mom', 'trend'], stoch:['mom'], atr:['vola'], obv:['volu'], cci:['mom'], adx:['trend', 'mom'], sar:['trend'], srsi:['mom'], kc:['vola', 'trend'], dc:['vola', 'trend'], mfi:['volu', 'mom'], piv:['trend'], vp:['volu']};
 let indCat = 'all';
