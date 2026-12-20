@@ -699,6 +699,40 @@ const IND = {
   stoch:{name:'스토캐스틱', d:'Stochastic', pane:'new', pn:['%K','스무딩','%D'], dp:[14,3,3], lv:[80,20], calc:(b,[n,sm,dd]) => { const raw = b.map((_, i) => { if (i < n-1) return null; let h = -Infinity, l = Infinity; for (let j = i-n+1; j <= i; j++) { h = Math.max(h, b[j].high); l = Math.min(l, b[j].low); } return h === l ? 50 : (b[i].close - l) / (h - l) * 100; }); const k = smaA(raw, sm), d = smaA(k, dd); return [L('%K', S2(b,k), '#4c9aff'), L('%D', S2(b,d), '#ff7a59')]; }},
   atr:{name:'ATR', d:'Average True Range', pane:'new', pn:['기간'], dp:[14], calc:(b,[n]) => [L('ATR '+n, S2(b, rmaA(trA(b), n)), '#2ec4b6')]},
   obv:{name:'OBV', d:'On-Balance Volume', pane:'new', pn:[], calc:b => { let v = 0; return [L('OBV', b.map((x,i) => { if (i) v += x.close > b[i-1].close ? x.volume : x.close < b[i-1].close ? -x.volume : 0; return {time:x.time, value:v}; }), '#f5b74a')]; }},
+  adx:{name:'ADX / DMI', d:'Average Directional Index', pane:'new', pn:['기간'], dp:[14], lv:[25], calc:(b,[n]) => {
+    const pdm = [0], mdm = [0]; for (let i = 1; i < b.length; i++) { const up = b[i].high - b[i-1].high, dn = b[i-1].low - b[i].low; pdm.push(up > dn && up > 0 ? up : 0); mdm.push(dn > up && dn > 0 ? dn : 0); }
+    const tr = rmaA(trA(b), n), p = rmaA(pdm, n), m = rmaA(mdm, n);
+    const pdi = tr.map((t, i) => t && p[i] != null ? 100 * p[i] / t : null), mdi = tr.map((t, i) => t && m[i] != null ? 100 * m[i] / t : null);
+    const dx = pdi.map((v, i) => v == null || mdi[i] == null || v + mdi[i] === 0 ? null : 100 * Math.abs(v - mdi[i]) / (v + mdi[i]));
+    return [L('ADX', S2(b, rmaA(dx, n)), '#ff9800', {w:2}), L('+DI', S2(b, pdi), '#089981', {w:1}), L('-DI', S2(b, mdi), '#f23645', {w:1})]; }},
+  sar:{name:'파라볼릭 SAR', d:'Parabolic SAR', pane:'main', pn:['시작','증가','최대'], dp:[0.02, 0.02, 0.2], calc:(b,[st, inc, mx]) => {
+    const o = Array(b.length).fill(null); if (b.length < 3) return [];
+    let up = b[1].close >= b[0].close, af = st, ep = up ? b[0].high : b[0].low, sar = up ? b[0].low : b[0].high;
+    for (let i = 1; i < b.length; i++) {
+      sar = sar + af * (ep - sar);
+      if (up) { sar = Math.min(sar, b[i-1].low, b[Math.max(0, i-2)].low); if (b[i].low < sar) { up = false; sar = ep; ep = b[i].low; af = st; } else if (b[i].high > ep) { ep = b[i].high; af = Math.min(mx, af + inc); } }
+      else { sar = Math.max(sar, b[i-1].high, b[Math.max(0, i-2)].high); if (b[i].high > sar) { up = true; sar = ep; ep = b[i].high; af = st; } else if (b[i].low < ep) { ep = b[i].low; af = Math.min(mx, af + inc); } }
+      o[i] = sar;
+    }
+    return [L('SAR', S2(b, o), '#2962ff', {dots:1})]; }},
+  srsi:{name:'스토캐스틱 RSI', d:'Stochastic RSI', pane:'new', pn:['RSI','스토캐스틱','%K','%D'], dp:[14, 14, 3, 3], lv:[80, 20], calc:(b,[rn, sn, kn, dn]) => {
+    const g = [null], l = [null]; for (let i = 1; i < b.length; i++) { const d = b[i].close - b[i-1].close; g.push(Math.max(d, 0)); l.push(Math.max(-d, 0)); }
+    const ag = rmaA(g, rn), al = rmaA(l, rn), r = ag.map((v, i) => v == null ? null : al[i] === 0 ? 100 : 100 - 100 / (1 + v / al[i]));
+    const st = r.map((v, i) => { if (v == null || i < sn - 1) return null; let h = -Infinity, lo = Infinity; for (let j = i - sn + 1; j <= i; j++) { if (r[j] == null) return null; h = Math.max(h, r[j]); lo = Math.min(lo, r[j]); } return h === lo ? 50 : (v - lo) / (h - lo) * 100; });
+    const k = smaA(st, kn), d = smaA(k, dn); return [L('%K', S2(b, k), '#2962ff'), L('%D', S2(b, d), '#ff9800')]; }},
+  kc:{name:'켈트너 채널', d:'Keltner Channels', pane:'main', pn:['기간','ATR 기간','배수'], dp:[20, 10, 2], calc:(b,[n, an, k]) => { const m = emaA(b.map(x => x.close), n), a = rmaA(trA(b), an); return [L('상단', S2(b, m.map((v, i) => v == null || a[i] == null ? null : v + k * a[i])), '#26a69a', {w:1}), L('기준', S2(b, m), '#26a69a', {w:1, dash:2}), L('하단', S2(b, m.map((v, i) => v == null || a[i] == null ? null : v - k * a[i])), '#26a69a', {w:1})]; }},
+  dc:{name:'돈치안 채널', d:'Donchian Channels', pane:'main', pn:['기간'], dp:[20], calc:(b,[n]) => { const hi = [], lo = []; for (let i = 0; i < b.length; i++) { if (i < n - 1) { hi.push(null); lo.push(null); continue; } let h = -Infinity, l = Infinity; for (let j = i - n + 1; j <= i; j++) { h = Math.max(h, b[j].high); l = Math.min(l, b[j].low); } hi.push(h); lo.push(l); } return [L('상단', S2(b, hi), '#2962ff', {w:1}), L('중간', S2(b, hi.map((v, i) => v == null ? null : (v + lo[i]) / 2)), '#ff9800', {w:1, dash:2}), L('하단', S2(b, lo), '#2962ff', {w:1})]; }},
+  mfi:{name:'MFI', d:'Money Flow Index', pane:'new', pn:['기간'], dp:[14], lv:[80, 20], calc:(b,[n]) => { const tp = b.map(x => (x.high + x.low + x.close) / 3), o = tp.map((_, i) => { if (i < n) return null; let p = 0, m = 0; for (let j = i - n + 1; j <= i; j++) { const f = tp[j] * b[j].volume; if (tp[j] > tp[j-1]) p += f; else if (tp[j] < tp[j-1]) m += f; } return m === 0 ? 100 : 100 - 100 / (1 + p / m); }); return [L('MFI ' + n, S2(b, o), '#ff9800')]; }},
+  piv:{name:'피벗 포인트', d:'Pivot Points (Classic)', pane:'main', pn:[], calc:b => {
+    // previous day's high/low/close (previous week's on daily bars and above)
+    const big = b.length > 1 && b[1].time - b[0].time >= 86400, key = x => big ? Math.floor((x.ms / 864e5 + 3) / 7) : Math.floor(x.ms / 864e5);
+    const out = {P:[], R1:[], S1:[], R2:[], S2:[]}; let cur = null, prev = null, k0 = null;
+    for (const x of b) { const k = key(x); if (k !== k0) { prev = cur; cur = {h:x.high, l:x.low, c:x.close}; k0 = k; } else { cur.h = Math.max(cur.h, x.high); cur.l = Math.min(cur.l, x.low); cur.c = x.close; }
+      if (!prev) continue; const P = (prev.h + prev.l + prev.c) / 3, v = {P, R1:2 * P - prev.l, S1:2 * P - prev.h, R2:P + (prev.h - prev.l), S2:P - (prev.h - prev.l)};
+      for (const n of Object.keys(out)) out[n].push({time:x.time, value:v[n]}); }
+    const col = {P:'#ff9800', R1:'#f23645', R2:'#f23645', S1:'#089981', S2:'#089981'};
+    return Object.keys(out).map(n => L(n, out[n], col[n], {w:1, step:1})); }},
+  vp:{name:'볼륨 프로파일 (보이는 구간)', d:'Volume Profile · 매물대', pane:'main', pn:['칸 수','너비 %'], dp:[24, 30], calc:() => []},
   cci:{name:'CCI', d:'Commodity Channel Index', pane:'new', pn:['기간'], dp:[20], lv:[100,-100], calc:(b,[n]) => { const tp = b.map(x => (x.high+x.low+x.close)/3), m = smaA(tp, n); return [L('CCI '+n, S2(b, tp.map((v,i) => { if (m[i]==null) return null; let md = 0; for (let j = i-n+1; j <= i; j++) md += Math.abs(tp[j]-m[i]); md /= n; return md ? (v-m[i])/(0.015*md) : 0; })), '#a3e635')]; }}
 };
 
@@ -957,7 +991,7 @@ class Cell {
         } else {
           const color = o.color || PAL[ci++ % PAL.length];
           o.color = color;
-          s = ch.addSeries(LC.LineSeries, {color, lineWidth:o.w || (def.pane === 'main' ? 1.5 : 1.5), lineStyle:o.dash || 0, priceLineVisible:false, lastValueVisible:def.pane !== 'main', crosshairMarkerVisible:false, priceFormat:def.pane === 'main' ? pf : {type:'price', precision:2, minMove:0.01}, lineType:0}, pi);
+          s = ch.addSeries(LC.LineSeries, {color, lineWidth:o.w || (def.pane === 'main' ? 1.5 : 1.5), lineStyle:o.dash || 0, priceLineVisible:false, lastValueVisible:def.pane !== 'main', crosshairMarkerVisible:false, priceFormat:def.pane === 'main' ? pf : {type:'price', precision:2, minMove:0.01}, lineType:o.step ? 1 : 0, lineVisible:!o.dots, pointMarkersVisible:!!o.dots, pointMarkersRadius:o.dots ? 1.5 : undefined}, pi);
         }
         s.setData(o.data); if (hideInd || ind.hd) s.applyOptions({visible:false});
         group.list.push({s, o});
@@ -1276,6 +1310,27 @@ class Cell {
     if (ids.length) { select(this, null, ids); toast(`도형 ${ids.length}개를 선택했어요. 끌면 함께 움직이고, 아래 막대에서 묶을 수 있어요.`); }
   }
   /* --- painting --- */
+  // volume profile of the visible bars: volume per price row (up part green, down part red), longest row = POC, 70% value area shaded
+  paintVP(c, W, H) {
+    const ind = this.cfg.inds.find(x => x.k === 'vp'); if (!ind || hideInd || ind.hd || !this.bars.length) return;
+    const r = this.chart.timeScale().getVisibleLogicalRange(); if (!r) return;
+    const n = this.vn || this.bars.length, i0 = Math.max(0, Math.floor(r.from)), i1 = Math.min(n - 1, Math.ceil(r.to)); if (i1 <= i0) return;
+    const rows = Math.max(6, Math.min(200, Math.round(ind.p[0] || 24))), wp = Math.max(5, Math.min(90, ind.p[1] || 30)) / 100;
+    let lo = Infinity, hi = -Infinity; for (let i = i0; i <= i1; i++) { const b = this.bars[i]; lo = Math.min(lo, b.low); hi = Math.max(hi, b.high); }
+    if (!(hi > lo)) return; const st = (hi - lo) / rows, U = Array(rows).fill(0), D = Array(rows).fill(0);
+    for (let i = i0; i <= i1; i++) { const b = this.bars[i], a = Math.max(0, Math.floor((b.low - lo) / st)), z = Math.min(rows - 1, Math.floor((b.high - lo) / st)), v = (b.volume || 0) / (z - a + 1); for (let k = a; k <= z; k++) (b.close >= b.open ? U : D)[k] += v; }
+    const T = U.map((u, k) => u + D[k]), mx = Math.max(...T); if (!mx) return;
+    const poc = T.indexOf(mx), tot = T.reduce((p, q) => p + q, 0); let va = new Set([poc]), acc = T[poc], a = poc, z = poc;
+    while (acc < tot * .7 && (a > 0 || z < rows - 1)) { const dn = a > 0 ? T[a - 1] : -1, up = z < rows - 1 ? T[z + 1] : -1; if (up >= dn) { z++; acc += T[z]; va.add(z); } else { a--; acc += T[a]; va.add(a); } }
+    const maxW = W * wp; c.save();
+    for (let k = 0; k < rows; k++) {
+      const y1 = this.Y(lo + k * st), y2 = this.Y(lo + (k + 1) * st); if (y1 == null || y2 == null) continue;
+      const top = Math.min(y1, y2) + .5, h = Math.max(1, Math.abs(y2 - y1) - 1), wu = maxW * U[k] / mx, wd = maxW * D[k] / mx, al = va.has(k) ? .55 : .28;
+      c.globalAlpha = al; c.fillStyle = C.up; c.fillRect(W - wu - wd, top, wu, h); c.fillStyle = C.dn; c.fillRect(W - wd, top, wd, h);
+    }
+    const yp = this.Y(lo + (poc + .5) * st); if (yp != null) { c.globalAlpha = .9; c.strokeStyle = '#ff9800'; c.lineWidth = 1; c.setLineDash([]); c.beginPath(); c.moveTo(0, yp); c.lineTo(W, yp); c.stroke(); tag(c, 'POC ' + fp(lo + (poc + .5) * st, this.cfg.sym), 6, yp, '#ff9800', 'left', 10); }
+    c.restore();
+  }
   paint() {
     if (!this.chart) return;
     const c = this.ctx, dpr = devicePixelRatio || 1, W = this.chart.timeScale().width();
@@ -1286,6 +1341,7 @@ class Cell {
     c.font = '11px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,"Apple SD Gothic Neo","Malgun Gothic",sans-serif'; c.lineWidth = 1.5; c.lineCap = 'round'; c.lineJoin = 'round';
     const sym = this.cfg.sym;
     if (!this.rp) for (const a of S.alerts) if (a.sym === sym && a.on && a.kind === 'price') { const y = this.Y(a.p); if (y == null) continue; c.setLineDash([2, 4]); c.strokeStyle = '#f5b74a'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); c.setLineDash([]); tag(c, '🔔 ' + fp(a.p, sym), W - 4, y, '#f5b74a', 'right'); }
+    this.paintVP(c, W, H);
     if (S.cur === 'dot' && tool === 'cursor' && this.mxy && this.mxy[0] < W && this.mxy[1] < H) { c.fillStyle = '#d8dee7'; c.beginPath(); c.arc(this.mxy[0], this.mxy[1], 3, 0, 7); c.fill(); }
     c.lineWidth = 1.5;
     if (this.box2) { const b = this.box2; c.save(); c.fillStyle = 'rgba(41,98,255,.12)'; c.strokeStyle = C.acc; c.setLineDash([4, 3]); c.lineWidth = 1; c.fillRect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0)); c.strokeRect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0)); c.restore(); }
@@ -2277,7 +2333,7 @@ document.querySelectorAll('.mb').forEach(m => m.addEventListener('click', e => {
 
 /* ---------- indicators dialog ---------- */
 const ICAT = [['all', '전체'], ['fav', '즐겨찾기'], ['on', '적용됨'], ['trend', '추세'], ['mom', '모멘텀'], ['volu', '거래량'], ['vola', '변동성']];
-const ICATOF = {vol:['volu'], sma:['trend'], ema:['trend'], wma:['trend'], bb:['vola', 'trend'], vwap:['volu', 'trend'], st:['trend'], ichi:['trend'], rsi:['mom'], macd:['mom', 'trend'], stoch:['mom'], atr:['vola'], obv:['volu'], cci:['mom']};
+const ICATOF = {vol:['volu'], sma:['trend'], ema:['trend'], wma:['trend'], bb:['vola', 'trend'], vwap:['volu', 'trend'], st:['trend'], ichi:['trend'], rsi:['mom'], macd:['mom', 'trend'], stoch:['mom'], atr:['vola'], obv:['volu'], cci:['mom'], adx:['trend', 'mom'], sar:['trend'], srsi:['mom'], kc:['vola', 'trend'], dc:['vola', 'trend'], mfi:['volu', 'mom'], piv:['trend'], vp:['volu']};
 let indCat = 'all';
 function renderIndM() {
   const cfg = act().cfg, q = ($('#indQ').value || '').trim().toLowerCase(); S.indFav ||= [];
@@ -2285,7 +2341,7 @@ function renderIndM() {
   for (const k of Object.keys(IND)) for (const c of ICATOF[k] || []) cnt[c] = (cnt[c] || 0) + 1;
   $('#indCat').innerHTML = ICAT.map(([k, n]) => `<button data-cat="${k}" class="${indCat === k && !q ? 'on' : ''}">${n}<small>${cnt[k] || 0}</small></button>`).join('');
   const showOn = indCat === 'on' && !q;
-  $('#indOn').innerHTML = showOn ? (cfg.inds.map((x, i) => { const d = IND[x.k]; return `<div class="ii"><b>${esc(d.name)} <span style="color:var(--mute);font-weight:400">${esc(d.d)}</span></b>${d.pn.map((n, j) => `<label>${esc(n)}<input type="number" min="1" step="any" data-i="${i}" data-j="${j}" value="${x.p[j]}"></label>`).join('')}<button class="btn" data-del="${i}">삭제</button></div>`; }).join('') || '<div class="iem">아직 적용한 지표가 없어요.</div>') : '';
+  $('#indOn').innerHTML = showOn ? (cfg.inds.map((x, i) => { const d = IND[x.k]; return `<div class="ii"><b>${esc(d.name)} <span style="color:var(--mute);font-weight:400">${esc(d.d)}</span></b>${d.pn.map((n, j) => `<label>${esc(n)}<input type="number" min="0" step="any" data-i="${i}" data-j="${j}" value="${x.p[j]}"></label>`).join('')}<button class="btn" data-del="${i}">삭제</button></div>`; }).join('') || '<div class="iem">아직 적용한 지표가 없어요.</div>') : '';
   let ks = Object.keys(IND);
   if (q) ks = ks.filter(k => (IND[k].name + ' ' + IND[k].d + ' ' + k).toLowerCase().includes(q));
   else if (indCat === 'fav') ks = ks.filter(k => S.indFav.includes(k));
