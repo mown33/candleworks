@@ -1181,13 +1181,15 @@ class Cell {
     const origs = ids.map(k => JSON.parse(JSON.stringify(list[k])));
     const l0 = this.chart.timeScale().coordinateToLogical(x), p0 = this.main.coordinateToPrice(y);
     // move by whole bars but keep each point's spot inside its bar, so a drawing made on a smaller timeframe doesn't get squashed onto bar edges
-    const shift = (p, dl, dp) => p && ({t:dl ? this.timeAtF(this.logOf(p.t + TZ) + dl) - TZ : p.t, p:p.p + dp});
+    // price moves by the same number of pixels for every point (not the same amount of money), so the shape holds on a log scale too
+    const shiftP = (pr, dy) => { if (!dy) return pr; const y = this.Y(pr); const q = y == null ? null : this.main.coordinateToPrice(y + dy); return q != null && q > 0 ? q : pr; };
+    const shift = (p, dl, dy) => p && ({t:dl ? this.timeAtF(this.logOf(p.t + TZ) + dl) - TZ : p.t, p:shiftP(p.p, dy)});
     const mv = ev => {
       modKey = ev.ctrlKey || ev.metaKey;
       const [mx, my] = this.loc(ev);
       if (h.key) { const d = list[h.i], pt = this.toPt(mx, my); if (!pt || !d) return; if (d.type === 'pos' && h.key === 'e') d.e = {t:d.a.t, p:pt.p}; else if (h.key[0] === 'p' && d.pts) d.pts[+h.key.slice(1)] = pt; else d[h.key] = pt; if (d.type === 'pos' && h.key === 'a') d.e = {t:pt.t, p:d.e.p}; return; }
       const l1 = this.chart.timeScale().coordinateToLogical(mx), p1 = this.main.coordinateToPrice(my); if (l1 == null || p1 == null) return;
-      const dl = Math.round(l1 - l0), dp = p1 - p0;
+      const dl = Math.round(l1 - l0), dp = my - y;
       ids.forEach((k, n) => { const d = list[k], o = origs[n]; if (!d) return; for (const kk of ['a', 'b', 'e']) if (o[kk]) d[kk] = shift(o[kk], dl, dp); if (o.pts) d.pts = o.pts.map(q => shift(q, dl, dp)); });
     };
     const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); save(); setTimeout(() => this.block = false, 0); };
@@ -1415,10 +1417,11 @@ const styled = d => {
   return d;
 };
 const dashOf = d => { const ls = d.ls ?? (d.ds ? 1 : 0), w = d.w || 1.5; return ls === 1 ? [w * 4, w * 3] : ls === 2 ? [0.1, w * 2.6] : []; };
-/* built-in scale templates (2026-12-20): color = scale (big → small, thicker for bigger), line shape = reading.
+/* built-in scale templates (2026-12-20): color = scale (big → small, same width for all), line shape = reading.
    main count solid, alternate count dashed, CHoCH/BOS thin dotted + label, zones = filled box in the scale color.
    Colors chosen to stay apart on the dark background and for red-green color blindness. */
-const SCALES = [['월봉', '#ff6b3d', 4], ['주봉', '#f0d43a', 3], ['일봉', '#4fb8ff', 2.5], ['4시간', '#2fd59f', 2], ['1시간↓', '#c58cff', 1.5]];
+// same thin width for every scale (the person asked: no thick lines); color tells the scale apart
+const SCALES = [['월봉', '#ff6b3d', 1.5], ['주봉', '#f0d43a', 1.5], ['일봉', '#4fb8ff', 1.5], ['4시간', '#2fd59f', 1.5], ['1시간↓', '#c58cff', 1.5]];
 const SKINDS = [['메인', 0], ['대안', 1], ['CHoCH', 2], ['BOS', 2]];
 const LINET = new Set(['trend', 'ext', 'ray', 'info', 'angle', 'arrow', 'path', 'hline', 'hray', 'vline', 'crossl', 'arrowm']);
 const BOXT = new Set(['rect', 'ellipse', 'circle', 'tri']);
@@ -1427,7 +1430,7 @@ function scaleStyle(si, ki, ty) {
   const [, c, w] = SCALES[si];
   if (ki == null) return {n:`${SCALES[si][0]} 박스`, st:{c, o:.7, w:1, fc:c, fa:[.16, .14, .13, .12, .11][si]}};
   const [kn, ls] = SKINDS[ki];
-  const st = {c, w:ls === 2 ? Math.max(2, Math.round(w * .7)) : w, ls};
+  const st = {c, w, ls};
   return {n:`${SCALES[si][0]} · ${kn}`, st, txt:ls === 2 ? kn : null};
 }
 const stkName = () => S.stk ? scaleStyle(S.stk[0], S.stk[1]).n : '';
