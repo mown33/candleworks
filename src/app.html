@@ -241,6 +241,11 @@ aside{grid-row:2;border-left:1px solid var(--line);background:var(--panel);displ
 .tr span:not(:first-child){text-align:right}.tr span:last-child{color:var(--mute)}
 .info{padding:12px;border-top:1px solid var(--line);flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:12px}
 .info small{color:var(--mute);display:block;font-size:11px}
+.perf{padding:10px 12px 12px;border-top:1px solid var(--line);flex:none;font-size:12px}.perf:empty{display:none}
+.perf h6{margin:0 0 6px;font-size:11px;color:var(--mute);font-weight:600}
+.pfg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.pfg div{background:var(--panel2);border-radius:4px;padding:5px 6px;text-align:center}.pfg small{display:block;color:var(--mute);font-size:10.5px}.pfg b{font-size:12.5px;font-weight:600}
+.p52{margin-top:10px}.p52 .bar{position:relative;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--dn),var(--line2),var(--up));margin:6px 0 4px}.p52 .bar i{position:absolute;top:-4px;width:2px;height:12px;background:var(--ink);border-radius:1px;transform:translateX(-1px)}
+.p52 .lh{display:flex;justify-content:space-between;color:var(--mute);font-size:11px}
 footer{grid-column:1/-1;border-top:1px solid var(--line);background:var(--panel);display:flex;align-items:center;gap:14px;padding:0 12px;color:var(--mute);font-size:11px;white-space:nowrap;overflow:hidden}
 footer a{color:var(--mute)}
 /* modal */
@@ -423,6 +428,7 @@ footer a{color:var(--mute)}
     <div class="pane ob" id="p-ob"><div class="hd" style="grid-template-columns:repeat(3,minmax(0,1fr))"><span>가격</span><span>수량</span><span>누적</span></div><div id="asks"></div><div class="spr" id="spr">—</div><div id="bids"></div></div>
     <div class="pane" id="p-tr"><div class="hd" style="grid-template-columns:repeat(3,minmax(0,1fr))"><span>가격</span><span>수량</span><span>시간</span></div><div id="trs"></div></div>
     <div class="info" id="info"></div>
+    <div class="perf" id="perf"></div>
   </div>
   <div class="page" id="pg-al">
     <div class="tabs" id="alTabs"><button data-t="list" class="on">얼러트</button><button data-t="log">기록</button></div>
@@ -2516,9 +2522,33 @@ function toast(t, btn, fn) {
 
 /* ---------- side panel: order book, trades, 24h stats ---------- */
 let sideUn = [], sideSym = null, book = null, trades = [], bookT = 0, trT = 0;
+/* symbol summary: returns over 1W/1M/3M/6M/YTD/1Y and the 52-week range, from daily bars (cached 10 min per symbol) */
+const PERF = {};
+async function loadPerf(sym) {
+  const hit = PERF[sym]; if (hit && Date.now() - hit.at < 6e5) { renderPerf(sym); return; }
+  try {
+    let bars;
+    if (isStk(sym)) bars = (await stkK(sym, '1d', 0, false)).map(toBar);
+    else bars = (await api(`/api/v3/klines?symbol=${sym}&interval=1d&limit=400`)).map(toBar);
+    PERF[sym] = {at:Date.now(), bars};
+  } catch(e) { PERF[sym] = {at:Date.now(), bars:[]}; }
+  renderPerf(sym);
+}
+function renderPerf(sym) {
+  if (sym !== sideSym) return; const el = $('#perf'), d = PERF[sym]; if (!d || d.bars.length < 2) { el.innerHTML = ''; return; }
+  const B = d.bars, cur = TICK[sym]?.c || B.at(-1).close, now = Date.now();
+  const before = ms => { let r = null; for (const b of B) { if (b.ms <= ms) r = b; else break; } return r; };
+  const ret = ref => ref ? (cur / ref.close - 1) * 100 : null;
+  const jan1 = new Date(new Date().getFullYear(), 0, 1).getTime();
+  const R = [['1주', ret(before(now - 7 * 864e5))], ['1달', ret(before(now - 30 * 864e5))], ['3달', ret(before(now - 91 * 864e5))], ['6달', ret(before(now - 182 * 864e5))], ['올해', ret(before(jan1 - 1))], ['1년', ret(before(now - 365 * 864e5))]];
+  const yr = B.filter(b => b.ms >= now - 365 * 864e5), hi = Math.max(...yr.map(b => b.high), cur), lo = Math.min(...yr.map(b => b.low), cur), pos = hi > lo ? (cur - lo) / (hi - lo) * 100 : 50;
+  const full = B[0].ms <= now - 360 * 864e5;
+  el.innerHTML = `<h6>기간별 수익률</h6><div class="pfg">${R.map(([n, v]) => `<div><small>${n}</small><b class="${v == null ? '' : cls(v)}">${v == null ? '—' : pct(v)}</b></div>`).join('')}</div>`
+    + `<div class="p52"><h6>${full ? '52주' : '상장 후'} 최고·최저</h6><div class="bar"><i style="left:${pos.toFixed(1)}%"></i></div><div class="lh"><span>${fp(lo, sym)}</span><span>최고에서 ${pct((cur / hi - 1) * 100)}</span><span>${fp(hi, sym)}</span></div></div>`;
+}
 function bindSide() {
   const s = act()?.cfg.sym; if (!s || s === sideSym) { renderWL(); return; }
-  sideSym = s; sideUn.forEach(f => f()); book = null; trades = [];
+  sideSym = s; sideUn.forEach(f => f()); book = null; trades = []; $('#perf').innerHTML = ''; loadPerf(s);
   $('#asks').innerHTML = $('#bids').innerHTML = $('#trs').innerHTML = ''; $('#spr').textContent = '—';
   const l = s.toLowerCase();
   sideUn = [
@@ -2542,6 +2572,7 @@ function renderBook() {
 function renderTrades() { const s = sideSym; $('#trs').innerHTML = trades.slice(0, 60).map(t => `<div class="tr"><span class="${t.m ? 'dn' : 'up'}">${fp(+t.p, s)}</span><span>${fc(+t.q)}</span><span>${hhmmss(t.T)}</span></div>`).join(''); }
 function renderStats(d) {
   if (d.s !== sideSym) return; const s = d.s, chg = +d.P;
+  if (PERF[s] && Date.now() - (PERF[s].r || 0) > 2000) { PERF[s].r = Date.now(); renderPerf(s); }
   $('#sPrice').textContent = fp(+d.c, s); $('#sPrice').className = cls(chg);
   $('#sSym').textContent = isStk(s) ? STK.name(s) + ' · ' + (stkMkt(s) === 'KR' ? '한국 주식' : '미국 주식') : s + ' · Binance';
   $('#sChg').textContent = (d.p != null ? ((+d.p >= 0 ? '+' : '') + fp(+d.p, s) + ' ') : '') + pct(chg); $('#sChg').className = cls(chg);
