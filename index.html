@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131313">
-<meta name="cw-build" content="20261220105033">
+<meta name="cw-build" content="20261222110555">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -1259,7 +1259,8 @@ class Cell {
       if (d.hd) return;
       const g = this.geo(d, W);
       for (const s of g.S) { const dd = distSeg(x, y, ...s); if (dd < bd) { bd = dd; best = i; } }
-      if (AREA[d.type] && best == null && g.S.length) { const xs = g.S.flatMap(q => [q[0], q[2]]), ys = g.S.flatMap(q => [q[1], q[3]]); if (x > Math.min(...xs) && x < Math.max(...xs) && y > Math.min(...ys) && y < Math.max(...ys)) best = i; }
+      const selOne = selected && selected.cell === this && selected.multi.length === 1 && selected.i === i;
+      if ((AREA[d.type] || (BOXIN[d.type] && selOne)) && best == null && g.S.length) { const xs = g.S.flatMap(q => [q[0], q[2]]), ys = g.S.flatMap(q => [q[1], q[3]]); if (x > Math.min(...xs) && x < Math.max(...xs) && y > Math.min(...ys) && y < Math.max(...ys)) best = i; }
     });
     return best == null ? null : {i:best, key:null};
   }
@@ -1382,23 +1383,35 @@ class Cell {
     list.forEach((d, i) => {
       if (d.hd) return;
       const sel = selected && selected.cell === this && selected.multi.includes(i);
-      const g = this.geo(d, W), col = ca(d.c || '#4c9aff', d.o), lw = (d.w || 1.5) + (sel ? .7 : 0), fcol = ca(d.fc || d.c || '#4c9aff', d.fa ?? (d.type === 'rect' || d.type === 'tri' ? .12 : .1)), FS = d.fs || 12;
+      const g = this.geo(d, W), col = ca(d.c || '#4c9aff', d.o), lw = (d.w || 1) + (sel ? .6 : 0), fcol = ca(d.fc || d.c || '#4c9aff', d.fa ?? (d.type === 'rect' || d.type === 'tri' ? .12 : .1)), FS = d.fs || 12;
       c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw; c.setLineDash(dashOf(d));
       const ax = d.a ? this.X(d.a.t) : null, ay = d.a ? this.Y(d.a.p) : null, bx = d.b ? this.X(d.b.t) : null, by = d.b ? this.Y(d.b.p) : null;
       const stroke = () => { for (const s of g.S) { c.beginPath(); c.moveTo(s[0], s[1]); c.lineTo(s[2], s[3]); c.stroke(); } };
       if ((d.type === 'measure' || d.type === 'prange' || d.type === 'drange') && bx != null) {
-        // measure: green up / red down unless the person turned 'auto color' off (picking a color does that)
-        const dp = d.b.p - d.a.p, up = dp >= 0, auto = d.type === 'measure' && (d.ud ?? 1) == 1, cc = auto ? (up ? C.up : C.dn) : col, FS2 = d.fs || 11;
-        if ((d.fl ?? 1) == 1) fill(d.fc || (auto ? cc : (d.c || '#2962ff')), d.fa ?? .14, ax, ay, bx, by);
-        c.strokeStyle = cc; c.fillStyle = cc;
+        // date & price range: soft fill (blue up / red down unless the person picked a color), thin arrows, solid info label under the box.
+        // label lines can be switched off one by one in settings: price change, percent, bars·time, volume
+        const dp = d.b.p - d.a.p, up = dp >= 0, auto = d.type === 'measure' && (d.ud ?? 1) == 1, cc = auto ? (up ? C.acc : C.dn) : col, FS2 = d.fs || 11;
+        if ((d.fl ?? 1) == 1) fill(d.fc || (auto ? cc : (d.c || '#2962ff')), d.fa ?? .1, ax, ay, bx, by);
+        c.strokeStyle = cc; c.fillStyle = cc; c.lineWidth = Math.min(lw, 1.2); c.setLineDash([]);
         if (d.bd) c.strokeRect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay));
-        const bars = Math.round(this.logOf(d.b.t + TZ) - this.logOf(d.a.t + TZ)), secs = Math.abs(d.b.t - d.a.t);
+        const la = this.logOf(d.a.t + TZ), lb2 = this.logOf(d.b.t + TZ), bars = Math.round(lb2 - la), secs = Math.abs(d.b.t - d.a.t);
         const dur = secs >= 86400 ? Math.round(secs / 86400) + '일' : secs >= 3600 ? Math.round(secs / 3600) + '시간' : secs >= 60 ? Math.round(secs / 60) + '분' : secs + '초';
-        const pTxt = `${up ? '+' : ''}${fp(dp, sym)} (${pct(dp / d.a.p * 100)})`, tTxt = `${bars}봉 · ${dur}`;
-        const head = (x1, y1, x2, y2) => { const an = Math.atan2(y2 - y1, x2 - x1); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - 8 * Math.cos(an - .5), y2 - 8 * Math.sin(an - .5)); c.lineTo(x2 - 8 * Math.cos(an + .5), y2 - 8 * Math.sin(an + .5)); c.closePath(); c.fill(); };
+        let vol = 0; { const i0 = Math.max(0, Math.ceil(Math.min(la, lb2))), i1 = Math.min(this.bars.length - 1, Math.floor(Math.max(la, lb2))); for (let i = i0; i <= i1; i++) vol += this.bars[i].volume || 0; }
+        const head = (x1, y1, x2, y2) => { const an = Math.atan2(y2 - y1, x2 - x1); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - 7 * Math.cos(an - .5), y2 - 7 * Math.sin(an - .5)); c.lineTo(x2 - 7 * Math.cos(an + .5), y2 - 7 * Math.sin(an + .5)); c.closePath(); c.fill(); };
         if (d.type !== 'drange') head((ax + bx) / 2, ay, (ax + bx) / 2, by);
         if (d.type !== 'prange') head(ax, (ay + by) / 2, bx, (ay + by) / 2);
-        if ((d.lb ?? 1) == 1) tag(c, d.type === 'prange' ? pTxt : d.type === 'drange' ? tTxt : pTxt + ' · ' + tTxt, (ax + bx) / 2, by + (up ? -1 : 1) * (FS2 + 3), cc, 'center', FS2);
+        if ((d.lb ?? 1) == 1) {
+          const L = [], on = (k, def = 1) => (d[k] ?? def) == 1;
+          if (d.type !== 'drange') { const a = on('mp') ? `${up ? '+' : ''}${fp(dp, sym)}` : '', b = on('mpc') ? pct(dp / d.a.p * 100) : ''; if (a || b) L.push(a && b ? `${a} (${b})` : a || b); }
+          if (d.type !== 'prange') { if (on('mt')) L.push(`${bars}봉 · ${dur}`); if (on('mv', d.type === 'measure' ? 1 : 0) && vol) L.push('거래량 ' + fc(vol)); }
+          if (L.length) {
+            c.font = `${FS2}px ${'-apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,"Apple SD Gothic Neo","Malgun Gothic",sans-serif'}`;
+            const lh = FS2 + 5, bw = Math.max(...L.map(t => c.measureText(t).width)) + 16, bh = L.length * lh + 8, cx = (ax + bx) / 2;
+            let y0 = Math.max(ay, by) + 8; if (y0 + bh > H - 4) y0 = Math.min(ay, by) - 8 - bh;
+            c.save(); c.globalAlpha = .92; c.fillStyle = cc; c.beginPath(); c.roundRect ? c.roundRect(cx - bw / 2, y0, bw, bh, 4) : c.rect(cx - bw / 2, y0, bw, bh); c.fill(); c.restore();
+            c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; L.forEach((t, k) => c.fillText(t, cx, y0 + 4 + lh * k + lh / 2)); c.textBaseline = 'alphabetic';
+          }
+        }
       } else if ((d.type === 'fib' || d.type === 'fibx') && bx != null) {
         const L = this.fibLines(d, W), one = !!d.oc, lc = l => one ? col : ca(l.c, d.o), FS2 = d.fs || 11, lr = d.lp === 'r';
         if (d.bg && L.length > 1) {
@@ -1564,7 +1577,7 @@ const FS11 = {fib:1, fibx:1, measure:1, prange:1, drange:1, pos:1};
 const fsOf = d => d.fs || (d.type === 'text' ? 13 : FS11[d.type] ? 11 : 12);
 // picking one line color on these means 'use this color': fib levels go one color, measure stops auto green/red
 const setCol = (d, v) => { d.c = v; if (d.type === 'fib' || d.type === 'fibx') d.oc = 1; if (d.type === 'measure') d.ud = 0; };
-const STYK = ['c', 'o', 'w', 'ls', 'fc', 'fa', 'fs', 'xl', 'xr', 'pl', 'lv', 'oc', 'bg', 'rv', 'sp', 'sl', 'pc', 'tl', 'lp', 'ud', 'fl', 'lb', 'bd', 'tc', 'sc'];
+const STYK = ['c', 'o', 'w', 'ls', 'fc', 'fa', 'fs', 'xl', 'xr', 'pl', 'lv', 'oc', 'bg', 'rv', 'sp', 'sl', 'pc', 'tl', 'lp', 'ud', 'fl', 'lb', 'bd', 'tc', 'sc', 'mp', 'mpc', 'mt', 'mv'];
 const styleOf = d => structuredClone(Object.fromEntries(STYK.filter(k => d[k] != null).map(k => [k, d[k]])));
 S.tpl ||= {}; S.tdef ||= {}; S.rc ||= [];
 const styled = d => {
@@ -1574,12 +1587,13 @@ const styled = d => {
   if (k && (line || box)) { const st = scaleStyle(k[0], line ? k[1] : null); Object.assign(d, structuredClone(st.st)); if (st.txt && !d.txt) d.txt = st.txt; }
   return d;
 };
-const dashOf = d => { const ls = d.ls ?? (d.ds ? 1 : 0), w = d.w || 1.5; return ls === 1 ? [w * 4, w * 3] : ls === 2 ? [0.1, w * 2.6] : []; };
+// thin lines by default (1px); dashes and dots keep a readable size even at 1px
+const dashOf = d => { const ls = d.ls ?? (d.ds ? 1 : 0), w = d.w || 1; return ls === 1 ? [Math.max(5, w * 4), Math.max(4, w * 3)] : ls === 2 ? [0.1, Math.max(3, w * 2.6)] : []; };
 /* built-in scale templates (2026-12-20): color = scale (big → small, same width for all), line shape = reading.
    main count solid, alternate count dashed, CHoCH/BOS thin dotted + label, zones = filled box in the scale color.
    Colors chosen to stay apart on the dark background and for red-green color blindness. */
 // same thin width for every scale (the person asked: no thick lines); color tells the scale apart
-const SCALES = [['월봉', '#ff6b3d', 1.5], ['주봉', '#f0d43a', 1.5], ['일봉', '#4fb8ff', 1.5], ['4시간', '#2fd59f', 1.5], ['1시간↓', '#c58cff', 1.5]];
+const SCALES = [['월봉', '#ff6b3d', 1], ['주봉', '#f0d43a', 1], ['일봉', '#4fb8ff', 1], ['4시간', '#2fd59f', 1], ['1시간↓', '#c58cff', 1]];
 const SKINDS = [['메인', 0], ['대안', 1], ['CHoCH', 2], ['BOS', 2]];
 const LINET = new Set(['pitch', 'gannf', 'xabcd', 'hs', 'ew5', 'ewabc', 'trend', 'ext', 'ray', 'info', 'angle', 'arrow', 'path', 'hline', 'hray', 'vline', 'crossl', 'arrowm']);
 const BOXT = new Set(['rect', 'ellipse', 'circle', 'tri']);
@@ -1620,7 +1634,7 @@ function openEbp(k, btn) {
       + (S.rc.length ? `<h5>최근 색</h5><div class="pal">${S.rc.map(s => `<button data-pc="${s}" style="background:${s}" title="${s}"></button>`).join('')}</div>` : '')
       + `<div class="pr2"><label>직접 고르기 <input type="color" data-pcc value="${/^#[0-9a-f]{6}$/i.test(cur || '') ? cur : '#4c9aff'}"></label></div>`
       + `<div class="pr2"><label>${k === 'c' ? '불투명도' : '채우기 진하기'} <input type="range" min="0" max="100" data-pa value="${Math.round(al * 100)}"><b>${Math.round(al * 100)}%</b></label></div>`;
-  } else if (k === 'w') h = '<h5>굵기</h5>' + [1, 2, 3, 4].map(v => `<button class="ln${Math.round(d.w || 1.5) === v || (!d.w && v === 2 && false) ? ' on' : ''}" data-pw="${v}"><span style="height:${v}px"></span>${v}px</button>`).join('');
+  } else if (k === 'w') h = '<h5>굵기</h5>' + [0.5, 1, 1.5, 2, 3].map(v => `<button class="ln${(d.w || 1) === v ? ' on' : ''}" data-pw="${v}"><span style="height:${v}px"></span>${v}px</button>`).join('');
   else if (k === 'ls') h = '<h5>선 모양</h5>' + ['실선', '파선', '점선'].map((n, i) => `<button class="ln${(d.ls ?? (d.ds ? 1 : 0)) === i ? ' on' : ''}" data-pl="${i}"><svg viewBox="0 0 24 24">${LSI[i]}</svg>${n}</button>`).join('');
   else if (k === 'fs') h = '<h5>글자 크기</h5>' + [10, 11, 12, 14, 16, 20, 24, 28].map(v => `<button class="ln${fsOf(d) === v ? ' on' : ''}" data-pf="${v}">${v}</button>`).join('');
   else if (k === 'x') h = '<h5>선 늘이기 · 표시</h5>' + [['xl', '왼쪽으로 늘이기'], ['xr', '오른쪽으로 늘이기'], ['pl', '가격 표시']].map(([kk, n]) => `<button class="ln${d[kk] ? ' on' : ''}" data-px="${kk}"><span class="ck">${d[kk] ? '✓' : ''}</span>${n}</button>`).join('');
@@ -1683,7 +1697,7 @@ function renderEB() {
       });
     }
     const d = ds[0], n = ds.length, grouped = n > 1 && ds.every(x => x.g && x.g === d.g), same = ds.every(x => x.type === d.type);
-    const ls = d.ls ?? (d.ds ? 1 : 0), w = Math.round(d.w || 1.5);
+    const ls = d.ls ?? (d.ds ? 1 : 0), w = d.w || 1;
     const sw = (col, a, fillMode) => `<span class="sw" style="background:${esc(ca(col || '#4c9aff', a))};${fillMode ? 'border-radius:3px;outline:1.5px solid ' + esc(col || '#4c9aff') + ';outline-offset:1px' : ''}"></span>`;
     eb.innerHTML = `<button data-e="multi" class="tx${multiMode ? ' on' : ''}" title="여러 개 선택: 켜면 도형을 누를 때마다 더하거나 빼요 (PC는 Ctrl+클릭)">${multiMode ? '선택 끝' : '+선택'}</button>` + (n > 1 ? `<span class="cnt">${n}개</span>` : '')
       + `<button data-e="c" title="선 색 · 불투명도">${sw(d.c, d.o)}</button>`
@@ -1740,13 +1754,13 @@ function openSet(cell, d) {
     h += row(T === 'text' ? '글자 색' : isFib ? '선 색' : T === 'pos' ? '진입선 색' : '선 색', colIn('c', d.c, DCOL[T] || '#4c9aff') + pctIn('o', d.o ?? 1));
     if (isFib) h += '<div class="snote">한 색으로를 켜면 모든 레벨이 이 색이 되고, 끄면 레벨마다 아래에서 고른 색을 써요. 추세선은 늘 이 색이에요.</div>';
     if (!mark) {
-      h += row('굵기', T === 'hl' ? selIn('w', [6, 8, 12, 16, 20, 28].map(v => [v, v + 'px']), d.w || 12) : selIn('w', [1, 1.5, 2, 3, 4].map(v => [v, v + 'px']), d.w || 1.5));
+      h += row('굵기', T === 'hl' ? selIn('w', [6, 8, 12, 16, 20, 28].map(v => [v, v + 'px']), d.w || 12) : selIn('w', [0.5, 1, 1.5, 2, 3, 4].map(v => [v, v + 'px']), d.w || 1));
       if (T !== 'hl' && T !== 'brush') h += row('선 모양', selIn('ls', [[0, '실선'], [1, '파선'], [2, '점선']], d.ls ?? (d.ds ? 1 : 0)));
     }
-    if (T === 'measure') h += cb('ud', 1, '오르면 초록 · 내리면 빨강 (자동 색)');
+    if (T === 'measure') h += cb('ud', 1, '오르면 파랑 · 내리면 빨강 (자동 색)');
     if (FILLT[T]) h += row('배경', (FS11[T] ? cb('fl', 1, '') : '') + `<input type="color" data-k="fc" value="${hex6(d.fc || d.c, '#4c9aff')}">` + pctIn('fa', d.fa ?? (FS11[T] ? .14 : T === 'rect' || T === 'tri' ? .12 : .1)));
     if (T === 'pos') h += row('목표 색', colIn('tc', d.tc, C.up)) + row('손절 색', colIn('sc', d.sc, C.dn)) + row('배경 진하기', pctIn('fa', d.fa ?? .16));
-    if (FS11[T] && !isFib && T !== 'pos') h += `<div class="sgrid">${cb('lb', 1, '숫자 라벨 보이기')}${cb('bd', 0, '테두리')}</div>`;
+    if (FS11[T] && !isFib && T !== 'pos') h += `<div class="sgrid">${cb('lb', 1, '숫자 라벨 보이기')}${cb('bd', 0, '테두리')}${T !== 'drange' && T !== 'measure' && T !== 'prange' ? '' : (T !== 'drange' ? cb('mp', 1, '가격 변화') + cb('mpc', 1, '퍼센트 (%)') : '') + (T !== 'prange' ? cb('mt', 1, '봉 수 · 시간') + cb('mv', T === 'measure' ? 1 : 0, '거래량') : '')}</div>`;
     if (EXTT[T]) h += `<div class="sgrid">${cb('xl', 0, '왼쪽으로 늘이기')}${cb('xr', 0, '오른쪽으로 늘이기')}${cb('pl', 0, '양 끝 가격 표시')}</div>`;
     if (FONTT[T]) h += row('글자 크기', selIn('fs', [10, 11, 12, 13, 14, 16, 20, 24, 28].map(v => [v, v]), fsOf(d)));
     if (TXT[T]) h += row('글자', `<input type="text" maxlength="80" data-t="txt" value="${esc(d.txt || '')}" placeholder="${T === 'text' ? '' : '비우면 없음'}">`);
@@ -1812,7 +1826,9 @@ function download(name, obj) {
 const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`; };
 const toBar = k => { const ms = +k[0]; return {ms, time:Math.floor(ms / 1000) + TZ, open:+k[1], high:+k[2], low:+k[3], close:+k[4], volume:+k[5]}; };
 const fmtLeft = ms => { const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60; return (d ? d + '일 ' : '') + (d || h ? String(h).padStart(2,'0') + ':' : '') + String(m).padStart(2,'0') + ':' + String(ss).padStart(2,'0'); };
-const AREA = {rect:1, measure:1, pos:1, prange:1, drange:1, plabel:1, flag:1, arrowu:1, arrowd:1, arrowm:1, tri:1};
+const AREA = {pos:1, plabel:1, flag:1, arrowu:1, arrowd:1, arrowm:1};
+// boxes: pressing inside an unselected box pans the chart (only the edges grab it); once selected, its inside drags it too
+const BOXIN = {rect:1, measure:1, prange:1, drange:1, tri:1};
 const TXT = {text:1, plabel:1, arrowu:1, arrowd:1, flag:1, trend:1, ray:1, ext:1, hline:1, hray:1, rect:1, arrow:1, arrowm:1};
 function arrowPoly(ax, ay, bx, by, w) { const L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, nx = -uy, ny = ux, hw = 4 + (w || 1.5) * 1.5, hl = Math.min(L * .45, 14 + hw * 2), hw2 = hw * 2.4, cx = bx - ux * hl, cy = by - uy * hl; return [[ax + nx * hw, ay + ny * hw], [cx + nx * hw, cy + ny * hw], [cx + nx * hw2, cy + ny * hw2], [bx, by], [cx - nx * hw2, cy - ny * hw2], [cx - nx * hw, cy - ny * hw], [ax - nx * hw, ay - ny * hw]]; }
 function markPoly(x, y, up) { const s = up ? 1 : -1; return [[x, y], [x + 9, y + s * 11], [x + 4, y + s * 11], [x + 4, y + s * 26], [x - 4, y + s * 26], [x - 4, y + s * 11], [x - 9, y + s * 11]]; }
