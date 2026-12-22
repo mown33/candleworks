@@ -1373,7 +1373,7 @@ class Cell {
     list.forEach((d, i) => {
       if (d.hd) return;
       const sel = selected && selected.cell === this && selected.multi.includes(i);
-      const g = this.geo(d, W), col = ca(d.c || '#4c9aff', d.o), lw = (d.w || 1.5) + (sel ? .7 : 0), fcol = ca(d.fc || d.c || '#4c9aff', d.fa ?? (d.type === 'rect' || d.type === 'tri' ? .12 : .1)), FS = d.fs || 12;
+      const g = this.geo(d, W), col = ca(d.c || '#4c9aff', d.o), lw = (d.w || 1) + (sel ? .6 : 0), fcol = ca(d.fc || d.c || '#4c9aff', d.fa ?? (d.type === 'rect' || d.type === 'tri' ? .12 : .1)), FS = d.fs || 12;
       c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw; c.setLineDash(dashOf(d));
       const ax = d.a ? this.X(d.a.t) : null, ay = d.a ? this.Y(d.a.p) : null, bx = d.b ? this.X(d.b.t) : null, by = d.b ? this.Y(d.b.p) : null;
       const stroke = () => { for (const s of g.S) { c.beginPath(); c.moveTo(s[0], s[1]); c.lineTo(s[2], s[3]); c.stroke(); } };
@@ -1577,12 +1577,13 @@ const styled = d => {
   if (k && (line || box)) { const st = scaleStyle(k[0], line ? k[1] : null); Object.assign(d, structuredClone(st.st)); if (st.txt && !d.txt) d.txt = st.txt; }
   return d;
 };
-const dashOf = d => { const ls = d.ls ?? (d.ds ? 1 : 0), w = d.w || 1.5; return ls === 1 ? [w * 4, w * 3] : ls === 2 ? [0.1, w * 2.6] : []; };
+// thin lines by default (1px); dashes and dots keep a readable size even at 1px
+const dashOf = d => { const ls = d.ls ?? (d.ds ? 1 : 0), w = d.w || 1; return ls === 1 ? [Math.max(5, w * 4), Math.max(4, w * 3)] : ls === 2 ? [0.1, Math.max(3, w * 2.6)] : []; };
 /* built-in scale templates (2026-12-20): color = scale (big → small, same width for all), line shape = reading.
    main count solid, alternate count dashed, CHoCH/BOS thin dotted + label, zones = filled box in the scale color.
    Colors chosen to stay apart on the dark background and for red-green color blindness. */
 // same thin width for every scale (the person asked: no thick lines); color tells the scale apart
-const SCALES = [['월봉', '#ff6b3d', 1.5], ['주봉', '#f0d43a', 1.5], ['일봉', '#4fb8ff', 1.5], ['4시간', '#2fd59f', 1.5], ['1시간↓', '#c58cff', 1.5]];
+const SCALES = [['월봉', '#ff6b3d', 1], ['주봉', '#f0d43a', 1], ['일봉', '#4fb8ff', 1], ['4시간', '#2fd59f', 1], ['1시간↓', '#c58cff', 1]];
 const SKINDS = [['메인', 0], ['대안', 1], ['CHoCH', 2], ['BOS', 2]];
 const LINET = new Set(['pitch', 'gannf', 'xabcd', 'hs', 'ew5', 'ewabc', 'trend', 'ext', 'ray', 'info', 'angle', 'arrow', 'path', 'hline', 'hray', 'vline', 'crossl', 'arrowm']);
 const BOXT = new Set(['rect', 'ellipse', 'circle', 'tri']);
@@ -1623,7 +1624,7 @@ function openEbp(k, btn) {
       + (S.rc.length ? `<h5>최근 색</h5><div class="pal">${S.rc.map(s => `<button data-pc="${s}" style="background:${s}" title="${s}"></button>`).join('')}</div>` : '')
       + `<div class="pr2"><label>직접 고르기 <input type="color" data-pcc value="${/^#[0-9a-f]{6}$/i.test(cur || '') ? cur : '#4c9aff'}"></label></div>`
       + `<div class="pr2"><label>${k === 'c' ? '불투명도' : '채우기 진하기'} <input type="range" min="0" max="100" data-pa value="${Math.round(al * 100)}"><b>${Math.round(al * 100)}%</b></label></div>`;
-  } else if (k === 'w') h = '<h5>굵기</h5>' + [1, 2, 3, 4].map(v => `<button class="ln${Math.round(d.w || 1.5) === v || (!d.w && v === 2 && false) ? ' on' : ''}" data-pw="${v}"><span style="height:${v}px"></span>${v}px</button>`).join('');
+  } else if (k === 'w') h = '<h5>굵기</h5>' + [0.5, 1, 1.5, 2, 3].map(v => `<button class="ln${(d.w || 1) === v ? ' on' : ''}" data-pw="${v}"><span style="height:${v}px"></span>${v}px</button>`).join('');
   else if (k === 'ls') h = '<h5>선 모양</h5>' + ['실선', '파선', '점선'].map((n, i) => `<button class="ln${(d.ls ?? (d.ds ? 1 : 0)) === i ? ' on' : ''}" data-pl="${i}"><svg viewBox="0 0 24 24">${LSI[i]}</svg>${n}</button>`).join('');
   else if (k === 'fs') h = '<h5>글자 크기</h5>' + [10, 11, 12, 14, 16, 20, 24, 28].map(v => `<button class="ln${fsOf(d) === v ? ' on' : ''}" data-pf="${v}">${v}</button>`).join('');
   else if (k === 'x') h = '<h5>선 늘이기 · 표시</h5>' + [['xl', '왼쪽으로 늘이기'], ['xr', '오른쪽으로 늘이기'], ['pl', '가격 표시']].map(([kk, n]) => `<button class="ln${d[kk] ? ' on' : ''}" data-px="${kk}"><span class="ck">${d[kk] ? '✓' : ''}</span>${n}</button>`).join('');
@@ -1686,7 +1687,7 @@ function renderEB() {
       });
     }
     const d = ds[0], n = ds.length, grouped = n > 1 && ds.every(x => x.g && x.g === d.g), same = ds.every(x => x.type === d.type);
-    const ls = d.ls ?? (d.ds ? 1 : 0), w = Math.round(d.w || 1.5);
+    const ls = d.ls ?? (d.ds ? 1 : 0), w = d.w || 1;
     const sw = (col, a, fillMode) => `<span class="sw" style="background:${esc(ca(col || '#4c9aff', a))};${fillMode ? 'border-radius:3px;outline:1.5px solid ' + esc(col || '#4c9aff') + ';outline-offset:1px' : ''}"></span>`;
     eb.innerHTML = `<button data-e="multi" class="tx${multiMode ? ' on' : ''}" title="여러 개 선택: 켜면 도형을 누를 때마다 더하거나 빼요 (PC는 Ctrl+클릭)">${multiMode ? '선택 끝' : '+선택'}</button>` + (n > 1 ? `<span class="cnt">${n}개</span>` : '')
       + `<button data-e="c" title="선 색 · 불투명도">${sw(d.c, d.o)}</button>`
@@ -1743,7 +1744,7 @@ function openSet(cell, d) {
     h += row(T === 'text' ? '글자 색' : isFib ? '선 색' : T === 'pos' ? '진입선 색' : '선 색', colIn('c', d.c, DCOL[T] || '#4c9aff') + pctIn('o', d.o ?? 1));
     if (isFib) h += '<div class="snote">한 색으로를 켜면 모든 레벨이 이 색이 되고, 끄면 레벨마다 아래에서 고른 색을 써요. 추세선은 늘 이 색이에요.</div>';
     if (!mark) {
-      h += row('굵기', T === 'hl' ? selIn('w', [6, 8, 12, 16, 20, 28].map(v => [v, v + 'px']), d.w || 12) : selIn('w', [1, 1.5, 2, 3, 4].map(v => [v, v + 'px']), d.w || 1.5));
+      h += row('굵기', T === 'hl' ? selIn('w', [6, 8, 12, 16, 20, 28].map(v => [v, v + 'px']), d.w || 12) : selIn('w', [0.5, 1, 1.5, 2, 3, 4].map(v => [v, v + 'px']), d.w || 1));
       if (T !== 'hl' && T !== 'brush') h += row('선 모양', selIn('ls', [[0, '실선'], [1, '파선'], [2, '점선']], d.ls ?? (d.ds ? 1 : 0)));
     }
     if (T === 'measure') h += cb('ud', 1, '오르면 파랑 · 내리면 빨강 (자동 색)');
