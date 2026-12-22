@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131313">
-<meta name="cw-build" content="20261222022159">
+<meta name="cw-build" content="20261222110555">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -1259,7 +1259,8 @@ class Cell {
       if (d.hd) return;
       const g = this.geo(d, W);
       for (const s of g.S) { const dd = distSeg(x, y, ...s); if (dd < bd) { bd = dd; best = i; } }
-      if (AREA[d.type] && best == null && g.S.length) { const xs = g.S.flatMap(q => [q[0], q[2]]), ys = g.S.flatMap(q => [q[1], q[3]]); if (x > Math.min(...xs) && x < Math.max(...xs) && y > Math.min(...ys) && y < Math.max(...ys)) best = i; }
+      const selOne = selected && selected.cell === this && selected.multi.length === 1 && selected.i === i;
+      if ((AREA[d.type] || (BOXIN[d.type] && selOne)) && best == null && g.S.length) { const xs = g.S.flatMap(q => [q[0], q[2]]), ys = g.S.flatMap(q => [q[1], q[3]]); if (x > Math.min(...xs) && x < Math.max(...xs) && y > Math.min(...ys) && y < Math.max(...ys)) best = i; }
     });
     return best == null ? null : {i:best, key:null};
   }
@@ -1825,7 +1826,9 @@ function download(name, obj) {
 const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`; };
 const toBar = k => { const ms = +k[0]; return {ms, time:Math.floor(ms / 1000) + TZ, open:+k[1], high:+k[2], low:+k[3], close:+k[4], volume:+k[5]}; };
 const fmtLeft = ms => { const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60; return (d ? d + '일 ' : '') + (d || h ? String(h).padStart(2,'0') + ':' : '') + String(m).padStart(2,'0') + ':' + String(ss).padStart(2,'0'); };
-const AREA = {rect:1, measure:1, pos:1, prange:1, drange:1, plabel:1, flag:1, arrowu:1, arrowd:1, arrowm:1, tri:1};
+const AREA = {pos:1, plabel:1, flag:1, arrowu:1, arrowd:1, arrowm:1};
+// boxes: pressing inside an unselected box pans the chart (only the edges grab it); once selected, its inside drags it too
+const BOXIN = {rect:1, measure:1, prange:1, drange:1, tri:1};
 const TXT = {text:1, plabel:1, arrowu:1, arrowd:1, flag:1, trend:1, ray:1, ext:1, hline:1, hray:1, rect:1, arrow:1, arrowm:1};
 function arrowPoly(ax, ay, bx, by, w) { const L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, nx = -uy, ny = ux, hw = 4 + (w || 1.5) * 1.5, hl = Math.min(L * .45, 14 + hw * 2), hw2 = hw * 2.4, cx = bx - ux * hl, cy = by - uy * hl; return [[ax + nx * hw, ay + ny * hw], [cx + nx * hw, cy + ny * hw], [cx + nx * hw2, cy + ny * hw2], [bx, by], [cx - nx * hw2, cy - ny * hw2], [cx - nx * hw, cy - ny * hw], [ax - nx * hw, ay - ny * hw]]; }
 function markPoly(x, y, up) { const s = up ? 1 : -1; return [[x, y], [x + 9, y + s * 11], [x + 4, y + s * 11], [x + 4, y + s * 26], [x - 4, y + s * 26], [x - 4, y + s * 11], [x - 9, y + s * 11]]; }
