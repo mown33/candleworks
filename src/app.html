@@ -298,6 +298,15 @@ footer a{color:var(--mute)}
 .stkn{padding:18px 16px;color:var(--ink);line-height:1.6}.stkn p{color:var(--mute);margin:4px 0 12px}.stkf{display:flex;gap:8px}.stkf .si{flex:1}
 .lk{background:none;border:0;color:var(--acc);cursor:pointer;padding:0 4px;font:inherit}
 .ig{padding:12px 16px;display:grid;gap:6px}
+/* market overview */
+.mkd{width:min(1100px,100%);height:min(780px,90vh);max-height:none}
+.mkt{display:flex;gap:4px;margin-left:14px;font-weight:400}.mkt button{padding:5px 12px;border-radius:6px;color:var(--mute);font-size:13px;display:flex;align-items:center;gap:6px}.mkt button.on{background:var(--panel2);color:var(--ink)}
+.mkt i{font-style:normal;font-size:10.5px;padding:1px 6px;border-radius:9px;background:var(--line2);color:var(--mute)}.mkt i.op{background:rgba(8,153,129,.18);color:var(--up)}
+.mks{padding:4px 16px 14px}.mks h4{margin:12px 0 8px;font-size:12px;color:var(--mute);font-weight:600;display:flex;gap:8px;align-items:baseline}.mks h4 small{font-weight:400;color:var(--dim)}
+.mkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.mkc{background:var(--panel2);border-radius:8px;padding:10px 12px 8px;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:96px}.mkc:hover{background:#2a2a2a}
+.mkc .n{font-size:12px;color:var(--mute);display:flex;justify-content:space-between}.mkc .p{font-size:17px;font-weight:600}.mkc .c{font-size:12px}.mkc canvas{width:100%;height:30px;margin-top:4px}
+.mkn{color:var(--mute);font-size:12px;padding:8px 0}
 /* coin heatmap */
 .hmd{width:min(1200px,100%);height:min(820px,90vh);max-height:none}
 .hmc{display:flex;gap:6px;margin-left:12px;font-weight:400}.hmc select{font-size:12px;height:28px}
@@ -369,6 +378,7 @@ footer a{color:var(--mute)}
  aside{height:70dvh}
  .sdlg{padding:0}.sdlg .md{max-height:62dvh}.scb{font-size:13px}.sbody select,.sbody input[type=number],.sbody input[type=text],.sbody input[type=datetime-local]{font-size:16px;height:38px}.sft .btn{height:38px}
  .mb{padding:0;align-items:flex-end}.md{width:100%;max-height:88dvh;border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+ .mkd{height:92dvh}.mkd .mh{flex-wrap:wrap}.mkt{margin-left:0;order:3;width:100%}.mkg{grid-template-columns:repeat(2,minmax(0,1fr))}
  .hmd{height:92dvh}.hmc{margin-left:0}.hmd .mh{flex-wrap:wrap}.hmc select{font-size:14px}
  .ibd{flex-direction:column}.icat{width:auto;flex-direction:row;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto;padding:6px 8px}.icat button{white-space:nowrap;flex:none}.icat small{margin-left:6px}.imd{height:88dvh}
  .ii input{font-size:16px;width:64px}.af input,.af select{font-size:16px}
@@ -396,6 +406,7 @@ footer a{color:var(--mute)}
     <option value="candle">캔들</option><option value="hollow">빈 캔들</option><option value="ha">하이킨아시</option><option value="bar">바</option><option value="line">라인</option><option value="area">영역</option><option value="base">베이스라인</option>
   </select>
   <button class="hb" id="indBtn"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 4 8-9"/><path d="M3 21h18"/></svg><span class="hbt">지표</span></button>
+  <button class="hb" id="mkBtn" title="시장 한눈에 보기"><svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M6 16v-5M10 16V7M14 16v-3M18 16V9"/></svg><span class="hbt">시장</span></button>
   <button class="hb" id="hmBtn" title="코인 히트맵"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="10" height="9" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="15" y="11" width="6" height="9" rx="1"/><rect x="3" y="15" width="10" height="5" rx="1"/></svg><span class="hbt">히트맵</span></button>
   <button class="hb" id="alertBtn"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="hbt">알림</span></button>
   <button class="hb" id="rpBtn" title="바 리플레이 (과거 차트를 한 봉씩 다시 보기)"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M10.5 9.5l4 2.5-4 2.5z"/></svg><span class="hbt">리플레이</span></button>
@@ -465,6 +476,11 @@ footer a{color:var(--mute)}
   <div class="mh">지표<button class="cl" data-close>×</button></div>
   <div class="isr"><input class="si" id="indQ" placeholder="지표 검색 (이름이나 영문 약자)" autocomplete="off"></div>
   <div class="ibd"><nav class="icat" id="indCat"></nav><div class="ml"><div id="indOn" class="ion"></div><div class="av" id="indAv"></div></div></div>
+</div></div>
+
+<div class="mb" id="mkM"><div class="md mkd">
+  <div class="mh">시장<div class="mkt" id="mkTabs"></div><button class="cl" data-close>×</button></div>
+  <div class="ml" id="mkBody"></div>
 </div></div>
 
 <div class="mb" id="hmM"><div class="md hmd">
@@ -2471,6 +2487,51 @@ $('#symL').addEventListener('click', e => {
 document.querySelectorAll('.mb').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('on'); }));
 
 /* ---------- indicators dialog ---------- */
+/* ---------- market overview: which market is open now, index board (stage 1) ----------
+   Sessions use each exchange's own clock (Intl time zones), so US daylight saving is handled.
+   Holiday lists are typed in by hand for 2026-2027 (확인 필요: refresh once a year). */
+const MK_HOL = {
+  KR:'2026-01-01 2026-02-16 2026-02-17 2026-02-18 2026-03-02 2026-05-01 2026-05-05 2026-05-25 2026-06-03 2026-08-17 2026-09-24 2026-09-25 2026-09-28 2026-10-05 2026-10-09 2026-12-25 2026-12-31 2027-01-01 2027-02-08 2027-02-09 2027-03-01 2027-05-05 2027-05-13 2027-08-16 2027-09-14 2027-09-15 2027-09-16 2027-10-04 2027-10-11 2027-12-27 2027-12-31',
+  US:'2026-01-01 2026-01-19 2026-02-16 2026-04-03 2026-05-25 2026-06-19 2026-07-03 2026-09-07 2026-11-26 2026-12-25 2027-01-01 2027-01-18 2027-02-15 2027-03-26 2027-05-31 2027-06-18 2027-07-05 2027-09-06 2027-11-25 2027-12-24'
+};
+const MK_SES = {KR:{tz:'Asia/Seoul', o:540, c:930, n:'국내'}, US:{tz:'America/New_York', o:570, c:960, n:'미국'}};
+function mkClock(tz, t = new Date()) { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone:tz, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', weekday:'short', hourCycle:'h23'}).formatToParts(t).map(x => [x.type, x.value])); return {day:`${p.year}-${p.month}-${p.day}`, min:+p.hour * 60 + +p.minute, wd:p.weekday}; }
+function mkOpen(m, t) { const s = MK_SES[m], k = mkClock(s.tz, t); return !['Sat', 'Sun'].includes(k.wd) && !MK_HOL[m].includes(k.day) && k.min >= s.o && k.min < s.c; }
+const mkFirst = () => mkOpen('KR') ? 'KR' : mkOpen('US') ? 'US' : 'C';
+const MK_IDX = {
+  KR:[['KR:^KS11', '코스피'], ['KR:^KQ11', '코스닥'], ['KR:^KS200', '코스피 200'], ['US:KRW=X', '달러/원']],
+  US:[['US:^GSPC', 'S&P 500'], ['US:^IXIC', '나스닥'], ['US:^DJI', '다우'], ['US:^RUT', '러셀 2000'], ['US:^VIX', 'VIX (공포지수)'], ['US:^TNX', '미국 10년 금리'], ['US:DX-Y.NYB', '달러 인덱스'], ['US:GC=F', '금'], ['US:CL=F', 'WTI 원유']],
+  C:[['BTCUSDT', '비트코인'], ['ETHUSDT', '이더리움'], ['SOLUSDT', '솔라나'], ['XRPUSDT', '리플'], ['BNBUSDT', 'BNB'], ['DOGEUSDT', '도지']]
+};
+let mkTab = null, mkData = {}, mkT = null;
+const mkNum = v => v == null || !isFinite(v) ? '—' : (+v).toLocaleString(undefined, {maximumFractionDigits:Math.abs(v) < 10 ? 3 : 2, minimumFractionDigits:Math.abs(v) < 10 ? 2 : 0});
+async function mkLoad(sym) {
+  try {
+    if (isStk(sym)) { const j = await mapi(`f=chart&interval=5m&range=1d&s=${encodeURIComponent(ysym(sym))}`); mkData[sym] = {c:j.c || [], price:j.price ?? j.c?.at(-1), prev:j.prev}; }
+    else { const k = await api(`/api/v3/klines?symbol=${sym}&interval=15m&limit=96`), t = TICK[sym]; mkData[sym] = {c:k.map(x => +x[4]), price:t?.c ?? +k.at(-1)[4], prev:t?.o ?? +k[0][1]}; }
+  } catch(e) { mkData[sym] = mkData[sym] || {err:1}; }
+}
+function mkSpark(cv, arr, prev, up) {
+  const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1, W = r.width, H = r.height; if (!W || !arr || arr.length < 2) return;
+  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const vals = prev != null ? arr.concat(prev) : arr, lo = Math.min(...vals), hi = Math.max(...vals), Y = v => hi === lo ? H / 2 : H - 2 - (v - lo) / (hi - lo) * (H - 4), X = i => i / (arr.length - 1) * W;
+  if (prev != null) { c.strokeStyle = 'rgba(149,152,161,.35)'; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(0, Y(prev)); c.lineTo(W, Y(prev)); c.stroke(); c.setLineDash([]); }
+  const col = up ? C.up : C.dn, g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, ca(col, .25)); g.addColorStop(1, ca(col, 0));
+  c.beginPath(); arr.forEach((v, i) => i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v))); c.strokeStyle = col; c.lineWidth = 1.3; c.stroke();
+  c.lineTo(W, H); c.lineTo(0, H); c.closePath(); c.fillStyle = g; c.fill();
+}
+function renderMk() {
+  const tabs = [['KR', '국내'], ['US', '미국'], ['C', '코인']];
+  $('#mkTabs').innerHTML = tabs.map(([k, n]) => { const op = k === 'C' ? true : mkOpen(k); return `<button data-mk="${k}" class="${mkTab === k ? 'on' : ''}">${n}<i class="${op ? 'op' : ''}">${k === 'C' ? '24시간' : op ? '장중' : '장 마감'}</i></button>`; }).join('');
+  const list = MK_IDX[mkTab], note = mkTab === 'C' ? '바이낸스 실시간' : '야후 시세 · 15~20분 늦음';
+  $('#mkBody').innerHTML = `<div class="mks"><h4>지수 · 주요 시세 <small>${note}</small></h4><div class="mkg">${list.map(([sym, n]) => { const d = mkData[sym] || {}, ch = d.price != null && d.prev ? (d.price / d.prev - 1) * 100 : null; return `<button class="mkc" data-ms="${esc(sym)}"><span class="n"><span>${esc(n)}</span><span>${esc(isStk(sym) ? ysym(sym) : splitSym(sym)[0])}</span></span><span class="p">${d.err && d.price == null ? '<span style="color:var(--dim);font-size:13px">못 받음</span>' : mkNum(d.price)}</span><span class="c ${ch == null ? '' : cls(ch)}">${ch == null ? '' : pct(ch)}</span><canvas data-sp="${esc(sym)}"></canvas></button>`; }).join('')}</div></div><div id="mkMore"></div>`;
+  for (const cv of $('#mkBody').querySelectorAll('canvas[data-sp]')) { const d = mkData[cv.dataset.sp]; if (d?.c) mkSpark(cv, d.c, d.prev, d.price >= d.prev); }
+}
+async function mkRefresh() { await Promise.all(MK_IDX[mkTab].map(([s]) => mkLoad(s))); if ($('#mkM').classList.contains('on')) renderMk(); }
+$('#mkBtn').addEventListener('click', () => { mkTab = mkFirst(); $('#mkM').classList.add('on'); renderMk(); mkRefresh(); clearInterval(mkT); mkT = setInterval(() => { if (!$('#mkM').classList.contains('on')) { clearInterval(mkT); return; } if (!document.hidden) mkRefresh(); }, 60000); });
+$('#mkTabs').addEventListener('click', e => { const b = e.target.closest('[data-mk]'); if (!b) return; mkTab = b.dataset.mk; renderMk(); mkRefresh(); });
+$('#mkBody').addEventListener('click', e => { const b = e.target.closest('[data-ms]'); if (!b) return; $('#mkM').classList.remove('on'); setCfg({sym:b.dataset.ms}); });
+
 /* ---------- coin heatmap: tiles sized by 24h quote volume (squarified treemap), colored by 24h change; tap a tile to open its chart ---------- */
 const hmCol = p => p >= 3 ? '#089950' : p >= 1 ? '#056636' : p > 0 ? '#1a3326' : p === 0 ? '#303030' : p > -1 ? '#3a1d21' : p > -3 ? '#801922' : '#c4202e';
 function squarify(items, x, y, w, h) {
