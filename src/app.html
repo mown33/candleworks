@@ -2785,16 +2785,18 @@ document.addEventListener('click', async e => {
   if (!email || password.length < 6) { msg('이메일과 6자 이상 비밀번호를 넣어 주세요.'); return; }
   try {
     if (a === 'in') { msg('로그인 중…'); setAuth(sessFrom(await sb('/auth/v1/token?grant_type=password', {method:'POST', body:{email, password}}))); await pull(true); toast('로그인했어요. 이제 기기끼리 자동으로 맞춰져요.'); }
-    else { msg('가입 중…'); const j = await sb('/auth/v1/signup?redirect_to=' + encodeURIComponent(location.origin + location.pathname), {method:'POST', body:{email, password}}); if (j?.access_token) { setAuth(sessFrom(j)); await pull(true); toast('가입하고 로그인했어요.'); } else msg('확인 메일을 보냈어요. 메일의 링크를 누르면 이 앱으로 돌아와 로그인돼요.'); }
+    else { msg('가입 중…'); const j = await sb('/auth/v1/signup?redirect_to=' + encodeURIComponent(location.origin + location.pathname), {method:'POST', body:{email, password}}); if (j?.access_token) { setAuth(sessFrom(j)); await pull(true); toast('가입하고 로그인했어요.'); } else msg('확인 메일을 보냈어요. 메일의 링크를 누른 뒤, 이 앱에서 이메일과 비밀번호로 로그인해 주세요.'); }
   } catch(err) { msg(/Invalid login/i.test(err.message) ? '이메일이나 비밀번호가 맞지 않아요. 처음이면 가입을 눌러 주세요.' : /not confirmed/i.test(err.message) ? '메일 확인이 아직 안 됐어요. 받은 메일의 링크를 눌러 주세요.' : '실패했어요: ' + err.message); }
 });
 $('#acctBtn').addEventListener('click', () => { $('#acM').classList.add('on'); renderAcct(); });
 async function bootSync() {
   if (!sbOn()) { renderAcct(); return; }
+  // Never sign in from tokens in the address: a link made by someone else could switch this device to their
+  // account and upload this device's drawings there. Mail confirmation links only open the login form.
   const h = new URLSearchParams(location.hash.slice(1));
-  if (h.get('access_token')) {
-    try { const at = h.get('access_token'), u = await sb('/auth/v1/user', {tok:at}); setAuth({access_token:at, refresh_token:h.get('refresh_token'), expires_at:+(h.get('expires_at') || 0) || Math.floor(Date.now() / 1000) + +(h.get('expires_in') || 3600), user:{id:u.id, email:u.email}}); toast('메일 확인이 끝났어요. 로그인됐어요.'); } catch(e) {}
+  if (h.has('access_token')) {
     history.replaceState(null, '', location.pathname + location.search);
+    if (!AUTH) { $('#acM').classList.add('on'); toast('메일의 링크로 들어왔어요. 이메일과 비밀번호로 로그인해 주세요.'); }
   }
   renderAcct();
   if (AUTH) await pull(true);
