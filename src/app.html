@@ -624,7 +624,8 @@ const POP = {
 const STK = {
   names:{},
   name(s) { return this.names[s] || stkCode(s); },
-  on() { return () => {}; },  // no live feed for delayed stock data; charts refresh by polling
+  // live trades only for US stocks with your Alpaca key; everything else refreshes by polling
+  on(stream, h) { const [st, kind] = stream.split('@'); if (kind !== 'aggTrade' || !st.startsWith('us:') || st.startsWith('us:^')) return () => {}; return ALP.on('US:' + st.slice(3).toUpperCase(), h); },
   lists:{}, mk:{}, loading:{},
   // full symbol lists next to the page: data/krx.json [[ysym, name, market]], data/us.json [[ysym, name, exchange, etf]]
   async list(m) {
@@ -691,21 +692,95 @@ async function pollStocks() {
   const syms = [...new Set(S.watch.concat(S.cells.map(c => c.sym), sideSym ? [sideSym] : []).filter(isStk))];
   for (let i = 0; i < syms.length; i += 20) {
     const part = syms.slice(i, i + 20);
-    try { const j = await mapi('f=quote&s=' + part.map(s => encodeURIComponent(ysym(s))).join(',')); for (const s of part) { const x = j[ysym(s)]; if (x) stkTick(s, +x.price, +x.prev); } } catch(e) { return; }
+    try { const j = await mapi('f=quote&s=' + part.map(s => encodeURIComponent(ysym(s))).join(',')); for (const s of part) { const x = j[ysym(s)]; if (x) { if (ALP.live(s)) { if (TICK[s]) TICK[s].o = +x.prev; } else stkTick(s, +x.price, +x.prev); } } } catch(e) { return; }
   }
   // charts on screen: fetch the newest bars and merge them in
   for (const c of cells) {
     const {sym, tf} = c.cfg; if (!isStk(sym) || !c.bars.length || c.rp || c.barsTf !== tf) continue;
     try {
       const k = await stkK(sym, tf, 0, true); if (c.cfg.sym !== sym || c.cfg.tf !== tf) continue;
-      let added = false;
-      for (const x of k.map(toBar)) { const i = c.idx.get(x.time); if (i != null) c.bars[i] = x; else if (x.time > c.bars.at(-1).time) { c.bars.push(x); c.idx.set(x.time, c.bars.length - 1); added = true; } }
+      // with a live feed, keep the live bars and only fill the gap the delayed data leaves behind them
+      const live = ALP.live(sym); let added = false, gap = [];
+      for (const x of k.map(toBar)) {
+        const i = c.idx.get(x.time), L = c.bars.length - 1;
+        if (i === L && live) { const o = c.bars[i]; o.high = Math.max(o.high, x.high); o.low = Math.min(o.low, x.low); o.volume = Math.max(o.volume, x.volume); }
+        else if (i != null) c.bars[i] = x;
+        else if (x.time > c.bars[L].time) { c.bars.push(x); c.idx.set(x.time, c.bars.length - 1); added = true; }
+        else gap.push(x);
+      }
+      if (gap.length) { c.bars = c.bars.concat(gap).sort((a, b) => a.time - b.time); c.reindex(); added = true; }
       if (added) c.refreshData(); else c.dirty = true;
       checkAlerts(sym, c.bars.at(-1).close);
     } catch(e) {}
   }
 }
-setInterval(pollStocks, 60000); setTimeout(pollStocks, 3000);
+setInterval(pollStocks, 60000); setTimeout(pollStocks, 3000); setTimeout(() => ALP.sync(), 2500);
+
+/* ---------- US stocks real-time: Alpaca free feed (IEX trades), straight from the browser ---------- */
+// Your own Alpaca paper-account key, typed in the app; kept in your browser and your private synced settings, never in the code.
+// The free plan allows one connection per key and 30 symbols; a device you are not looking at gives the connection up.
+const ALP = {
+  ws:null, subs:new Map(), want:new Set(), sent:new Set(), state:'off', msg:'', last:{}, back:2000, timer:null, hideT:null,
+  key() { const a = S.alp; return a && a.k && a.s ? a : null; },
+  alpSym: s => ysym(s).replace(/-/g, '.'),
+  live(s) { return Date.now() - (this.last[s] || 0) < 120e3; },
+  on(sym, h) { let set = this.subs.get(sym); if (!set) { set = new Set(); this.subs.set(sym, set); } set.add(h); this.sync(); return () => { set.delete(h); if (!set.size) this.subs.delete(sym); this.sync(); }; },
+  // what to stream: open charts and the side panel first, then US stocks in the watchlist, up to 30
+  targets() {
+    const ok = s => isStk(s) && stkMkt(s) === 'US' && !ysym(s).startsWith('^');
+    return [...new Set([...this.subs.keys()].concat(S.watch.filter(ok)))].filter(ok).slice(0, 30);
+  },
+  sync() {
+    clearTimeout(this.st); this.st = setTimeout(() => {
+      const t = this.targets();
+      if (!this.key() || !t.length || document.hidden) { if (!t.length || !this.key()) this.close(); return; }
+      if (!this.ws) return this.open();
+      if (this.state !== 'on') return;
+      const want = new Set(t.map(this.alpSym)), add = [...want].filter(x => !this.sent.has(x)), del = [...this.sent].filter(x => !want.has(x));
+      if (del.length) this.ws.send(JSON.stringify({action:'unsubscribe', trades:del}));
+      if (add.length) this.ws.send(JSON.stringify({action:'subscribe', trades:add}));
+      this.sent = want;
+    }, 200);
+  },
+  setState(st, msg) { this.state = st; this.msg = msg || ''; try { syncHeader(); } catch(e) {} if (STAB[qTab] === 'US' && $('#symM').classList.contains('on')) renderSym(); },
+  open() {
+    const k = this.key(); if (!k || this.ws) return;
+    let ws; try { ws = new WebSocket('wss://stream.data.alpaca.markets/v2/iex'); } catch(e) { return this.setState('err', '연결을 만들지 못했어요'); }
+    this.ws = ws; this.sent = new Set(); this.setState('wait', '연결 중…');
+    ws.onmessage = e => {
+      let arr; try { arr = JSON.parse(e.data); } catch(err) { return; }
+      for (const m of Array.isArray(arr) ? arr : [arr]) {
+        if (m.T === 't') {
+          const sym = 'US:' + String(m.S).replace(/\./g, '-'), T = Date.parse(m.t);
+          this.last[sym] = Date.now();
+          stkTick(sym, +m.p);
+          this.subs.get(sym)?.forEach(h => { try { h({p:m.p, q:m.s, T, m:false}); } catch(err) { console.error(err); } });
+        } else if (m.T === 'success' && m.msg === 'connected') ws.send(JSON.stringify({action:'auth', key:k.k, secret:k.s}));
+        else if (m.T === 'success' && m.msg === 'authenticated') { this.back = 2000; this.setState('on', '실시간 연결됨'); this.sync(); }
+        else if (m.T === 'error') {
+          if (m.code === 406) this.setState('busy', '다른 기기에서 실시간을 쓰는 중이에요. 그쪽 화면을 닫거나 숨기면 이어서 연결돼요.');
+          else if (m.code === 402 || m.code === 401) { this.setState('err', '키가 맞지 않아요. Key ID와 Secret Key를 다시 확인해 주세요.'); this.back = 600e3; }
+          else if (m.code === 405) this.setState('on', '실시간은 30종목까지예요.');
+          else this.setState('err', '실시간 오류 ' + m.code + ': ' + (m.msg || ''));
+        }
+      }
+    };
+    ws.onclose = () => {
+      this.ws = null; this.sent = new Set();
+      if (this.state === 'on' || this.state === 'wait') this.setState('retry', '연결이 끊겨 다시 연결하는 중…');
+      clearTimeout(this.timer);
+      if (this.key() && this.targets().length && !document.hidden) { this.timer = setTimeout(() => this.open(), this.state === 'busy' ? 60e3 : this.back); this.back = Math.min(this.back * 2, 60e3); }
+    };
+    ws.onerror = () => {};
+  },
+  close() { clearTimeout(this.timer); if (this.ws) { const w = this.ws; this.ws = null; w.onclose = null; try { w.close(); } catch(e) {} } this.sent = new Set(); if (this.state !== 'err') this.setState('off', ''); }
+};
+// give the single connection up when this page is hidden for a while, take it back when you look again
+document.addEventListener('visibilitychange', () => {
+  clearTimeout(ALP.hideT);
+  if (document.hidden) ALP.hideT = setTimeout(() => ALP.close(), 30e3);
+  else { ALP.back = 2000; ALP.sync(); }
+});
 
 /* ---------- indicator math ---------- */
 const smaA = (a, n) => { const o = Array(a.length).fill(null); let s = 0, c = 0; for (let i = 0; i < a.length; i++) { const v = a[i]; if (v == null) { s = 0; c = 0; continue; } s += v; c++; if (c > n) { s -= a[i-n]; c = n; } if (c === n) o[i] = s / n; } return o; };
@@ -1861,7 +1936,7 @@ function setActive(i, force) {
 function syncHeader() {
   const c = act(); if (!c) return; const cfg = c.cfg;
   $('#symBtn span').textContent = isStk(cfg.sym) ? STK.name(cfg.sym) : cfg.sym;
-  $('#fSrc').textContent = isStk(cfg.sym) ? '데이터: 야후 파이낸스 (약 15~20분 늦은 시세, 1분마다 갱신)' : '데이터: Binance 공개 시세 (REST · WebSocket)';
+  $('#fSrc').textContent = !isStk(cfg.sym) ? '데이터: Binance 공개 시세 (REST · WebSocket)' : ALP.key() && ALP.targets().includes(cfg.sym) && ALP.state === 'on' ? '데이터: 지난 차트 야후 파이낸스 + 실시간 체결 Alpaca (IEX, 거래량은 일부만)' : '데이터: 야후 파이낸스 (약 15~20분 늦은 시세, 1분마다 갱신)';
   renderTfs();
   $('#favBtn').classList.toggle('on', S.watch.includes(cfg.sym));
   $('#typeSel').value = cfg.type;
@@ -2201,8 +2276,8 @@ const splitSym = s => { if (isStk(s)) return ysym(s).startsWith('^') ? [STK.name
 S.wf ||= []; S.wmap ||= {};
 const wfOf = s => S.wf.some(f => f.id === S.wmap[s]) ? S.wmap[s] : null;
 const wTarget = () => S.wf.some(f => f.id === S.wtarget) ? S.wtarget : null;
-function addWatch(s, fid = wTarget()) { if (!S.watch.includes(s)) S.watch.push(s); if (fid) S.wmap[s] = fid; else delete S.wmap[s]; }
-function delWatch(s) { const k = S.watch.indexOf(s); if (k >= 0) S.watch.splice(k, 1); delete S.wmap[s]; }
+function addWatch(s, fid = wTarget()) { if (!S.watch.includes(s)) { S.watch.push(s); if (isStk(s)) ALP.sync(); } if (fid) S.wmap[s] = fid; else delete S.wmap[s]; }
+function delWatch(s) { const k = S.watch.indexOf(s); if (k >= 0) { S.watch.splice(k, 1); if (isStk(s)) ALP.sync(); } delete S.wmap[s]; }
 let wlEdit = false;
 /* one-time "알트코인" folder: top 30 USDT coins by 24h volume, without BTC/ETH, stablecoins, wrapped and leveraged tokens */
 const NOT_ALT = new Set('BTC ETH USDC FDUSD TUSD USDP DAI BUSD EUR EURI AEUR USDE PYUSD RLUSD USD1 XUSD BFUSD USDS U FRAX PAXG XAUT WBTC WBETH BETH STETH WSTETH BNSOL'.split(' '));
@@ -2320,7 +2395,7 @@ let qTab = 'USDT', hi = 0, shown = [], symLim = 200, symAll = [];
 $('#quotes').innerHTML = ['관심', 'USDT', 'USDC', 'FDUSD', 'BTC', 'ETH', '전체', '국내주식', '미국주식'].map(q => `<button data-q="${q}" class="${q === qTab ? 'on' : ''}">${q}</button>`).join('');
 $('#quotes').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; qTab = b.dataset.q; document.querySelectorAll('#quotes button').forEach(x => x.classList.toggle('on', x === b)); hi = 0; symLim = 200; $('#symL').scrollTop = 0; renderSym(); });
 const STAB = {'국내주식':'KR', '미국주식':'US'};
-let stkQ = '', stkRes = {}, stkT = null; const stkMiss = new Set();
+let stkQ = '', stkRes = {}, stkT = null, alpEdit = false; const stkMiss = new Set();
 const inMkt = (mk, y) => mk === 'KR' ? /\.(KS|KQ)$/.test(y) || y === '^KS11' || y === '^KQ11' || y === '^KS200' : !/\./.test(y) && !['^KS11','^KQ11','^KS200'].includes(y);
 function renderStkSym(mk) {
   const L = $('#symL'), raw = $('#symQ').value.trim(), ql = raw.toLowerCase();
@@ -2341,7 +2416,9 @@ function renderStkSym(mk) {
   const so = S.symSort || 'q', ch = s => { const t = TICK[s]; return t?.o ? (t.c - t.o) / t.o : 0; };
   if (so === 'up') l.sort((a, b) => ch(b) - ch(a)); else if (so === 'dn') l.sort((a, b) => ch(a) - ch(b)); else if (so === 'az') l.sort((a, b) => STK.name(a).localeCompare(STK.name(b), 'ko'));
   symAll = l.map(s => ({s})); shown = symAll.slice(0, symLim);
-  $('#symCnt').textContent = (raw ? '검색 결과 ' : full ? '' : '목록 불러오는 중… ') + l.length.toLocaleString() + '개 · 약 15~20분 늦은 시세';
+  const AS = {on:'실시간 연결됨', wait:'연결 중…', busy:'다른 기기에서 사용 중', retry:'다시 연결 중…', err:'실시간 오류'};
+  $('#symCnt').innerHTML = esc((raw ? '검색 결과 ' : full ? '' : '목록 불러오는 중… ') + l.length.toLocaleString() + '개 · ') + (mk === 'US' ? (ALP.key() ? `<button class="lk" data-alp>실시간: ${esc(AS[ALP.state] || '대기')}</button>` : '약 15~20분 늦은 시세 <button class="lk" data-alp>실시간 켜기</button>') : '약 15~20분 늦은 시세');
+  if (mk === 'US' && alpEdit) { symAll = shown = []; L.innerHTML = `<div class="stkn"><b>미국 주식 실시간 (Alpaca 무료)</b><p>Alpaca 모의투자(Paper) 계좌의 API 키를 넣어 주세요. 키는 이 브라우저와 로그인한 내 계정 저장 공간에만 저장되고, 앱 코드나 GitHub에는 들어가지 않아요. 무료는 미국 거래소 한 곳(IEX) 체결이라 거래량은 실제보다 작게 보이고, 한 번에 30종목·한 기기만 실시간이에요.</p>${ALP.msg ? `<p style="color:var(--ink)">${esc(ALP.msg)}</p>` : ''}<div class="stkf" style="flex-direction:column"><input class="si" id="alpK" placeholder="Key ID" autocomplete="off" spellcheck="false" value="${esc(S.alp?.k || '')}"><input class="si" id="alpS" type="password" placeholder="Secret Key" autocomplete="off" spellcheck="false" value="${esc(S.alp?.s || '')}"><div style="display:flex;gap:8px"><button class="btn pri" data-alp-save>저장하고 연결</button>${S.alp ? '<button class="btn" data-alp-off>키 지우기</button>' : ''}<button class="btn" data-alp-cancel>닫기</button></div></div></div>`; return; }
   L.innerHTML = shown.map(({s}, i) => { const t = TICK[s], chg = t?.o ? (t.c - t.o) / t.o * 100 : 0, on = S.watch.includes(s); return `<div class="sr${i === hi ? ' hi' : ''}" data-s="${esc(s)}"><button class="st${on ? ' on' : ''}" data-star="${esc(s)}" title="관심종목">${on ? '★' : '☆'}</button><span class="n">${esc(STK.name(s))}<small> ${esc(stkCode(s))}</small></span><span>${t?.c ? fp(t.c, s) : '—'}</span><span class="${cls(chg)}">${t?.o ? pct(chg) : ''}</span><span class="v">${ysym(s).startsWith('^') ? '지수' : mk === 'KR' ? (/KQ$/.test(s) ? '코스닥' : '코스피') : esc(STK.mk[s] || '')}</span></div>`; }).join('') || `<div style="padding:20px 16px;color:var(--mute)">${raw && !stkRes[mk + '|' + raw] && /[a-z0-9]/i.test(raw) ? '찾는 중…' : '일치하는 종목이 없어요. 국내 종목은 6자리 코드(예: 005930)나 영어 이름으로도 찾아 보세요.'}</div>`;
   const need = shown.map(x => x.s).filter(s => !TICK[s] && !stkMiss.has(s)).slice(0, 20); need.forEach(s => stkMiss.add(s));
   if (need.length) mapi('f=quote&s=' + need.map(s => encodeURIComponent(ysym(s))).join(',')).then(j => { let any = false; for (const s of need) { const x = j[ysym(s)]; if (x?.price) { const t = TICK[s] ||= {s, q:0}; t.c = +x.price; t.o = +x.prev; any = true; } } if (any && STAB[qTab] === mk) renderSym(); }).catch(() => {});
@@ -2367,6 +2444,16 @@ const closeM = () => document.querySelectorAll('.mb.on').forEach(m => m.classLis
 $('#symBtn').addEventListener('click', () => openSym());
 $('#symF').addEventListener('change', e => { S.wtarget = e.target.value || null; save(); renderWL(); });
 $('#symQ').addEventListener('input', () => { hi = 0; symLim = 200; renderSym(); });
+$('#symM').addEventListener('click', e => {
+  if (e.target.closest('[data-alp]')) { alpEdit = !alpEdit; renderSym(); return; }
+  if (e.target.closest('[data-alp-cancel]')) { alpEdit = false; renderSym(); return; }
+  if (e.target.closest('[data-alp-off]')) { delete S.alp; save(); ALP.close(); ALP.setState('off', ''); alpEdit = false; renderSym(); return; }
+  if (e.target.closest('[data-alp-save]')) {
+    const k = $('#alpK').value.trim(), sc = $('#alpS').value.trim();
+    if (!/^[A-Z0-9]{16,40}$/i.test(k) || sc.length < 20 || /\s/.test(sc)) { toast('Key ID와 Secret Key를 그대로 붙여 넣어 주세요.'); return; }
+    S.alp = {k, s:sc}; save(); ALP.close(); ALP.back = 2000; ALP.state = 'off'; ALP.sync(); alpEdit = false; renderSym();
+  }
+});
 $('#stkSub').addEventListener('click', e => { const b = e.target.closest('[data-sub]'); if (!b || !STAB[qTab]) return; S.stkSub = Object.assign({}, S.stkSub, {[STAB[qTab]]:b.dataset.sub}); save(); hi = 0; symLim = 200; $('#symL').scrollTop = 0; renderSym(); });
 $('#symSort').value = S.symSort || 'q';
 $('#symSort').addEventListener('change', e => { S.symSort = e.target.value; save(); hi = 0; symLim = 200; $('#symL').scrollTop = 0; renderSym(); });
@@ -2825,7 +2912,7 @@ else {
   // a phone or browser can keep an old copy of this page; check for a newer one and reload once if found
   if (location.protocol.startsWith('http')) setTimeout(async () => { try { const r = await fetch(location.pathname + '?check=' + Date.now(), {cache:'no-store'}); const t = await r.text(); const m = t.match(/name="cw-build" content="([^"]+)"/); if (m && m[1] !== BUILD) location.replace(location.pathname + '?v=' + m[1] + location.hash); } catch(e) {} }, 1500);
   for (const l of Object.values(S.draw)) for (const d of l) d.id ||= nid();
-  window.__cw = {cells:() => cells, S:() => S, setCfg, save, select, setTool, runAct, checkAlerts}; WS.open(); applyLayout(); loadTickers(); setTool('cursor'); renderSide(); setTimeout(() => booted = true, 0); bootSync(); }
+  window.__cw = {cells:() => cells, S:() => S, setCfg, save, select, setTool, runAct, checkAlerts, pollStocks}; WS.open(); applyLayout(); loadTickers(); setTool('cursor'); renderSide(); setTimeout(() => booted = true, 0); bootSync(); }
 }
 </script>
 </body>
