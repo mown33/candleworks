@@ -287,6 +287,7 @@ footer a{color:var(--mute)}
 .qt{display:flex;gap:4px;padding:8px 16px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
 .qt button{padding:5px 10px;border-radius:6px;color:var(--mute);font-weight:600}
 .qt button.on{background:var(--panel2);color:var(--ink)}
+.qt.sub{padding:6px 16px}.qt.sub button{padding:3px 9px;font-size:12px;font-weight:500}
 .ml{overflow-y:auto;flex:1}
 .sr{display:grid;grid-template-columns:28px minmax(0,1.3fr) minmax(0,1fr) 72px minmax(0,.9fr);gap:8px;align-items:center;padding:8px 16px;cursor:pointer}
 .sr:hover,.sr.hi{background:var(--panel2)}
@@ -455,6 +456,7 @@ footer a{color:var(--mute)}
   <div class="mh">심볼 검색<button class="cl" data-close>×</button></div>
   <div style="padding:12px 16px 8px"><input class="si" id="symQ" placeholder="예: BTC, ETHUSDT, SOL" autocomplete="off" spellcheck="false"></div>
   <div class="qt" id="quotes"></div>
+  <div class="qt sub" id="stkSub" style="display:none"></div>
   <div class="wfsel"><label>☆로 넣을 곳 <select id="symF"></select></label><label>정렬 <select id="symSort"><option value="q">거래량순</option><option value="up">상승률순</option><option value="dn">하락률순</option><option value="az">이름순</option></select></label><span id="symCnt"></span></div>
   <div class="ml" id="symL"></div>
 </div></div>
@@ -620,13 +622,19 @@ const POP = {
   US:[['^GSPC','S&P 500 지수'],['^IXIC','나스닥 종합 지수'],['^NDX','나스닥 100 지수'],['^DJI','다우존스 지수'],['SPY','SPDR S&P 500 ETF'],['QQQ','Invesco QQQ (나스닥100)'],['VOO','Vanguard S&P 500 ETF'],['AAPL','애플'],['MSFT','마이크로소프트'],['NVDA','엔비디아'],['GOOGL','알파벳(구글)'],['AMZN','아마존'],['META','메타'],['TSLA','테슬라'],['AVGO','브로드컴'],['TSM','TSMC']]
 };
 const STK = {
-  names:{}, krx:null,
+  names:{},
   name(s) { return this.names[s] || stkCode(s); },
   on() { return () => {}; },  // no live feed for delayed stock data; charts refresh by polling
-  async krxList() {          // optional full Korean list (data/krx.json next to the page)
-    if (this.krx) return this.krx;
-    try { const r = await fetch('data/krx.json', {cache:'force-cache'}); if (r.ok) { this.krx = (await r.json()).map(([s, n]) => ['KR:' + s, n]); this.krx.forEach(([s, n]) => this.names[s] ||= n); } } catch(e) {}
-    return this.krx ||= [];
+  lists:{}, mk:{}, loading:{},
+  // full symbol lists next to the page: data/krx.json [[ysym, name, market]], data/us.json [[ysym, name, exchange, etf]]
+  async list(m) {
+    if (this.lists[m]) return this.lists[m];
+    return this.loading[m] ||= (async () => {
+      let rows = [];
+      try { const r = await fetch(m === 'KR' ? 'data/krx.json' : 'data/us.json', {cache:'force-cache'}); if (r.ok) rows = await r.json(); } catch(e) {}
+      const l = rows.map(x => { const s = m + ':' + x[0]; this.names[s] ||= x[1]; this.mk[s] = m === 'KR' ? x[2] : x[3] ? 'ETF' : x[2]; return s; });
+      return this.lists[m] = l;
+    })();
   }
 };
 for (const m in POP) POP[m] = POP[m].map(([s, n]) => (STK.names[m + ':' + s] = n, m + ':' + s));
@@ -2316,27 +2324,32 @@ let stkQ = '', stkRes = {}, stkT = null; const stkMiss = new Set();
 const inMkt = (mk, y) => mk === 'KR' ? /\.(KS|KQ)$/.test(y) || y === '^KS11' || y === '^KQ11' || y === '^KS200' : !/\./.test(y) && !['^KS11','^KQ11','^KS200'].includes(y);
 function renderStkSym(mk) {
   const L = $('#symL'), raw = $('#symQ').value.trim(), ql = raw.toLowerCase();
-  if (mk === 'KR' && !STK.krx) STK.krxList().then(() => { if (STAB[qTab] === 'KR') renderSym(); });
+  const full = STK.lists[mk];
+  if (!full) STK.list(mk).then(() => { if (STAB[qTab] === mk) renderSym(); });
+  const sub = S.stkSub?.[mk] || '', subOk = s => !sub || (sub === '지수' ? ysym(s).startsWith('^') : STK.mk[s] === sub || (sub === 'NYSE' && ['NYSE','AMEX','ARCA','BATS','IEX'].includes(STK.mk[s])));
+  const subs = mk === 'KR' ? ['', 'KOSPI', 'KOSDAQ', '지수'] : ['', 'NASDAQ', 'NYSE', 'ETF', '지수'], SN = {'':'전체', KOSPI:'코스피', KOSDAQ:'코스닥', NASDAQ:'나스닥', NYSE:'뉴욕', ETF:'ETF', '지수':'지수'};
+  $('#stkSub').innerHTML = subs.map(x => `<button data-sub="${x}" class="${x === sub ? 'on' : ''}">${SN[x]}</button>`).join(''); $('#stkSub').style.display = '';
   let l = [];
-  if (!raw) l = POP[mk].slice();
+  if (!raw) l = [...new Set(POP[mk].concat(full || []))].filter(subOk);
   else {
-    const local = (mk === 'KR' && STK.krx?.length ? STK.krx.map(x => x[0]) : []).concat(POP[mk]);
-    l = [...new Set(local)].filter(s => stkMkt(s) === mk && (stkCode(s).toLowerCase().startsWith(ql) || STK.name(s).toLowerCase().includes(ql)));
+    const rank = s => { const c = stkCode(s).toLowerCase(), n = STK.name(s).toLowerCase(); return c === ql || n === ql ? 0 : c.startsWith(ql) ? 1 : n.startsWith(ql) ? 2 : n.includes(ql) ? 3 : 9; };
+    l = [...new Set(POP[mk].concat(full || []))].filter(s => subOk(s) && rank(s) < 9).sort((a, b) => rank(a) - rank(b));
     const key = mk + '|' + raw;
-    if (stkRes[key]) l = [...new Set(l.concat(stkRes[key]))];
-    else if (stkQ !== key && /[a-z0-9]/i.test(raw)) { stkQ = key; clearTimeout(stkT); stkT = setTimeout(() => mapi('f=search&q=' + encodeURIComponent(raw)).then(r => { stkRes[key] = r.filter(x => inMkt(mk, x.s)).map(x => { const s = mk + ':' + x.s; keepName(s, x.n); return s; }); if (STAB[qTab] === mk && $('#symQ').value.trim() === raw) renderSym(); }).catch(() => { stkRes[key] = []; }), 300); }
+    if (stkRes[key]) l = [...new Set(l.concat(stkRes[key].filter(subOk)))];
+    else if (stkQ !== key && /[a-z0-9]/i.test(raw) && l.length < 5) { stkQ = key; clearTimeout(stkT); stkT = setTimeout(() => mapi('f=search&q=' + encodeURIComponent(raw)).then(r => { stkRes[key] = r.filter(x => inMkt(mk, x.s)).map(x => { const s = mk + ':' + x.s; keepName(s, x.n); return s; }); if (STAB[qTab] === mk && $('#symQ').value.trim() === raw) renderSym(); }).catch(() => { stkRes[key] = []; }), 300); }
   }
   const so = S.symSort || 'q', ch = s => { const t = TICK[s]; return t?.o ? (t.c - t.o) / t.o : 0; };
   if (so === 'up') l.sort((a, b) => ch(b) - ch(a)); else if (so === 'dn') l.sort((a, b) => ch(a) - ch(b)); else if (so === 'az') l.sort((a, b) => STK.name(a).localeCompare(STK.name(b), 'ko'));
   symAll = l.map(s => ({s})); shown = symAll.slice(0, symLim);
-  $('#symCnt').textContent = (raw ? '검색 결과 ' + l.length + '개' : '많이 보는 종목') + ' · 약 15~20분 늦은 시세';
-  L.innerHTML = shown.map(({s}, i) => { const t = TICK[s], chg = t?.o ? (t.c - t.o) / t.o * 100 : 0, on = S.watch.includes(s); return `<div class="sr${i === hi ? ' hi' : ''}" data-s="${esc(s)}"><button class="st${on ? ' on' : ''}" data-star="${esc(s)}" title="관심종목">${on ? '★' : '☆'}</button><span class="n">${esc(STK.name(s))}<small> ${esc(stkCode(s))}</small></span><span>${t?.c ? fp(t.c, s) : '—'}</span><span class="${cls(chg)}">${t?.o ? pct(chg) : ''}</span><span class="v">${ysym(s).startsWith('^') ? '지수' : mk === 'KR' ? (/KQ$/.test(s) ? '코스닥' : '코스피') : ''}</span></div>`; }).join('') || `<div style="padding:20px 16px;color:var(--mute)">${raw && !stkRes[mk + '|' + raw] && /[a-z0-9]/i.test(raw) ? '찾는 중…' : '일치하는 종목이 없어요. 국내 종목은 6자리 코드(예: 005930)나 영어 이름으로도 찾아 보세요.'}</div>`;
+  $('#symCnt').textContent = (raw ? '검색 결과 ' : full ? '' : '목록 불러오는 중… ') + l.length.toLocaleString() + '개 · 약 15~20분 늦은 시세';
+  L.innerHTML = shown.map(({s}, i) => { const t = TICK[s], chg = t?.o ? (t.c - t.o) / t.o * 100 : 0, on = S.watch.includes(s); return `<div class="sr${i === hi ? ' hi' : ''}" data-s="${esc(s)}"><button class="st${on ? ' on' : ''}" data-star="${esc(s)}" title="관심종목">${on ? '★' : '☆'}</button><span class="n">${esc(STK.name(s))}<small> ${esc(stkCode(s))}</small></span><span>${t?.c ? fp(t.c, s) : '—'}</span><span class="${cls(chg)}">${t?.o ? pct(chg) : ''}</span><span class="v">${ysym(s).startsWith('^') ? '지수' : mk === 'KR' ? (/KQ$/.test(s) ? '코스닥' : '코스피') : esc(STK.mk[s] || '')}</span></div>`; }).join('') || `<div style="padding:20px 16px;color:var(--mute)">${raw && !stkRes[mk + '|' + raw] && /[a-z0-9]/i.test(raw) ? '찾는 중…' : '일치하는 종목이 없어요. 국내 종목은 6자리 코드(예: 005930)나 영어 이름으로도 찾아 보세요.'}</div>`;
   const need = shown.map(x => x.s).filter(s => !TICK[s] && !stkMiss.has(s)).slice(0, 20); need.forEach(s => stkMiss.add(s));
   if (need.length) mapi('f=quote&s=' + need.map(s => encodeURIComponent(ysym(s))).join(',')).then(j => { let any = false; for (const s of need) { const x = j[ysym(s)]; if (x?.price) { const t = TICK[s] ||= {s, q:0}; t.c = +x.price; t.o = +x.prev; any = true; } } if (any && STAB[qTab] === mk) renderSym(); }).catch(() => {});
 }
 function renderSym() {
   $('#symQ').placeholder = STAB[qTab] === 'KR' ? '예: 삼성전자, 005930' : STAB[qTab] === 'US' ? '예: SPY, QQQ, AAPL' : '예: BTC, ETHUSDT, SOL';
   if (STAB[qTab]) return renderStkSym(STAB[qTab]);
+  $('#stkSub').style.display = 'none';
   const q = $('#symQ').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
   let l = ALL;
   if (qTab === '관심') l = S.watch.map(s => TICK[s] || {s, c:0, o:0, q:0});
@@ -2354,6 +2367,7 @@ const closeM = () => document.querySelectorAll('.mb.on').forEach(m => m.classLis
 $('#symBtn').addEventListener('click', () => openSym());
 $('#symF').addEventListener('change', e => { S.wtarget = e.target.value || null; save(); renderWL(); });
 $('#symQ').addEventListener('input', () => { hi = 0; symLim = 200; renderSym(); });
+$('#stkSub').addEventListener('click', e => { const b = e.target.closest('[data-sub]'); if (!b || !STAB[qTab]) return; S.stkSub = Object.assign({}, S.stkSub, {[STAB[qTab]]:b.dataset.sub}); save(); hi = 0; symLim = 200; $('#symL').scrollTop = 0; renderSym(); });
 $('#symSort').value = S.symSort || 'q';
 $('#symSort').addEventListener('change', e => { S.symSort = e.target.value; save(); hi = 0; symLim = 200; $('#symL').scrollTop = 0; renderSym(); });
 $('#symL').addEventListener('scroll', e => { const m = e.target; if (shown.length < symAll.length && m.scrollTop + m.clientHeight > m.scrollHeight - 400) { symLim += 200; renderSym(); } }, {passive:true});
