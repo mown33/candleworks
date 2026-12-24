@@ -487,7 +487,7 @@ footer a{color:var(--mute)}
 
 <div class="mb" id="hmM"><div class="md hmd">
   <div class="mh"><span id="hmTt">히트맵</span> <small id="hmSub" style="color:var(--mute);font-weight:400;font-size:12px"></small>
-    <div class="hmc"><select class="hb" id="hmMk"><option value="C">코인</option><option value="KR">국내 (코스피 상위 200)</option><option value="US">미국 (S&amp;P 500)</option></select><select class="hb" id="hmN"><option value="50">상위 50</option><option value="100" selected>상위 100</option><option value="200">상위 200</option><option value="500">상위 500</option></select><select class="hb" id="hmSz"><option value="q" id="hmSzQ">크기: 거래대금</option><option value="eq">크기: 모두 같게</option></select><select class="hb" id="hmG"><option value="all">전체</option><option value="watch">관심종목만</option></select></div>
+    <div class="hmc"><select class="hb" id="hmMk"><option value="C">코인</option><option value="KR">국내 (코스피 상위 200)</option><option value="US">미국 (S&amp;P 500)</option></select><select class="hb" id="hmN"><option value="50">상위 50</option><option value="100" selected>상위 100</option><option value="200">상위 200</option><option value="500">상위 500</option></select><select class="hb" id="hmSz"><option value="q" id="hmSzQ">크기: 거래대금</option><option value="mc" id="hmSzM">크기: 시가총액</option><option value="eq">크기: 모두 같게</option></select><select class="hb" id="hmGr"><option value="">묶음 없음</option><option value="sec">업종별 묶음</option></select><select class="hb" id="hmG"><option value="all">전체</option><option value="watch">관심종목만</option></select></div>
     <button class="cl" data-close>×</button></div>
   <div class="hmw"><canvas id="hmC"></canvas><div class="hmt" id="hmT"></div></div>
   <div class="hml"><span>-3%</span><i></i><span>+3%</span><small id="hmI"></small></div>
@@ -2531,7 +2531,7 @@ function renderMk() {
   renderMovers();
 }
 async function mkRefresh() {
-  const m = mkTab, mv = m === 'C' ? null : mkQuotes(m).then(() => { if (mkTab === m && $('#mkM').classList.contains('on')) renderMovers(); });
+  const m = mkTab, mv = (m === 'C' ? loadTickers() : mkQuotes(m)).then(() => { if (mkTab === m && $('#mkM').classList.contains('on')) renderMovers(); });
   await Promise.all(MK_IDX[m].map(([s]) => mkLoad(s))); if (mkTab === m && $('#mkM').classList.contains('on')) renderMk(); await mv;
 }
 $('#mkBtn').addEventListener('click', () => { mkTab = mkFirst(); $('#mkM').classList.add('on'); renderMk(); mkRefresh(); clearInterval(mkT); mkT = setInterval(() => { if (!$('#mkM').classList.contains('on')) { clearInterval(mkT); return; } if (!document.hidden) mkRefresh(); }, 60000); });
@@ -2592,11 +2592,26 @@ function squarify(items, x, y, w, h) {
   return out;
 }
 let hmTiles = [];
+/* coin sectors (hand-made, top coins only; the rest go to 기타) and market caps from CoinGecko (free, no key; falls back to volume) */
+const CSEC = {'비트코인·결제':'BTC LTC BCH XRP XLM ZEC DASH XMR BSV', '레이어1':'ETH SOL BNB ADA AVAX TRX DOT NEAR APT SUI ATOM ICP TON SEI ALGO HBAR EGLD FTM S XTZ KAS INJ TIA ETC HYPE BERA FLOW MINA KAVA ROSE CELO NEO IOTA VET QTUM ONE ZIL WAVES', '레이어2':'ARB OP POL MATIC STRK IMX MNT ZK METIS MANTA BLAST SCR LRC', '디파이':'UNI AAVE MKR LDO CRV COMP SNX SUSHI DYDX JUP RAY CAKE PENDLE ENA GMX 1INCH RUNE ETHFI JTO EIGEN ONDO MORPHO SKY CVX BAL YFI', '밈':'DOGE SHIB PEPE BONK WIF FLOKI TRUMP PENGU BOME MEME NOT PNUT 1000SATS NEIRO TURBO POPCAT BRETT MOG', 'AI·데이터':'FET RENDER TAO WLD AR GRT OCEAN VIRTUAL AIXBT THETA FIL IO ARKM', '인프라·오라클':'LINK PYTH QNT API3 BAND STX ENS SSV', '게임·NFT':'AXS SAND MANA GALA APE ENJ ILV BLUR MAGIC YGG PIXEL BEAMX', '거래소':'CRO OKB GT KCS BGB'};
+const CSECOF = {}; for (const [g, l] of Object.entries(CSEC)) for (const b of l.split(' ')) CSECOF[b] ||= g;
+let CMC = null, cmcAt = 0;
+async function loadCaps() {
+  if (CMC && Date.now() - cmcAt < 300000) return CMC;
+  try { const c = JSON.parse(localStorage.getItem('cw_caps') || 'null'); if (c && Date.now() - c.t < 300000) { CMC = c.m; cmcAt = c.t; return CMC; } } catch(e) {}
+  try {
+    const r = await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1', {signal:AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined}); if (!r.ok) throw 0;
+    const m = {}; for (const x of await r.json()) { const b = String(x.symbol || '').toUpperCase(); if (b && x.market_cap && !(m[b] > x.market_cap)) m[b] = x.market_cap; }
+    CMC = m; cmcAt = Date.now(); try { localStorage.setItem('cw_caps', JSON.stringify({t:cmcAt, m})); } catch(e) {}
+  } catch(e) { cmcAt = Date.now() - 240000; }
+  return CMC;
+}
 let hmMk = 'C';
-function hmList(n, eq, wl) {
+function hmList(n, eq, wl, mc) {
   if (hmMk === 'C') {
-    let list = ALL.filter(x => wl ? S.watch.includes(x.s) && !isStk(x.s) : (isAlt(x.s) || x.s === 'BTCUSDT' || x.s === 'ETHUSDT')).sort((a, b) => b.q - a.q).slice(0, n);
-    return list.map(x => { const t = TICK[x.s] || x, p = t.o ? (t.c - t.o) / t.o * 100 : (x.P || 0); return {s:x.s, lb:splitSym(x.s)[0], v:eq ? 1 : Math.max(x.q, 1), p, c:t.c, q:x.q}; });
+    const cap = x => CMC?.[splitSym(x.s)[0]] || 0, key = mc && CMC ? cap : x => x.q;
+    let list = ALL.filter(x => wl ? S.watch.includes(x.s) && !isStk(x.s) : (isAlt(x.s) || x.s === 'BTCUSDT' || x.s === 'ETHUSDT')).filter(x => !mc || !CMC || cap(x) > 0).sort((a, b) => key(b) - key(a)).slice(0, n);
+    return list.map(x => { const t = TICK[x.s] || x, p = t.o ? (t.c - t.o) / t.o * 100 : (x.P || 0), b = splitSym(x.s)[0]; return {s:x.s, lb:b, v:eq ? 1 : Math.max(key(x), 1), p, c:t.c, q:x.q, mc:cap(x), g:CSECOF[b] || '기타'}; });
   }
   // stocks: [sym, name, price, chg, cap, sector]
   let rows = mkRows(hmMk); if (wl) rows = rows.filter(r => S.watch.includes(r[0]));
@@ -2618,13 +2633,14 @@ function hmTile(c, t) {
 function drawHeatmap() {
   const cv = $('#hmC'), box = cv.parentElement, dpr = devicePixelRatio || 1, W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
   cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
-  const n = +$('#hmN').value, eq = $('#hmSz').value === 'eq', wl = $('#hmG').value === 'watch', stk = hmMk !== 'C';
+  const n = +$('#hmN').value, eq = $('#hmSz').value === 'eq', wl = $('#hmG').value === 'watch', stk = hmMk !== 'C', mc = stk || $('#hmSz').value === 'mc', grp = stk || $('#hmGr').value === 'sec';
+  $('#hmSzM').hidden = stk; $('#hmGr').hidden = stk; if (stk && $('#hmSz').value === 'mc') $('#hmSz').value = 'q';
   $('#hmTt').textContent = stk ? '주식 히트맵' : '코인 히트맵';
   $('#hmSub').textContent = stk ? (hmMk === 'KR' ? '코스피 시총 상위 200 · 야후 15~20분 늦음' : 'S&P 500 · 야후 15~20분 늦음') : '바이낸스 USDT · 24시간';
   $('#hmSzQ').textContent = stk ? '크기: 시가총액' : '크기: 거래대금';
-  const list = hmList(n, eq, wl);
+  const list = hmList(n, eq, wl, mc);
   if (!list.length) { hmTiles = []; c.fillStyle = '#787b86'; c.font = `13px ${HM_FONT}`; c.textAlign = 'center'; c.fillText(stk ? '종목 시세를 받는 중이에요… (처음엔 10초쯤 걸려요)' : '시세를 받는 중이에요…', W / 2, H / 2); $('#hmI').textContent = ''; return; }
-  if (!stk) { hmTiles = squarify(list, 0, 0, W, H); for (const t of hmTiles) hmTile(c, t); }
+  if (!grp) { hmTiles = squarify(list, 0, 0, W, H); for (const t of hmTiles) hmTile(c, t); }
   else {
     // group by sector: sectors laid out first, then stocks inside each sector box under a small title strip
     const G = {}; for (const it of list) (G[it.g] ||= []).push(it);
@@ -2637,18 +2653,19 @@ function drawHeatmap() {
       if (hd) { c.fillStyle = '#1b1b1b'; c.fillRect(r.x + 1, r.y + 1, r.w - 2, hd); c.fillStyle = '#b2b5be'; c.font = `600 10px ${HM_FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle'; let tx = r.g; while (tx.length > 1 && c.measureText(tx).width > r.w - 10) tx = tx.slice(0, -1); c.fillText(tx, r.x + 5, r.y + 1 + hd / 2); }
     }
   }
-  $('#hmI').textContent = `${hmTiles.length}개 · 칸 크기 ${eq ? '모두 같게' : stk ? '시가총액(근사)' : '24시간 거래대금'} · 색 ${stk ? '전날 대비' : '24시간'} 등락률${stk ? ' · 업종별로 묶음' : ''}`;
+  const cnoCap = !stk && mc && !CMC;
+  $('#hmI').textContent = `${hmTiles.length}개 · 칸 크기 ${eq ? '모두 같게' : stk ? '시가총액(근사)' : mc && CMC ? '시가총액(코인게코)' : '24시간 거래대금'}${cnoCap ? ' (시가총액을 못 받아 거래대금으로 대신)' : ''} · 색 ${stk ? '전날 대비' : '24시간'} 등락률${grp ? ' · 업종별로 묶음' : ''}`;
 }
-async function hmLoad() { if (hmMk === 'C') await loadTickers(); else await mkQuotes(hmMk); if ($('#hmM').classList.contains('on')) drawHeatmap(); }
+async function hmLoad() { if (hmMk === 'C') await Promise.all([loadTickers(), $('#hmSz').value === 'mc' ? loadCaps() : null]); else await mkQuotes(hmMk); if ($('#hmM').classList.contains('on')) drawHeatmap(); }
 function openHeatmap(m) { hmMk = m || hmMk; $('#hmMk').value = hmMk; $('#hmM').classList.add('on'); drawHeatmap(); hmLoad(); }
 const hmAt = e => { const r = $('#hmC').getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return [hmTiles.find(t => x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h), x, y]; };
 $('#hmBtn').addEventListener('click', () => openHeatmap());
 $('#hmMk').addEventListener('change', () => { hmMk = $('#hmMk').value; drawHeatmap(); hmLoad(); });
-['hmN', 'hmSz', 'hmG'].forEach(id => $('#' + id).addEventListener('change', drawHeatmap));
+['hmN', 'hmSz', 'hmG', 'hmGr'].forEach(id => $('#' + id).addEventListener('change', () => { drawHeatmap(); if (id === 'hmSz' && hmMk === 'C' && $('#hmSz').value === 'mc') hmLoad(); }));
 addEventListener('resize', () => { if ($('#hmM').classList.contains('on')) drawHeatmap(); });
 setInterval(() => { if ($('#hmM').classList.contains('on') && !document.hidden) drawHeatmap(); }, 3000);
 setInterval(() => { if ($('#hmM').classList.contains('on') && !document.hidden && hmMk !== 'C') hmLoad(); }, 60000);
-$('#hmC').addEventListener('pointermove', e => { const [t, x, y] = hmAt(e), tt = $('#hmT'); if (!t) { tt.style.display = 'none'; return; } const [b, q] = splitSym(t.s); tt.innerHTML = t.g ? `<b>${esc(t.nm)}</b> <small style="color:var(--mute)">${esc(ysym(t.s))} · ${esc(t.g)}</small><br>${mkNum(t.c)} · <span class="${cls(t.p)}">${pct(t.p)}</span><br><span style="color:var(--mute)">시가총액(근사) ${hmMk === 'KR' ? mkBig(t.q) + '원' : '$' + mkBig(t.q)}</span>` : `<b>${esc(b)}</b><small style="color:var(--mute)">/${esc(q)}</small><br>${fp(t.c, t.s)} · <span class="${cls(t.p)}">${pct(t.p)}</span><br><span style="color:var(--mute)">24시간 거래대금 ${(t.q / 1e6).toLocaleString(undefined, {maximumFractionDigits:1})}M USDT</span>`; tt.style.display = 'block'; const bw = tt.offsetWidth, W = $('#hmC').clientWidth; tt.style.left = Math.min(x + 14, W - bw - 4) + 'px'; tt.style.top = (y + 14) + 'px'; });
+$('#hmC').addEventListener('pointermove', e => { const [t, x, y] = hmAt(e), tt = $('#hmT'); if (!t) { tt.style.display = 'none'; return; } const [b, q] = splitSym(t.s); tt.innerHTML = hmMk !== 'C' ? `<b>${esc(t.nm)}</b> <small style="color:var(--mute)">${esc(ysym(t.s))} · ${esc(t.g)}</small><br>${mkNum(t.c)} · <span class="${cls(t.p)}">${pct(t.p)}</span><br><span style="color:var(--mute)">시가총액(근사) ${hmMk === 'KR' ? mkBig(t.q) + '원' : '$' + mkBig(t.q)}</span>` : `<b>${esc(b)}</b><small style="color:var(--mute)">/${esc(q)}</small><br>${fp(t.c, t.s)} · <span class="${cls(t.p)}">${pct(t.p)}</span><br><span style="color:var(--mute)">24시간 거래대금 ${(t.q / 1e6).toLocaleString(undefined, {maximumFractionDigits:1})}M USDT${t.mc ? '<br>시가총액 $' + mkBig(t.mc) : ''} · ${esc(t.g)}</span>`; tt.style.display = 'block'; const bw = tt.offsetWidth, W = $('#hmC').clientWidth; tt.style.left = Math.min(x + 14, W - bw - 4) + 'px'; tt.style.top = (y + 14) + 'px'; });
 $('#hmC').addEventListener('pointerleave', () => $('#hmT').style.display = 'none');
 $('#hmC').addEventListener('click', e => { const [t] = hmAt(e); if (!t) return; $('#hmM').classList.remove('on'); setCfg({sym:t.s}); });
 const ICAT = [['all', '전체'], ['fav', '즐겨찾기'], ['on', '적용됨'], ['trend', '추세'], ['mom', '모멘텀'], ['volu', '거래량'], ['vola', '변동성']];
