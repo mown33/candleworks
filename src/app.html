@@ -304,7 +304,7 @@ footer a{color:var(--mute)}
 .mkt i{font-style:normal;font-size:10.5px;padding:1px 6px;border-radius:9px;background:var(--line2);color:var(--mute)}.mkt i.op{background:rgba(8,153,129,.18);color:var(--up)}
 .mks{padding:4px 16px 14px}.mks h4{margin:12px 0 8px;font-size:12px;color:var(--mute);font-weight:600;display:flex;gap:8px;align-items:baseline}.mks h4 small{font-weight:400;color:var(--dim)}
 .mkls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mkl{background:var(--panel2);border-radius:8px;padding:6px 4px 6px}.mkl h5{margin:4px 8px 6px;font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline}.mkl h5 small{font-size:11px;color:var(--dim);font-weight:400}
-.mkr{display:grid;grid-template-columns:18px minmax(0,1fr) auto 64px;gap:6px;align-items:center;width:100%;padding:5px 8px;border-radius:6px;font-size:12px;text-align:left}.mkr:hover{background:#2a2a2a}.mkr i{font-style:normal;color:var(--dim);font-size:11px}.mkr b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mkr span{text-align:right;font-variant-numeric:tabular-nums}.mkr span:first-of-type{color:var(--mute)}.mkempty{color:var(--dim);font-size:13px;padding:14px 0}
+.mkr{display:grid;grid-template-columns:18px minmax(0,1fr) auto 64px;gap:6px;align-items:center;width:100%;padding:5px 8px;border-radius:6px;font-size:12px;text-align:left}.mkr:hover{background:#2a2a2a}.mkr i{font-style:normal;color:var(--dim);font-size:11px}.mkr b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mkr span{text-align:right;font-variant-numeric:tabular-nums}.mkr span:first-of-type{color:var(--mute)}.mkhm{margin-left:auto;height:24px;font-size:12px;padding:0 10px}.mkempty{color:var(--dim);font-size:13px;padding:14px 0}
 .mkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
 .mkc{background:var(--panel2);border-radius:8px;padding:10px 12px 8px;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:96px}.mkc:hover{background:#2a2a2a}
 .mkc .n{font-size:12px;color:var(--mute);display:flex;justify-content:space-between}.mkc .p{font-size:17px;font-weight:600}.mkc .c{font-size:12px}.mkc canvas{width:100%;height:30px;margin-top:4px}
@@ -381,7 +381,7 @@ footer a{color:var(--mute)}
  .sdlg{padding:0}.sdlg .md{max-height:62dvh}.scb{font-size:13px}.sbody select,.sbody input[type=number],.sbody input[type=text],.sbody input[type=datetime-local]{font-size:16px;height:38px}.sft .btn{height:38px}
  .mb{padding:0;align-items:flex-end}.md{width:100%;max-height:88dvh;border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom)}
  .mkls{grid-template-columns:1fr}.mkc{min-height:0;padding:8px 10px 6px}.mkc .p{font-size:15px}.mkc canvas{height:22px}.mkg{gap:6px} .mkd{height:92dvh}.mkd .mh{flex-wrap:wrap}.mkt{margin-left:0;order:3;width:100%}.mkg{grid-template-columns:repeat(2,minmax(0,1fr))}
- .hmd{height:92dvh}.hmc{margin-left:0}.hmd .mh{flex-wrap:wrap}.hmc select{font-size:14px}
+ .hmd{height:92dvh}.hmc{margin-left:0;flex-wrap:wrap;order:3;width:100%}.hmc select{flex:1 1 40%;min-width:0}.hmd .mh{flex-wrap:wrap}.hmc select{font-size:14px}
  .ibd{flex-direction:column}.icat{width:auto;flex-direction:row;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto;padding:6px 8px}.icat button{white-space:nowrap;flex:none}.icat small{margin-left:6px}.imd{height:88dvh}
  .ii input{font-size:16px;width:64px}.af input,.af select{font-size:16px}
  .sr{grid-template-columns:32px minmax(0,1.3fr) minmax(0,1fr) 64px;padding:10px 12px}.sr .v{display:none}
@@ -486,8 +486,8 @@ footer a{color:var(--mute)}
 </div></div>
 
 <div class="mb" id="hmM"><div class="md hmd">
-  <div class="mh">코인 히트맵 <small style="color:var(--mute);font-weight:400;font-size:12px">바이낸스 USDT · 24시간</small>
-    <div class="hmc"><select class="hb" id="hmN"><option value="50">상위 50</option><option value="100" selected>상위 100</option><option value="200">상위 200</option></select><select class="hb" id="hmSz"><option value="q">크기: 거래대금</option><option value="eq">크기: 모두 같게</option></select><select class="hb" id="hmG"><option value="all">전체</option><option value="watch">관심종목만</option></select></div>
+  <div class="mh"><span id="hmTt">히트맵</span> <small id="hmSub" style="color:var(--mute);font-weight:400;font-size:12px"></small>
+    <div class="hmc"><select class="hb" id="hmMk"><option value="C">코인</option><option value="KR">국내 (코스피 상위 200)</option><option value="US">미국 (S&amp;P 500)</option></select><select class="hb" id="hmN"><option value="50">상위 50</option><option value="100" selected>상위 100</option><option value="200">상위 200</option><option value="500">상위 500</option></select><select class="hb" id="hmSz"><option value="q" id="hmSzQ">크기: 거래대금</option><option value="eq">크기: 모두 같게</option></select><select class="hb" id="hmG"><option value="all">전체</option><option value="watch">관심종목만</option></select></div>
     <button class="cl" data-close>×</button></div>
   <div class="hmw"><canvas id="hmC"></canvas><div class="hmt" id="hmT"></div></div>
   <div class="hml"><span>-3%</span><i></i><span>+3%</span><small id="hmI"></small></div>
@@ -2536,7 +2536,7 @@ async function mkRefresh() {
 }
 $('#mkBtn').addEventListener('click', () => { mkTab = mkFirst(); $('#mkM').classList.add('on'); renderMk(); mkRefresh(); clearInterval(mkT); mkT = setInterval(() => { if (!$('#mkM').classList.contains('on')) { clearInterval(mkT); return; } if (!document.hidden) mkRefresh(); }, 60000); });
 $('#mkTabs').addEventListener('click', e => { const b = e.target.closest('[data-mk]'); if (!b) return; mkTab = b.dataset.mk; renderMk(); mkRefresh(); });
-$('#mkBody').addEventListener('click', e => { const b = e.target.closest('[data-ms]'); if (!b) return; $('#mkM').classList.remove('on'); setCfg({sym:b.dataset.ms}); });
+$('#mkBody').addEventListener('click', e => { const h = e.target.closest('[data-hm]'); if (h) { $('#mkM').classList.remove('on'); openHeatmap(h.dataset.hm); return; } const b = e.target.closest('[data-ms]'); if (!b) return; $('#mkM').classList.remove('on'); setCfg({sym:b.dataset.ms}); });
 
 /* market movers: top gainers / losers / biggest, from data/kospi200.json and data/sp500.json [[ysym, name, sector, shares]] (Yahoo quotes, delayed) or all Binance USDT coins */
 const MK_U = {};
@@ -2569,7 +2569,7 @@ function renderMovers() {
   const col = (title, list, sub, val) => `<div class="mkl"><h5>${title}<small>${sub}</small></h5>${list.map((r, i) => `<button class="mkr" data-ms="${esc(r[0])}"><i>${i + 1}</i><b>${esc(r[1])}</b><span>${val(r)}</span><span class="${cls(r[3])}">${pct(r[3])}</span></button>`).join('')}</div>`;
   const uni = m === 'KR' ? '코스피 시총 상위 200' : m === 'US' ? 'S&P 500' : '바이낸스 USDT 코인 (24시간 거래대금 100만 달러 이상)';
   const px = r => mkNum(r[2]);
-  el.innerHTML = `<div class="mks"><h4>종목 순위 <small>${uni} · ${rows.length}개 기준</small></h4><div class="mkls">
+  el.innerHTML = `<div class="mks"><h4>종목 순위 <small>${uni} · ${rows.length}개 기준</small><button class="btn mkhm" data-hm="${m}">히트맵 보기</button></h4><div class="mkls">
     ${col('많이 오른', top((a, b) => b[3] - a[3]).filter(r => r[3] > 0), '등락률', px)}
     ${col('많이 내린', top((a, b) => a[3] - b[3]).filter(r => r[3] < 0), '등락률', px)}
     ${m === 'C' ? col('거래 많은', top((a, b) => b[4] - a[4]), '24시간 거래대금', r => big(r[4])) : col('덩치 큰', top((a, b) => b[4] - a[4]), '시가총액 (근사)', r => big(r[4]))}
@@ -2592,34 +2592,63 @@ function squarify(items, x, y, w, h) {
   return out;
 }
 let hmTiles = [];
+let hmMk = 'C';
+function hmList(n, eq, wl) {
+  if (hmMk === 'C') {
+    let list = ALL.filter(x => wl ? S.watch.includes(x.s) && !isStk(x.s) : (isAlt(x.s) || x.s === 'BTCUSDT' || x.s === 'ETHUSDT')).sort((a, b) => b.q - a.q).slice(0, n);
+    return list.map(x => { const t = TICK[x.s] || x, p = t.o ? (t.c - t.o) / t.o * 100 : (x.P || 0); return {s:x.s, lb:splitSym(x.s)[0], v:eq ? 1 : Math.max(x.q, 1), p, c:t.c, q:x.q}; });
+  }
+  // stocks: [sym, name, price, chg, cap, sector]
+  let rows = mkRows(hmMk); if (wl) rows = rows.filter(r => S.watch.includes(r[0]));
+  return rows.sort((a, b) => b[4] - a[4]).slice(0, n).map(r => ({s:r[0], lb:hmMk === 'US' ? ysym(r[0]) : r[1], nm:r[1], v:eq ? 1 : Math.max(r[4], 1), p:r[3], c:r[2], q:r[4], g:r[5]}));
+}
+const HM_FONT = '-apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+function hmTile(c, t) {
+  c.fillStyle = hmCol(+t.p.toFixed(2)); c.fillRect(t.x + .5, t.y + .5, Math.max(0, t.w - 1), Math.max(0, t.h - 1));
+  const m = Math.min(t.w, t.h); if (m < 22) return;
+  const fs = m > 160 ? 24 : m > 100 ? 18 : m > 60 ? 14 : m > 36 ? 12 : 11, b = t.lb;
+  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const cx = t.x + t.w / 2, cy = t.y + t.h / 2;
+  let f = fs; c.font = `600 ${f}px ${HM_FONT}`; while (f > 9 && c.measureText(b).width > t.w - 6) { f--; c.font = `600 ${f}px ${HM_FONT}`; }
+  if (c.measureText(b).width > t.w - 4) return;
+  const f2 = Math.max(9, f * .75); c.font = `${f2}px ${HM_FONT}`; const pw = c.measureText(pct(t.p)).width;
+  if (t.h > f * 2.6 && pw <= t.w - 4) { c.font = `600 ${f}px ${HM_FONT}`; c.fillText(b, cx, cy - f * .45); c.font = `${f2}px ${HM_FONT}`; c.fillText(pct(t.p), cx, cy + f * .6); }
+  else { c.font = `600 ${f}px ${HM_FONT}`; c.fillText(b, cx, cy); }
+}
 function drawHeatmap() {
   const cv = $('#hmC'), box = cv.parentElement, dpr = devicePixelRatio || 1, W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
   cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
-  const n = +$('#hmN').value, eq = $('#hmSz').value === 'eq', wl = $('#hmG').value === 'watch';
-  let list = ALL.filter(x => wl ? S.watch.includes(x.s) && !isStk(x.s) : (isAlt(x.s) || x.s === 'BTCUSDT' || x.s === 'ETHUSDT')).sort((a, b) => b.q - a.q).slice(0, n);
-  list = list.map(x => { const t = TICK[x.s] || x, p = t.o ? (t.c - t.o) / t.o * 100 : (x.P || 0); return {s:x.s, v:eq ? 1 : Math.max(x.q, 1), p, c:t.c, q:x.q}; });
-  hmTiles = squarify(list, 0, 0, W, H);
-  const FONT = '-apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
-  for (const t of hmTiles) {
-    c.fillStyle = hmCol(+t.p.toFixed(2)); c.fillRect(t.x + .5, t.y + .5, Math.max(0, t.w - 1), Math.max(0, t.h - 1));
-    const m = Math.min(t.w, t.h); if (m < 22) continue;
-    const fs = m > 160 ? 24 : m > 100 ? 18 : m > 60 ? 14 : m > 36 ? 12 : 11, [b] = splitSym(t.s);
-    c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `600 ${fs}px ${FONT}`;
-    const cx = t.x + t.w / 2, cy = t.y + t.h / 2;
-    let f = fs; c.font = `600 ${f}px ${FONT}`; while (f > 9 && c.measureText(b).width > t.w - 6) { f--; c.font = `600 ${f}px ${FONT}`; }
-    if (c.measureText(b).width > t.w - 4) continue;
-    const f2 = Math.max(9, f * .75); c.font = `${f2}px ${FONT}`; const pw = c.measureText(pct(t.p)).width;
-    if (t.h > f * 2.6 && pw <= t.w - 4) { c.font = `600 ${f}px ${FONT}`; c.fillText(b, cx, cy - f * .45); c.font = `${f2}px ${FONT}`; c.fillText(pct(t.p), cx, cy + f * .6); }
-    else { c.font = `600 ${f}px ${FONT}`; c.fillText(b, cx, cy); }
+  const n = +$('#hmN').value, eq = $('#hmSz').value === 'eq', wl = $('#hmG').value === 'watch', stk = hmMk !== 'C';
+  $('#hmTt').textContent = stk ? '주식 히트맵' : '코인 히트맵';
+  $('#hmSub').textContent = stk ? (hmMk === 'KR' ? '코스피 시총 상위 200 · 야후 15~20분 늦음' : 'S&P 500 · 야후 15~20분 늦음') : '바이낸스 USDT · 24시간';
+  $('#hmSzQ').textContent = stk ? '크기: 시가총액' : '크기: 거래대금';
+  const list = hmList(n, eq, wl);
+  if (!list.length) { hmTiles = []; c.fillStyle = '#787b86'; c.font = `13px ${HM_FONT}`; c.textAlign = 'center'; c.fillText(stk ? '종목 시세를 받는 중이에요… (처음엔 10초쯤 걸려요)' : '시세를 받는 중이에요…', W / 2, H / 2); $('#hmI').textContent = ''; return; }
+  if (!stk) { hmTiles = squarify(list, 0, 0, W, H); for (const t of hmTiles) hmTile(c, t); }
+  else {
+    // group by sector: sectors laid out first, then stocks inside each sector box under a small title strip
+    const G = {}; for (const it of list) (G[it.g] ||= []).push(it);
+    const groups = Object.entries(G).map(([g, items]) => ({g, items, v:items.reduce((p, q) => p + q.v, 0)})).sort((a, b) => b.v - a.v);
+    hmTiles = [];
+    for (const r of squarify(groups, 0, 0, W, H)) {
+      const hd = r.h > 60 && r.w > 50 ? 15 : 0;
+      for (const t of squarify(r.items, r.x, r.y + hd, r.w, r.h - hd)) { hmTiles.push(t); hmTile(c, t); }
+      c.strokeStyle = '#0f0f0f'; c.lineWidth = 2; c.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+      if (hd) { c.fillStyle = '#1b1b1b'; c.fillRect(r.x + 1, r.y + 1, r.w - 2, hd); c.fillStyle = '#b2b5be'; c.font = `600 10px ${HM_FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle'; let tx = r.g; while (tx.length > 1 && c.measureText(tx).width > r.w - 10) tx = tx.slice(0, -1); c.fillText(tx, r.x + 5, r.y + 1 + hd / 2); }
+    }
   }
-  $('#hmI').textContent = `${hmTiles.length}개 · 칸 크기 ${eq ? '모두 같게' : '24시간 거래대금'} · 색 24시간 등락률`;
+  $('#hmI').textContent = `${hmTiles.length}개 · 칸 크기 ${eq ? '모두 같게' : stk ? '시가총액(근사)' : '24시간 거래대금'} · 색 ${stk ? '전날 대비' : '24시간'} 등락률${stk ? ' · 업종별로 묶음' : ''}`;
 }
+async function hmLoad() { if (hmMk === 'C') await loadTickers(); else await mkQuotes(hmMk); if ($('#hmM').classList.contains('on')) drawHeatmap(); }
+function openHeatmap(m) { hmMk = m || hmMk; $('#hmMk').value = hmMk; $('#hmM').classList.add('on'); drawHeatmap(); hmLoad(); }
 const hmAt = e => { const r = $('#hmC').getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return [hmTiles.find(t => x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h), x, y]; };
-$('#hmBtn').addEventListener('click', () => { $('#hmM').classList.add('on'); drawHeatmap(); loadTickers().then(() => $('#hmM').classList.contains('on') && drawHeatmap()); });
+$('#hmBtn').addEventListener('click', () => openHeatmap());
+$('#hmMk').addEventListener('change', () => { hmMk = $('#hmMk').value; drawHeatmap(); hmLoad(); });
 ['hmN', 'hmSz', 'hmG'].forEach(id => $('#' + id).addEventListener('change', drawHeatmap));
 addEventListener('resize', () => { if ($('#hmM').classList.contains('on')) drawHeatmap(); });
 setInterval(() => { if ($('#hmM').classList.contains('on') && !document.hidden) drawHeatmap(); }, 3000);
-$('#hmC').addEventListener('pointermove', e => { const [t, x, y] = hmAt(e), tt = $('#hmT'); if (!t) { tt.style.display = 'none'; return; } const [b, q] = splitSym(t.s); tt.innerHTML = `<b>${esc(b)}</b><small style="color:var(--mute)">/${esc(q)}</small><br>${fp(t.c, t.s)} · <span class="${cls(t.p)}">${pct(t.p)}</span><br><span style="color:var(--mute)">24시간 거래대금 ${(t.q / 1e6).toLocaleString(undefined, {maximumFractionDigits:1})}M USDT</span>`; tt.style.display = 'block'; const bw = tt.offsetWidth, W = $('#hmC').clientWidth; tt.style.left = Math.min(x + 14, W - bw - 4) + 'px'; tt.style.top = (y + 14) + 'px'; });
+setInterval(() => { if ($('#hmM').classList.contains('on') && !document.hidden && hmMk !== 'C') hmLoad(); }, 60000);
+$('#hmC').addEventListener('pointermove', e => { const [t, x, y] = hmAt(e), tt = $('#hmT'); if (!t) { tt.style.display = 'none'; return; } const [b, q] = splitSym(t.s); tt.innerHTML = t.g ? `<b>${esc(t.nm)}</b> <small style="color:var(--mute)">${esc(ysym(t.s))} · ${esc(t.g)}</small><br>${mkNum(t.c)} · <span class="${cls(t.p)}">${pct(t.p)}</span><br><span style="color:var(--mute)">시가총액(근사) ${hmMk === 'KR' ? mkBig(t.q) + '원' : '$' + mkBig(t.q)}</span>` : `<b>${esc(b)}</b><small style="color:var(--mute)">/${esc(q)}</small><br>${fp(t.c, t.s)} · <span class="${cls(t.p)}">${pct(t.p)}</span><br><span style="color:var(--mute)">24시간 거래대금 ${(t.q / 1e6).toLocaleString(undefined, {maximumFractionDigits:1})}M USDT</span>`; tt.style.display = 'block'; const bw = tt.offsetWidth, W = $('#hmC').clientWidth; tt.style.left = Math.min(x + 14, W - bw - 4) + 'px'; tt.style.top = (y + 14) + 'px'; });
 $('#hmC').addEventListener('pointerleave', () => $('#hmT').style.display = 'none');
 $('#hmC').addEventListener('click', e => { const [t] = hmAt(e); if (!t) return; $('#hmM').classList.remove('on'); setCfg({sym:t.s}); });
 const ICAT = [['all', '전체'], ['fav', '즐겨찾기'], ['on', '적용됨'], ['trend', '추세'], ['mom', '모멘텀'], ['volu', '거래량'], ['vola', '변동성']];
