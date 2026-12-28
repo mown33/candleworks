@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131313">
-<meta name="cw-build" content="20261228111414">
+<meta name="cw-build" content="20261228112702">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -727,10 +727,24 @@ async function stkK(sym, tf, endTime, recent) {
   // daily and longer bars: put them at 00:00 of that calendar day on your clock, like the coin charts
   const day = t => (Math.floor((t + (j.tz || 0)) / 86400) * 86400 - TZ) * 1000;
   let k = j.t.map((t, i) => [daily ? day(t) : t * 1000, j.o[i], j.h[i], j.l[i], j.c[i], j.v[i]]);
+  if (!daily && !recent && !endTime && k.length) k = await fillDays(q, j, k);
   if (endTime) k = k.filter(x => x[0] < endTime);
   if (agg) k = aggBy(k, ms => Math.floor(ms / (agg * 1000)) * agg * 1000);
   if (tf === '3d') k = aggBy(k, ms => Math.floor((ms / 1000 + TZ) / 259200) * 259200e3 - TZ * 1000);
   return k;
+}
+// Yahoo's minute/hour data sometimes misses a whole trading day (e.g. 475580.KQ on 2026-04-20, the real high of that run).
+// Daily data still has it, so put one bar at the session open with that day's prices, so highs and lows are not lost.
+async function fillDays(q, j, k) {
+  try {
+    const d = await mapi(q.replace(/interval=[^&]+/, 'interval=1d')), off = j.tz || 0;
+    const dayOf = ms => Math.floor((ms / 1000 + off) / 86400);
+    const have = new Set(k.map(x => dayOf(x[0]))), first = dayOf(k[0][0]);
+    const openSec = (k[0][0] / 1000 + off) % 86400;
+    const add = [];
+    d.t.forEach((t, i) => { const dd = Math.floor((t + off) / 86400); if (dd >= first && !have.has(dd) && d.h[i] != null && d.c[i] != null) add.push([(dd * 86400 + openSec - off) * 1000, d.o[i], d.h[i], d.l[i], d.c[i], d.v[i]]); });
+    return add.length ? k.concat(add).sort((a, b) => a[0] - b[0]) : k;
+  } catch(e) { return k; }
 }
 // watchlist / header values: price and change against the previous close
 function stkTick(sym, c, prev) {
