@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131313">
-<meta name="cw-build" content="20261228111414">
+<meta name="cw-build" content="20261228112058">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -1226,7 +1226,7 @@ class Cell {
     const x = b[i], pv = b[i-1], sym = this.cfg.sym, ch = pv ? x.close - pv.close : 0, chp = pv ? ch / pv.close * 100 : 0, c = cls(x.close - x.open);
     const tf = this.cfg.tf, left = Math.max(0, b.at(-1).ms + tfSec(tf) * 1000 - Date.now());
     const cd = this.rp ? ' · <b style="color:var(--acc)">리플레이 중</b>' : tf !== '1M' && left < 864e5 * 8 ? ' · 봉 마감까지 ' + fmtLeft(left) : '';
-    let h = `<div class="t"><span class="nm">${esc(isStk(sym) ? STK.name(sym) + ' ' + stkCode(sym) : sym)}</span><span class="k">${tfName(tf)} · ${isStk(sym) ? (stkMkt(sym) === 'KR' ? '한국 주식' : '미국 주식') : 'Binance'}</span>
+    let h = `<div class="t"><span class="nm">${esc(tk(sym))}</span><span class="k">${tfName(tf)} · ${isStk(sym) ? (stkMkt(sym) === 'KR' ? '한국 주식' : '미국 주식') : 'Binance'}</span>
       <span><span class="k">시</span> <span class="${c}">${fp(x.open,sym)}</span></span><span><span class="k">고</span> <span class="${c}">${fp(x.high,sym)}</span></span>
       <span><span class="k">저</span> <span class="${c}">${fp(x.low,sym)}</span></span><span><span class="k">종</span> <span class="${c}">${fp(x.close,sym)}</span></span>
       <span class="${cls(ch)}">${ch >= 0 ? '+' : ''}${fp(ch,sym)} (${pct(chp)})</span><span><span class="k">거래량</span> ${fc(x.volume)}</span></div><div class="cd">${esc(fmtBarT(x.time, tf, true))}${cd}</div>`;
@@ -2002,7 +2002,7 @@ function setActive(i, force) {
 }
 function syncHeader() {
   const c = act(); if (!c) return; const cfg = c.cfg;
-  $('#symBtn span').textContent = isStk(cfg.sym) ? STK.name(cfg.sym) : cfg.sym;
+  $('#symBtn span').textContent = tk(cfg.sym);
   $('#fSrc').textContent = !isStk(cfg.sym) ? '데이터: Binance 공개 시세 (REST · WebSocket)' : ALP.key() && ALP.targets().includes(cfg.sym) && ALP.state === 'on' ? '데이터: 지난 차트 야후 파이낸스 + 실시간 체결 Alpaca (IEX, 거래량은 일부만)' : '데이터: 야후 파이낸스 (약 15~20분 늦은 시세, 1분마다 갱신)';
   renderTfs();
   $('#favBtn').classList.toggle('on', S.watch.includes(cfg.sym));
@@ -2113,7 +2113,7 @@ function renderObjs() {
   const isSel = k => selected && selected.cell === c && selected.multi.includes(k);
   const drawRow = (d, k, inF) => `<div class="on2${isSel(k) ? ' sel' : ''}${d.hd ? ' hid' : ''}${inF ? ' in' : ''}" data-dk="${k}"><span class="gp" data-drag title="끌어서 순서·폴더 바꾸기">⋮⋮</span><button class="nm2" data-os="${k}" title="눌러서 선택 · 두 번 눌러 이름 바꾸기"><span class="sw2" style="background:${esc(d.c || '#4c9aff')};margin:0"></span>${drawLabel(d, sym)}${d.id && ALD.has(d.id) ? ' 🔔' : ''}</button><button class="ic${d.hd ? ' off' : ''}" data-ohd="${k}" title="숨기기">${d.hd ? IC.eyeOff : IC.eye}</button><button class="ic${d.lk ? ' off' : ''}" data-olk="${k}" title="잠금">${d.lk ? IC.lock : IC.unlock}</button><button class="ic" data-odel="${k}" title="지우기">${IC.del}</button></div>`;
   const foldRow = (g, ks) => { const f = S.fold[g] || {}, ds = ks.map(k => l[k]), hd = ds.length && ds.every(d => d.hd), lk = ds.length && ds.every(d => d.lk), sel = ks.length && ks.every(isSel); return `<div class="on2 fold${sel ? ' sel' : ''}${hd ? ' hid' : ''}" data-fg="${esc(g)}"><span class="gp" data-drag title="끌어서 옮기기">⋮⋮</span><button class="ic" data-ocl="${esc(g)}" style="opacity:1;width:18px">${f.cl ? '▸' : '▾'}</button><button class="nm2" data-og="${esc(g)}" title="눌러서 폴더 전체 선택 · 두 번 눌러 이름 바꾸기">${IC.fold.replace('<svg', '<svg style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;flex:none"')}${esc(f.n || '폴더')} <small>${ks.length}</small></button><button class="ic${hd ? ' off' : ''}" data-fhd="${esc(g)}" title="폴더 숨기기">${hd ? IC.eyeOff : IC.eye}</button><button class="ic${lk ? ' off' : ''}" data-flk="${esc(g)}" title="폴더 잠금">${lk ? IC.lock : IC.unlock}</button><button class="ic" data-fdel="${esc(g)}" title="폴더와 안의 도형 지우기">${IC.del}</button></div>`; };
-  let h = `<div class="ph"><b>${esc(sym)} · ${tfName(c.cfg.tf)}</b><button class="ib" data-ot="fold" title="폴더 추가 (선택한 도형을 넣어요)">${IC.foldAdd}</button><button class="ib" data-ot="dup" title="선택한 도형 복제">${IC.dup}</button><button class="ib" data-ot="del" title="선택한 도형 지우기">${IC.del}</button><button class="ib" data-ot="file" title="파일로 저장·불러오기">${IC.file}</button></div>`;
+  let h = `<div class="ph"><b>${esc(tk(sym))} · ${tfName(c.cfg.tf)}</b><button class="ib" data-ot="fold" title="폴더 추가 (선택한 도형을 넣어요)">${IC.foldAdd}</button><button class="ib" data-ot="dup" title="선택한 도형 복제">${IC.dup}</button><button class="ib" data-ot="del" title="선택한 도형 지우기">${IC.del}</button><button class="ib" data-ot="file" title="파일로 저장·불러오기">${IC.file}</button></div>`;
   if (otFile) h += `<div class="fr" style="padding:8px"><button class="btn" data-f="sym">이 심볼 도형 저장</button><button class="btn" data-f="all">모든 도형 저장</button><button class="btn" data-f="backup">전체 설정 백업</button><button class="btn pri" data-f="load">파일 불러오기</button></div><input type="file" class="objFile" accept=".json,application/json" hidden>`;
   h += '<div class="ot">';
   const seen = new Set();
@@ -2213,7 +2213,7 @@ function otMove(src, tgt, pos) {
 function renderDW(c, i) {
   if (!pageOn('ot') || !$('#p-dw').classList.contains('on')) return;
   const b = c.vb(), x = b[i]; if (!x) return; const pv = b[i - 1], sym = c.cfg.sym, ch = pv ? x.close - pv.close : 0;
-  let h = `<div class="dw"><div><span>심볼</span><b>${esc(sym)} · ${tfName(c.cfg.tf)}</b></div><div><span>날짜</span><span>${esc(new Date(x.ms).toLocaleString('ko-KR'))}</span></div>`;
+  let h = `<div class="dw"><div><span>심볼</span><b>${esc(tk(sym))} · ${tfName(c.cfg.tf)}</b></div><div><span>날짜</span><span>${esc(new Date(x.ms).toLocaleString('ko-KR'))}</span></div>`;
   h += [['시가', x.open], ['고가', x.high], ['저가', x.low], ['종가', x.close]].map(([n, v]) => `<div><span>${n}</span><span>${fp(v, sym)}</span></div>`).join('');
   h += `<div><span>변화</span><span class="${cls(ch)}">${ch >= 0 ? '+' : ''}${fp(ch, sym)} (${pct(pv ? ch / pv.close * 100 : 0)})</span></div><div><span>거래량</span><span>${fc(x.volume)}</span></div>`;
   for (const g of c.ser) { if (g.def.pane === 'vol') continue; h += `<div style="border:0;padding-top:10px"><span style="color:var(--ink);font-weight:600">${esc(g.def.d)} ${esc(g.ind.p.join(', '))}</span></div>`; for (const it of g.list) { const p = it.o.data.find(q => q.time === x.time); h += `<div><span>${esc(it.o.name)}</span><span style="color:${it.o.color || 'inherit'}">${p && p.value != null ? (g.def.pane === 'main' ? fp(p.value, sym) : (+p.value).toFixed(2)) : '—'}</span></div>`; } }
@@ -2346,6 +2346,8 @@ async function loadTickers() {
   } catch(e) { toast('Binance 심볼 목록을 받지 못했어요. 인터넷 연결을 확인해 주세요.'); }
 }
 const QUOTES = ['USDT','USDC','FDUSD','BTC','ETH','BNB','TRY','EUR','JPY','BRL'];
+// short name shown everywhere (person 2026-12-28: "다 티커로", less clutter): coins BTC (quote only when not USDT: ETH/BTC), US stocks AAPL, KR stocks and indices by name
+function tk(s) { if (!s) return ''; if (isStk(s)) return ysym(s).startsWith('^') ? STK.name(s).replace(/\s*지수$/, '') : stkMkt(s) === 'KR' ? STK.name(s) : stkCode(s); const [b, q] = splitSym(s); return q === 'USDT' ? b : b + '/' + q; }
 const splitSym = s => { if (isStk(s)) return ysym(s).startsWith('^') ? [STK.name(s), '지수'] : stkMkt(s) === 'KR' ? [STK.name(s), stkCode(s)] : [stkCode(s), 'US']; for (const q of QUOTES) if (s.endsWith(q) && s.length > q.length) return [s.slice(0, -q.length), q]; return [s, '']; };
 /* the browser's own right-click menu (뒤로, 다시 로드, 다른 이름으로 저장…) is not useful in a chart app: keep it only in text boxes */
 document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, [contenteditable="true"]')) e.preventDefault(); });
@@ -2389,7 +2391,7 @@ function renderWL() {
   if (act()) $('#favBtn').classList.toggle('on', S.watch.includes(act().cfg.sym));
   if (wlEdit) return;
   const a = act()?.cfg.sym;
-  const row = (s, inF) => { const t = TICK[s], [b, q] = splitSym(s); const chg = t ? (t.c - t.o) / t.o * 100 : 0; return `<div class="row${s === a ? ' sel' : ''}${inF ? ' in' : ''}" data-s="${esc(s)}"><span class="s"><span class="gp" data-wdrag title="끌어서 옮기기">⋮⋮</span>${esc(b)}<small>/${esc(q)}</small></span><span class="p" data-p="${esc(s)}">${t ? fp(t.c, s) : '—'}</span><span class="chg ${cls(chg)}" data-c="${esc(s)}">${t ? pct(chg) : ''}</span><button class="wx" data-wdel="${esc(s)}" title="관심종목에서 빼기">×</button></div>`; };
+  const row = (s, inF) => { const t = TICK[s], [b, q] = splitSym(s); const chg = t ? (t.c - t.o) / t.o * 100 : 0; return `<div class="row${s === a ? ' sel' : ''}${inF ? ' in' : ''}" data-s="${esc(s)}"><span class="s"><span class="gp" data-wdrag title="끌어서 옮기기">⋮⋮</span>${esc(tk(s))}</span><span class="p" data-p="${esc(s)}">${t ? fp(t.c, s) : '—'}</span><span class="chg ${cls(chg)}" data-c="${esc(s)}">${t ? pct(chg) : ''}</span><button class="wx" data-wdel="${esc(s)}" title="관심종목에서 빼기">×</button></div>`; };
   let h = `<div class="ph"><b>관심종목 ${S.watch.length}</b><button class="ib" data-wa="fold" title="폴더 추가"><svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><path d="M12 10v6M9 13h6"/></svg></button><button class="ib" data-wa="add" title="종목 추가 (검색)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div><div class="hd wlhd"><span>심볼</span><span>현재가</span><span>24h</span><span></span></div>`;
   h += S.watch.filter(s => !wfOf(s)).map(s => row(s)).join('');
   for (const f of S.wf) {
@@ -2616,7 +2618,7 @@ async function mkQuotes(m) {
 function mkRows(m) {
   if (m === 'C') return ALL.filter(x => isAlt(x.s) || /^(BTC|ETH)USDT$/.test(x.s)).filter(x => x.q >= 1e6).map(x => [x.s, splitSym(x.s)[0], x.c, x.o ? (x.c / x.o - 1) * 100 : x.P, x.q]);
   const u = MK_U[m]; if (!u) return [];
-  return u.rows.filter(r => u.q[r[0]]).map(r => { const q = u.q[r[0]]; return [m + ':' + r[0], r[1], q.price, q.prev ? (q.price / q.prev - 1) * 100 : 0, q.price * r[3], r[2]]; });
+  return u.rows.filter(r => u.q[r[0]]).map(r => { const q = u.q[r[0]]; return [m + ':' + r[0], m === 'US' ? r[0] : r[1], q.price, q.prev ? (q.price / q.prev - 1) * 100 : 0, q.price * r[3], r[2]]; });
 }
 const mkBig = v => v >= 1e12 ? (v / 1e12).toFixed(v >= 1e13 ? 0 : 1) + '조' : v >= 1e8 ? Math.round(v / 1e8).toLocaleString() + '억' : v >= 1e4 ? Math.round(v / 1e4).toLocaleString() + '만' : Math.round(v).toLocaleString();
 function renderMovers() {
@@ -2786,7 +2788,7 @@ function renderAlerts() {
   const on = S.alerts.filter(a => a.on).length, bd = $('#alBadge'); bd.textContent = on; bd.style.display = on ? 'grid' : 'none';
   $('#alCount').textContent = `얼러트 ${S.alerts.length}개 · 켜짐 ${on}`;
   if (!pageOn('al')) return;
-  $('#p-list').innerHTML = S.alerts.map(a => `<div class="alr${a.on ? '' : ' off'}"><b>${esc(a.sym)} · ${alDesc(a)}</b><small>${FREQN[a.freq] || ''}${a.n ? ' · ' + a.n + '번 울림' : ''}${a.msg ? ' · ' + esc(a.msg) : ''}</small><span class="ac"><button class="sw3${a.on ? ' on' : ''}" data-aon="${a.id}" title="켜기/끄기"></button><button class="ib" data-aed="${a.id}" title="고치기"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button class="ib" data-adel="${a.id}" title="지우기"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></span></div>`).join('') || '<div style="padding:16px;color:var(--mute)">얼러트가 없어요. + 버튼이나 Alt+A로 만들어요. 선을 고른 뒤 Alt+A를 누르면 그 선에 걸려요.</div>';
+  $('#p-list').innerHTML = S.alerts.map(a => `<div class="alr${a.on ? '' : ' off'}"><b>${esc(tk(a.sym))} · ${alDesc(a)}</b><small>${FREQN[a.freq] || ''}${a.n ? ' · ' + a.n + '번 울림' : ''}${a.msg ? ' · ' + esc(a.msg) : ''}</small><span class="ac"><button class="sw3${a.on ? ' on' : ''}" data-aon="${a.id}" title="켜기/끄기"></button><button class="ib" data-aed="${a.id}" title="고치기"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button class="ib" data-adel="${a.id}" title="지우기"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></span></div>`).join('') || '<div style="padding:16px;color:var(--mute)">얼러트가 없어요. + 버튼이나 Alt+A로 만들어요. 선을 고른 뒤 Alt+A를 누르면 그 선에 걸려요.</div>';
   $('#p-log').innerHTML = (S.alog.length ? `<div class="ph"><b>최근 ${S.alog.length}개</b><button class="btn" data-aclr>기록 지우기</button></div>` : '') + (S.alog.map(x => `<div class="lgr">${esc(x.m)}<small>${esc(new Date(x.t).toLocaleString('ko-KR'))}</small></div>`).join('') || '<div style="padding:16px;color:var(--mute)">울린 얼러트가 여기에 쌓여요.</div>');
 }
 function openAlert(o = {}) {
@@ -2886,7 +2888,7 @@ function bindSide() {
     WS.on(l + '@ticker', d => renderStats(d))
   ];
   const t = TICK[s]; if (t) renderStats({s, c:t.c, P:t.P ?? (t.o ? (t.c - t.o) / t.o * 100 : 0), h:t.h, l:t.l, q:t.q, v:t.v, o:t.o});
-  else { $('#sPrice').textContent = '—'; $('#sPrice').className = ''; $('#sChg').textContent = ''; $('#sSym').textContent = isStk(s) ? STK.name(s) : s; }
+  else { $('#sPrice').textContent = '—'; $('#sPrice').className = ''; $('#sChg').textContent = ''; $('#sSym').textContent = tk(s); }
   renderWL();
 }
 function renderBook() {
@@ -2903,7 +2905,7 @@ function renderStats(d) {
   if (d.s !== sideSym) return; const s = d.s, chg = +d.P;
   if (PERF[s] && Date.now() - (PERF[s].r || 0) > 2000) { PERF[s].r = Date.now(); renderPerf(s); }
   $('#sPrice').textContent = fp(+d.c, s); $('#sPrice').className = cls(chg);
-  $('#sSym').textContent = isStk(s) ? STK.name(s) + ' · ' + (stkMkt(s) === 'KR' ? '한국 주식' : '미국 주식') : s + ' · Binance';
+  $('#sSym').textContent = tk(s);
   $('#sChg').textContent = (d.p != null ? ((+d.p >= 0 ? '+' : '') + fp(+d.p, s) + ' ') : '') + pct(chg); $('#sChg').className = cls(chg);
   const st = isStk(s), P = st ? '오늘' : '24h', idx = st && ysym(s).startsWith('^'), hl = st && !TICK[s]?._day;
   $('#sHigh').textContent = hl ? '—' : fp(+d.h, s); $('#sLow').textContent = hl ? '—' : fp(+d.l, s); $('#sVol').textContent = st ? (d.v ? fc(+d.v) : '—') : fc(+d.q);
@@ -2914,7 +2916,7 @@ function renderStats(d) {
     : `<div><small>현재가</small><b class="${cls(chg)}">${fp(+d.c, s)}</b></div><div><small>24h 변동</small><span class="${cls(chg)}">${pct(chg)}</span></div><div><small>24h 고가</small>${fp(+d.h, s)}</div><div><small>24h 저가</small>${fp(+d.l, s)}</div><div><small>24h 거래량 (${esc(b)})</small>${d.v != null ? fc(+d.v) : '—'}</div><div><small>24h 거래대금 (${esc(q)})</small>${fc(+d.q)}</div>`;
   updateTitle(+d.c);
 }
-function updateTitle(p) { const c = act(); if (c) document.title = `${isStk(c.cfg.sym) ? STK.name(c.cfg.sym) : c.cfg.sym} ${fp(p, c.cfg.sym)} · Candleworks`; }
+function updateTitle(p) { const c = act(); if (c) document.title = `${tk(c.cfg.sym)} ${fp(p, c.cfg.sym)} · Candleworks`; }
 
 
 /* ---------- keyboard: same keys as the charting site the person is used to; any can be changed ---------- */
