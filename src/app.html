@@ -718,10 +718,25 @@ async function stkK(sym, tf, endTime, recent) {
   // daily and longer bars: put them at 00:00 of that calendar day on your clock, like the coin charts
   const day = t => (Math.floor((t + (j.tz || 0)) / 86400) * 86400 - TZ) * 1000;
   let k = j.t.map((t, i) => [daily ? day(t) : t * 1000, j.o[i], j.h[i], j.l[i], j.c[i], j.v[i]]);
+  const gaps = !daily && !recent && !endTime && k.length > 1 ? await findGaps(q, j, k) : [];
   if (endTime) k = k.filter(x => x[0] < endTime);
   if (agg) k = aggBy(k, ms => Math.floor(ms / (agg * 1000)) * agg * 1000);
   if (tf === '3d') k = aggBy(k, ms => Math.floor((ms / 1000 + TZ) / 259200) * 259200e3 - TZ * 1000);
+  k.gaps = gaps;
   return k;
+}
+// Yahoo's minute/hour data sometimes misses whole trading days (for Korean stocks 2026-02-02 and 2026-04-20 are empty
+// for almost every symbol). We never make up bars: the daily data tells us which days traded, and those days are
+// marked on the chart as "자료 없음" so a high or low there is not silently lost.
+async function findGaps(q, j, k) {
+  try {
+    const d = await mapi(q.replace(/interval=[^&]+/, 'interval=1d').replace(/range=[^&]+/, 'range=2y')), off = j.tz || 0;
+    const dayOf = ms => Math.floor((ms / 1000 + off) / 86400);
+    const have = new Set(k.map(x => dayOf(x[0]))), first = dayOf(k[0][0]), last = dayOf(k.at(-1)[0]);
+    const gaps = [];
+    d.t.forEach((t, i) => { const dd = Math.floor((t + off) / 86400); if (dd > first && dd < last && !have.has(dd) && d.v[i] > 0 && d.h[i] != null) gaps.push({day:dd, ms:(dd * 86400 - off) * 1000, h:d.h[i], l:d.l[i]}); });
+    return gaps;
+  } catch(e) { return []; }
 }
 // watchlist / header values: price and change against the previous close
 function stkTick(sym, c, prev) {
@@ -1063,7 +1078,7 @@ class Cell {
     try {
       const [k] = await Promise.all([fetchK(sym, tf, 0, Math.min(8, Math.ceil(tfSec(tf) * 400 / 1000))), symInfo(sym)]);
       if (tok !== this.tok) return;
-      this.bars = k.map(toBar); this.barsTf = tf; this.reindex();
+      this.bars = k.map(toBar); this.barsTf = tf; this.reindex(); this.gaps = k.gaps || [];
       this.msg.style.display = 'none';
       this.build(false);
       const u1 = NATIVE(tf) ? WS.on(sym.toLowerCase() + '@kline_' + tf, d => this.onK(d.k)) : null, u2 = WS.on(sym.toLowerCase() + '@aggTrade', d => this.onT(d));
@@ -1093,6 +1108,13 @@ class Cell {
     for (const g of this.ser) { const outs = g.def.calc(B, g.ind.p); outs.forEach((o, j) => { const it = g.list[j]; if (it) { it.s.setData(o.data); it.lastT = o.data.at(-1)?.time || 0; } }); }
   }
   reindex() { this.idx = new Map(this.bars.map((b, i) => [b.time, i])); }
+  // days the data source left empty: a mark on the first bar after the hole (prices of that day are not drawn)
+  markGaps() {
+    const g = this.gaps || []; if (!this.main || !LC.createSeriesMarkers) return;
+    const mk = [];
+    for (const x of g) { const b = this.bars.find(b => b.ms > x.ms); if (!b) continue; const d = new Date(x.day * 86400e3); mk.push({time:b.time, position:'aboveBar', shape:'square', color:'#e0a030', size:0.6, text:`${d.getUTCMonth() + 1}/${d.getUTCDate()} 자료 없음`}); }
+    this.gapMk = LC.createSeriesMarkers(this.main, mk);
+  }
   mainData(b = this.vb()) {
     const t = this.cfg.type;
     if (t === 'line' || t === 'area' || t === 'base') return b.map(x => ({time:x.time, value:x.close}));
@@ -1126,7 +1148,7 @@ class Cell {
     else m = ch.addSeries(LC.CandlestickSeries, {upColor:C.up, downColor:C.dn, borderVisible:false, wickUpColor:C.up, wickDownColor:C.dn, priceFormat:pf});
     m.priceScale().applyOptions({scaleMargins:{top:0.08, bottom:hasVol ? 0.22 : 0.08}});
     m.setData(this.mainData(B));
-    this.main = m; this.ser = [];
+    this.main = m; this.ser = []; this.markGaps();
     // empty future bars so the time axis keeps showing dates to the right of the last candle
     this.ghost = ch.addSeries(LC.LineSeries, {color:'rgba(0,0,0,0)', lineWidth:1, priceScaleId:'ghost', lastValueVisible:false, priceLineVisible:false, crosshairMarkerVisible:false}, 0);
     this.setGhost(B);
