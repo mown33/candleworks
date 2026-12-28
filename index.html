@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131313">
-<meta name="cw-build" content="20261227112303">
+<meta name="cw-build" content="20261228111349">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -15,7 +15,7 @@
   --ink:#dbdbdb;--mute:#9598a1;--dim:#6a6d78;--acc:#2962ff;--up:#089981;--dn:#f23645;
   --upa:rgba(8,153,129,.14);--dna:rgba(242,54,69,.14);--org:#ff9800;--yel:#ffeb3b;
   --fast:.06s;--open:.35s;--ease-pop:cubic-bezier(.175,.885,.32,1.275);--ease-io:cubic-bezier(.67,0,.33,1);
-  --shadow:0 2px 4px 0 rgba(0,0,0,.4);--font:-apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --shadow:0 2px 4px 0 rgba(0,0,0,.4);--tint:255,255,255;--hov:#2a2a2a;--glass:var(--glass);--ovl:rgba(12,15,20,.7);--font:-apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
 }
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -42,7 +42,7 @@ header>*,.stats>div{flex:none}
 /* the top bar must fit without sideways scrolling: drop the 24h numbers first (the legend shows them), then button words, then the logo word */
 @media (max-width:1999px){header .stats{display:none}}
 @media (max-width:1679px) and (min-width:701px){header .hbt{display:none}header .hb{padding:0 7px}}
-@media (max-width:1359px) and (min-width:701px){.logo{font-size:0;gap:0;margin-right:2px}}
+@media (max-width:1399px) and (min-width:701px){.logo{font-size:0;gap:0;margin-right:2px}}
 .sep{width:1px;height:22px;background:var(--line2);margin:0 6px;flex:none}
 .hb{height:30px;padding:0 8px;border-radius:4px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--ink);flex:none}
 .hb:hover{background:var(--panel2)}
@@ -111,7 +111,7 @@ select.hb{background:var(--panel);border:1px solid var(--line2);padding:0 6px;ap
 .on2 input{flex:1;height:24px;background:var(--bg);border:1px solid var(--acc);border-radius:4px;padding:0 6px;font-size:13px}
 .ots{margin:10px 12px 4px;color:var(--mute);font-size:11px;font-weight:600}
 .dw{padding:8px 12px;display:grid;gap:2px;font-size:12px}
-.dw div{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.03)}
+.dw div{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(var(--tint),.03)}
 .dw span:first-child{color:var(--mute)}
 /* alerts */
 .alr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:9px 12px;border-bottom:1px solid var(--line);align-items:center}
@@ -143,7 +143,7 @@ select.hb{background:var(--panel);border:1px solid var(--line2);padding:0 6px;ap
 .ov{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
 .ov.draw{pointer-events:auto;cursor:crosshair;touch-action:none}
 .lg{position:absolute;left:10px;top:8px;z-index:4;pointer-events:none;font-size:12px;max-width:calc(100% - 90px)}
-.lg .t,.lg .cd,.lg .il{background:rgba(12,15,20,.7);border-radius:4px;padding:1px 4px;width:max-content;max-width:100%}
+.lg .t,.lg .cd,.lg .il{background:var(--ovl);border-radius:4px;padding:1px 4px;width:max-content;max-width:100%}
 .lg .t{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 .lg .nm{font-weight:700;font-size:14px;pointer-events:auto;cursor:pointer}
 .lg .nm:hover{color:var(--acc)}
@@ -158,7 +158,7 @@ select.hb{background:var(--panel);border:1px solid var(--line2);padding:0 6px;ap
 .eb button:hover,.eb button.on{background:var(--line);color:var(--ink)}.eb .dl:hover{color:var(--dn)}
 .ebp{width:auto;min-width:0;padding:8px;z-index:47}
 .pal{display:grid;grid-template-columns:repeat(10,22px);gap:4px;padding:2px 4px 6px}
-.pal button{width:22px;height:22px;border-radius:5px;border:1px solid rgba(255,255,255,.08)}.pal button:hover{transform:scale(1.15)}.pal button.on{box-shadow:0 0 0 2px var(--panel2),0 0 0 4px var(--acc)}
+.pal button{width:22px;height:22px;border-radius:5px;border:1px solid rgba(var(--tint),.08)}.pal button:hover{transform:scale(1.15)}.pal button.on{box-shadow:0 0 0 2px var(--panel2),0 0 0 4px var(--acc)}
 .pr2{padding:4px 6px}.pr2 label{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:12px}.pr2 input[type=range]{flex:1}.pr2 b{width:36px;text-align:right;color:var(--ink);font-weight:600}
 .pr2 input[type=color]{width:40px;height:26px;border:1px solid var(--line2);border-radius:5px;background:none;padding:1px}
 .ebp .ln{display:flex;align-items:center;gap:10px;width:100%;min-width:200px;padding:8px 10px;border-radius:6px;text-align:left}.ebp .ln:hover{background:var(--line)}.ebp .ln.on{color:var(--acc)}
@@ -166,8 +166,8 @@ select.hb{background:var(--panel);border:1px solid var(--line2);padding:0 6px;ap
 .ebp .ck{width:14px;color:var(--acc)}.ebp .sw{width:14px;height:14px;border-radius:50%;flex:none}.ebp .fsp{height:1px;background:var(--line2);margin:4px 2px}
 .tpr{display:flex;align-items:center}
 .stp button.on{background:var(--line);outline:1px solid var(--acc)}
-.stn{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mute);padding:0 2px 6px;max-width:300px}.stn b{color:var(--fg,#e6e9ef);font-weight:600}.stn .ln{width:auto!important;min-width:0!important;padding:3px 8px!important;margin-left:auto;color:var(--acc);white-space:nowrap}
-.stk{position:absolute;left:8px;bottom:34px;z-index:5;display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:14px;background:rgba(20,24,32,.85);border:1px solid var(--line2);font-size:12px;color:inherit}.stk .sw{width:10px;height:10px;border-radius:50%}.stk .x{color:var(--mute)}
+.stn{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mute);padding:0 2px 6px;max-width:300px}.stn b{color:var(--ink);font-weight:600}.stn .ln{width:auto!important;min-width:0!important;padding:3px 8px!important;margin-left:auto;color:var(--acc);white-space:nowrap}
+.stk{position:absolute;left:8px;bottom:34px;z-index:5;display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:14px;background:var(--glass);border:1px solid var(--line2);font-size:12px;color:inherit}.stk .sw{width:10px;height:10px;border-radius:50%}.stk .x{color:var(--mute)}
 .stp{display:grid;grid-template-columns:auto repeat(4,44px);gap:3px;align-items:center;margin:2px 0 4px}.stp.bx{grid-template-columns:repeat(5,1fr)}
 .stp small{color:var(--mute);font-size:11px;text-align:center}.stp .rl{font-size:12px;padding-right:6px;white-space:nowrap}
 .stp button{height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;font-size:10px;color:var(--mute)}.stp button:hover{background:var(--line)}
@@ -209,7 +209,7 @@ aside{grid-row:2;border-left:1px solid var(--line);background:var(--panel);displ
 .tabs button.on{color:var(--ink);border-color:var(--acc)}
 .pane{flex:1;overflow-y:auto;display:none}
 .pane.on{display:block}
-.row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 64px;gap:6px;padding:6px 12px;align-items:center;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.02)}
+.row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 64px;gap:6px;padding:6px 12px;align-items:center;cursor:pointer;border-bottom:1px solid rgba(var(--tint),.02)}
 .row:hover{background:var(--panel2)}
 .row.sel{background:rgba(41,98,255,.1)}
 .row .s{font-weight:600}.row .s small{color:var(--mute);font-weight:400}
@@ -308,27 +308,27 @@ footer a{color:var(--mute)}
 .mkt i{font-style:normal;font-size:10.5px;padding:1px 6px;border-radius:9px;background:var(--line2);color:var(--mute)}.mkt i.op{background:rgba(8,153,129,.18);color:var(--up)}
 .mks{padding:4px 16px 14px}.mks h4{margin:12px 0 8px;font-size:12px;color:var(--mute);font-weight:600;display:flex;gap:8px;align-items:baseline}.mks h4 small{font-weight:400;color:var(--dim)}
 .mkls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mkl{background:var(--panel2);border-radius:8px;padding:6px 4px 6px}.mkl h5{margin:4px 8px 6px;font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline}.mkl h5 small{font-size:11px;color:var(--dim);font-weight:400}
-.mkr{display:grid;grid-template-columns:18px minmax(0,1fr) auto 64px;gap:6px;align-items:center;width:100%;padding:5px 8px;border-radius:6px;font-size:12px;text-align:left}.mkr:hover{background:#2a2a2a}.mkr i{font-style:normal;color:var(--dim);font-size:11px}.mkr b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mkr span{text-align:right;font-variant-numeric:tabular-nums}.mkr span:first-of-type{color:var(--mute)}.mkhm{margin-left:auto;height:24px;font-size:12px;padding:0 10px}.mkempty{color:var(--dim);font-size:13px;padding:14px 0}
+.mkr{display:grid;grid-template-columns:18px minmax(0,1fr) auto 64px;gap:6px;align-items:center;width:100%;padding:5px 8px;border-radius:6px;font-size:12px;text-align:left}.mkr:hover{background:var(--hov)}.mkr i{font-style:normal;color:var(--dim);font-size:11px}.mkr b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mkr span{text-align:right;font-variant-numeric:tabular-nums}.mkr span:first-of-type{color:var(--mute)}.mkhm{margin-left:auto;height:24px;font-size:12px;padding:0 10px}.mkempty{color:var(--dim);font-size:13px;padding:14px 0}
 .mkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
-.mkc{background:var(--panel2);border-radius:8px;padding:10px 12px 8px;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:96px}.mkc:hover{background:#2a2a2a}
+.mkc{background:var(--panel2);border-radius:8px;padding:10px 12px 8px;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:96px}.mkc:hover{background:var(--hov)}
 .mkc .n{font-size:12px;color:var(--mute);display:flex;justify-content:space-between}.mkc .p{font-size:17px;font-weight:600}.mkc .c{font-size:12px}.mkc canvas{width:100%;height:30px;margin-top:4px}
 .mkn{color:var(--mute);font-size:12px;padding:8px 0}
 /* coin heatmap */
 .hmd{width:min(1200px,100%);height:min(820px,90vh);max-height:none}
 .hmc{display:flex;gap:6px;margin-left:12px;font-weight:400}.hmc select{font-size:12px;height:28px}
 .hmw{position:relative;flex:1;min-height:0;margin:0 12px}#hmC{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
-.hmt{position:absolute;pointer-events:none;display:none;background:rgba(19,19,19,.92);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:var(--shadow);white-space:nowrap;z-index:2}.hmt b{font-size:14px}
+.hmt{position:absolute;pointer-events:none;display:none;background:var(--glass);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:var(--shadow);white-space:nowrap;z-index:2}.hmt b{font-size:14px}
 .hml{display:flex;align-items:center;gap:8px;padding:8px 16px 12px;font-size:11px;color:var(--mute)}.hml i{width:180px;height:8px;border-radius:4px;background:linear-gradient(90deg,#c4202e,#801922,#3a1d21,#303030,#1a3326,#056636,#089950)}.hml small{margin-left:auto}
 /* indicator dialog: frosted glass, search on top, categories left, list right */
-.imd{width:min(840px,100%);height:min(638px,86vh);max-height:none;background:rgba(19,19,19,.85);-webkit-backdrop-filter:blur(15px) saturate(1.6);backdrop-filter:blur(15px) saturate(1.6);border:0;box-shadow:0 0 0 1px rgba(140,140,140,.1),0 12px 40px rgba(0,0,0,.45)}
+.imd{width:min(840px,100%);height:min(638px,86vh);max-height:none;background:var(--glass);-webkit-backdrop-filter:blur(15px) saturate(1.6);backdrop-filter:blur(15px) saturate(1.6);border:0;box-shadow:0 0 0 1px rgba(140,140,140,.1),0 12px 40px rgba(0,0,0,.45)}
 #indM{background:rgba(0,0,0,.35)}
-.isr{padding:10px 16px 8px}.isr .si{height:34px;font-size:16px;background:rgba(255,255,255,.04)}
+.isr{padding:10px 16px 8px}.isr .si{height:34px;font-size:16px;background:rgba(var(--tint),.04)}
 .ibd{display:flex;flex:1;min-height:0;border-top:1px solid var(--line)}
 .icat{width:180px;flex:none;padding:8px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px;overflow-y:auto}
-.icat button{text-align:left;padding:8px 10px;border-radius:6px;color:var(--mute);font-size:14px;display:flex;justify-content:space-between}.icat button:hover{background:rgba(255,255,255,.06);color:var(--ink)}.icat button.on{background:rgba(255,255,255,.08);color:var(--ink)}.icat small{color:var(--dim)}
+.icat button{text-align:left;padding:8px 10px;border-radius:6px;color:var(--mute);font-size:14px;display:flex;justify-content:space-between}.icat button:hover{background:rgba(var(--tint),.06);color:var(--ink)}.icat button.on{background:rgba(var(--tint),.08);color:var(--ink)}.icat small{color:var(--dim)}
 .imd .av{display:flex;flex-direction:column;padding:4px 0}
-.ir{display:flex;align-items:center;height:40px;padding:0 12px 0 6px;font-size:16px;cursor:pointer}.ir:hover{background:rgba(255,255,255,.06)}
-.imd .av small{display:inline}.imd .av button.fv{background:none;border:0;padding:0;display:grid;place-items:center;border-radius:6px}.imd .av button.fv:hover{background:rgba(255,255,255,.08)}
+.ir{display:flex;align-items:center;height:40px;padding:0 12px 0 6px;font-size:16px;cursor:pointer}.ir:hover{background:rgba(var(--tint),.06)}
+.imd .av small{display:inline}.imd .av button.fv{background:none;border:0;padding:0;display:grid;place-items:center;border-radius:6px}.imd .av button.fv:hover{background:rgba(var(--tint),.08)}
 .ir .fv{width:30px;height:30px;color:var(--dim);font-size:16px;flex:none}.ir .fv.on{color:var(--org)}
 .ir .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ir small{color:var(--mute);font-size:13px;margin-left:8px}.ir .ad{color:var(--acc);font-size:13px;margin-left:8px}
 .ion{display:grid;gap:6px;padding:8px 12px}.ion:empty{display:none}
@@ -396,6 +396,10 @@ footer a{color:var(--mute)}
  .cell:has(.rpb) .eb{bottom:84px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+/* 낮 화면: 모래 베이지 (2026-12-28 person picked it from the cream examples; 밤 = the dark colors above) */
+html[data-th="sand"]{--bg:#e9e2d4;--panel:#e2dacb;--panel2:#d7cebd;--line:#d1c7b4;--line2:#c6bba6;--ink:#2c2924;--mute:#696255;--dim:#948b7b;--acc:#3d5f99;--up:#3c7d6b;--dn:#a9564a;--upa:rgba(60,125,107,.14);--dna:rgba(169,86,74,.14);--tint:70,50,20;--hov:#ddd4c3;--glass:rgba(233,226,212,.94);--ovl:rgba(233,226,212,.82);--shadow:0 2px 6px 0 rgba(70,50,20,.16);color-scheme:light}
+html[data-th="sand"] .mb{background:rgba(60,45,25,.28)}
+html[data-th="sand"] .hml i{background:linear-gradient(90deg,#a9564a,#bd7a6e,#d6aca2,#cfc6b4,#a3bdb1,#5f9483,#3c7d6b)}
 </style>
 </head>
 <body>
@@ -419,7 +423,7 @@ footer a{color:var(--mute)}
   <div class="sep"></div>
   <div class="lay" id="lays"></div>
   <div class="sep"></div>
-  <button class="hb" id="logBtn" title="로그 스케일">log</button>
+  <button class="hb" id="thBtn" title="화면 색 바꾸기: 낮(모래 베이지) / 밤(어두움)"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg></button><button class="hb" id="logBtn" title="로그 스케일">log</button>
   <button class="hb" id="shotBtn" title="스냅샷 저장"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l1.5-3h5L16 7"/></svg></button>
   <button class="hb" id="panBtn" title="시세 패널 (관심종목·호가·체결)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg><span class="hbt">시세</span></button>
   <button class="hb" id="acctBtn" title="로그인 · 기기 간 동기화"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="hbt">로그인</span></button>
@@ -539,8 +543,22 @@ const LC = window.LightweightCharts;
 const BUILD = document.querySelector('meta[name=cw-build]')?.content || '';
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const C = {bg:'#0f0f0f', grid:'#1e1e1e', line:'#303030', txt:'#9598a1', up:'#089981', dn:'#f23645', acc:'#2962ff'};
+const C = {bg:'#0f0f0f', grid:'#1e1e1e', line:'#303030', txt:'#9598a1', up:'#089981', dn:'#f23645', acc:'#2962ff', ink:'#d8dee7', cross:'#566070', crossBg:'#2c3542'};
 const PAL = ['#f5b74a','#4c9aff','#c678dd','#2ec4b6','#ff7a59','#e5e7eb','#a3e635','#f472b6'];
+/* screen colors: 밤 = dark (the original), 낮 = 모래 베이지 (soft, low glare; drawing colors chosen not to clash with the candles) */
+const THEMES = {
+  dark:{c:{bg:'#0f0f0f', grid:'#1e1e1e', line:'#303030', txt:'#9598a1', up:'#089981', dn:'#f23645', acc:'#2962ff', ink:'#d8dee7', cross:'#566070', crossBg:'#2c3542'}, pal:['#f5b74a','#4c9aff'], meta:'#131313',
+    sc:['#ff6b3d','#f0d43a','#4fb8ff','#2fd59f','#c58cff'], txt:'#e5e7eb', pos:'#d8dee7'},
+  sand:{c:{bg:'#e9e2d4', grid:'#dfd7c8', line:'#c6bba6', txt:'#696255', up:'#3c7d6b', dn:'#a9564a', acc:'#3d5f99', ink:'#2c2924', cross:'#a3977f', crossBg:'#5b5245'}, pal:['#a0978a','#8c94a0'], meta:'#e2dacb',
+    // 앤틱 골드, 먼지 낀 파랑, 라벤더, 말린 장미, 올리브
+    sc:['#94722c','#5a7aa1','#8565a3','#a05f7e','#6b7b44'], txt:'#3a352d', pos:'#3a352d'}
+};
+const thOf = () => THEMES[S && S.th] ? S.th : 'dark';
+function thBase() {
+  const T = THEMES[thOf()]; Object.assign(C, T.c); PAL[0] = T.pal[0]; PAL[1] = T.pal[1];
+  document.documentElement.dataset.th = thOf();
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', T.meta);
+}
 const TZ = -new Date().getTimezoneOffset() * 60;
 // bar time (seconds, already shifted to your clock) -> "2026. 11. 28." for day bars and longer, "2026. 11. 28. 14:30" for shorter ones
 function fmtBarT(t, tf, sec) {
@@ -569,6 +587,7 @@ async function fetchK(sym, tf, endTime, pages) {
 
 /* ---------- persisted state ---------- */
 const DEF = {
+  th:'sand',
   layout:'l1', active:0,
   cells:[
     {sym:'BTCUSDT',tf:'1h',type:'candle',log:false,inds:[{k:'vol',p:[]},{k:'ema',p:[20]},{k:'ema',p:[50]}]},
@@ -582,6 +601,7 @@ const DEF = {
 };
 let S;
 try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem('cw1') || '{}')); } catch(e) { S = structuredClone(DEF); }
+thBase();
 let saveT;
 let booted = false;
 const save = () => { wantPaint(); if (typeof trackDraw === 'function') try { trackDraw(); } catch(e) {} if (booted) S._t = Date.now(); if (typeof renderObjs === 'function') setTimeout(renderObjs, 0); if (typeof schedulePush === 'function') schedulePush(); clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('cw1', JSON.stringify(S)); } catch(e) {} }, 300); };
@@ -829,7 +849,7 @@ const S2 = (b, a) => { const o = []; for (let i = 0; i < b.length; i++) if (a[i]
 const L = (name, data, color, extra) => Object.assign({name, data, color, type:'line'}, extra);
 
 const IND = {
-  vol:{name:'거래량', d:'Volume', pane:'vol', pn:[], calc:b => [{name:'Vol', type:'hist', data:b.map(x => ({time:x.time, value:x.volume, color:x.close >= x.open ? 'rgba(8,153,129,.45)' : 'rgba(242,54,69,.45)'}))}]},
+  vol:{name:'거래량', d:'Volume', pane:'vol', pn:[], calc:b => [{name:'Vol', type:'hist', data:b.map(x => ({time:x.time, value:x.volume, color:x.close >= x.open ? ca(C.up, .45) : ca(C.dn, .45)}))}]},
   sma:{name:'단순 이동평균', d:'SMA', pane:'main', pn:['기간'], dp:[20], calc:(b,[n]) => [L('SMA '+n, S2(b, smaA(b.map(x=>x.close), n)))]},
   ema:{name:'지수 이동평균', d:'EMA', pane:'main', pn:['기간'], dp:[50], calc:(b,[n]) => [L('EMA '+n, S2(b, emaA(b.map(x=>x.close), n)))]},
   wma:{name:'가중 이동평균', d:'WMA', pane:'main', pn:['기간'], dp:[30], calc:(b,[n]) => { const c = b.map(x=>x.close), o = c.map((_, i) => { if (i < n-1) return null; let s = 0; for (let j = 0; j < n; j++) s += c[i-j] * (n - j); return s / (n * (n + 1) / 2); }); return [L('WMA '+n, S2(b, o))]; }},
@@ -1099,7 +1119,7 @@ class Cell {
       autoSize:true,
       layout:{background:{type:'solid', color:C.bg}, textColor:C.txt, fontSize:11, fontFamily:'-apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,"Apple SD Gothic Neo","Malgun Gothic",sans-serif', attributionLogo:false, panes:{separatorColor:C.line, separatorHoverColor:'rgba(41,98,255,.4)', enableResize:true}},
       grid:{vertLines:{color:C.grid}, horzLines:{color:C.grid}},
-      crosshair:{mode:0, vertLine:{color:'#566070', labelBackgroundColor:'#2c3542', visible:S.cur === 'cross', labelVisible:S.cur !== 'arrowc'}, horzLine:{color:'#566070', labelBackgroundColor:'#2c3542', visible:S.cur === 'cross', labelVisible:S.cur !== 'arrowc'}},
+      crosshair:{mode:0, vertLine:{color:C.cross, labelBackgroundColor:C.crossBg, visible:S.cur === 'cross', labelVisible:S.cur !== 'arrowc'}, horzLine:{color:C.cross, labelBackgroundColor:C.crossBg, visible:S.cur === 'cross', labelVisible:S.cur !== 'arrowc'}},
       rightPriceScale:{borderColor:C.line, mode:cfg.log ? 1 : 0},
       timeScale:{borderColor:C.line, timeVisible:true, secondsVisible:false, rightOffset:10, barSpacing:7, minBarSpacing:0.1},
       localization:{locale:'ko-KR', timeFormatter:t => fmtBarT(t, this.cfg.tf)}
@@ -1486,7 +1506,7 @@ class Cell {
     const sym = this.cfg.sym;
     if (!this.rp) for (const a of S.alerts) if (a.sym === sym && a.on && a.kind === 'price') { const y = this.Y(a.p); if (y == null) continue; c.setLineDash([2, 4]); c.strokeStyle = '#f5b74a'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); c.setLineDash([]); tag(c, '🔔 ' + fp(a.p, sym), W - 4, y, '#f5b74a', 'right'); }
     this.paintVP(c, W, H);
-    if (S.cur === 'dot' && tool === 'cursor' && this.mxy && this.mxy[0] < W && this.mxy[1] < H) { c.fillStyle = '#d8dee7'; c.beginPath(); c.arc(this.mxy[0], this.mxy[1], 3, 0, 7); c.fill(); }
+    if (S.cur === 'dot' && tool === 'cursor' && this.mxy && this.mxy[0] < W && this.mxy[1] < H) { c.fillStyle = C.ink; c.beginPath(); c.arc(this.mxy[0], this.mxy[1], 3, 0, 7); c.fill(); }
     c.lineWidth = 1.5;
     if (this.box2) { const b = this.box2; c.save(); c.fillStyle = 'rgba(41,98,255,.12)'; c.strokeStyle = C.acc; c.setLineDash([4, 3]); c.lineWidth = 1; c.fillRect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0)); c.strokeRect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0)); c.restore(); }
     if (hideDraw) return;
@@ -1706,6 +1726,15 @@ const dashOf = d => { const ls = d.ls ?? (d.ds ? 1 : 0), w = d.w || 1; return ls
    Colors chosen to stay apart on the dark background and for red-green color blindness. */
 // same thin width for every scale (the person asked: no thick lines); color tells the scale apart
 const SCALES = [['월봉', '#ff6b3d', 1], ['주봉', '#f0d43a', 1], ['일봉', '#4fb8ff', 1], ['4시간', '#2fd59f', 1], ['1시간↓', '#c58cff', 1]];
+// drawings keep their colors; when the screen colors change, colors that belong to the other theme (scale colors, white text) are swapped to this theme's
+function thDraw() {
+  const to = thOf(), T = THEMES[to]; SCALES.forEach((x, i) => x[1] = T.sc[i]); DCOL.text = T.txt; DCOL.pos = T.pos;
+  const from = S.thd && THEMES[S.thd] ? S.thd : 'dark'; if (from === to) return;
+  const F = THEMES[from], m = {}; F.sc.forEach((c, i) => m[c.toLowerCase()] = T.sc[i]); m[F.txt] = T.txt; m[F.pos] = T.pos;
+  const walk = o => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) { o.forEach(walk); return; } for (const k of Object.keys(o)) { const v = o[k]; if (typeof v === 'string' && /^(c|fc|oc|pc|sc|tc)$/.test(k) && m[v.toLowerCase()]) o[k] = m[v.toLowerCase()]; else if (v && typeof v === 'object') walk(v); } };
+  walk(S.draw); walk(S.tpl); walk(S.tdef); S.thd = to;
+}
+thDraw();
 const SKINDS = [['메인', 0], ['대안', 1], ['CHoCH', 2], ['BOS', 2]];
 const LINET = new Set(['pitch', 'gannf', 'xabcd', 'hs', 'ew5', 'ewabc', 'trend', 'ext', 'ray', 'info', 'angle', 'arrow', 'path', 'hline', 'hray', 'vline', 'crossl', 'arrowm']);
 const BOXT = new Set(['rect', 'ellipse', 'circle', 'tri']);
@@ -2001,6 +2030,14 @@ function renderTfs() {
   $('#tfPop').innerHTML = '<h5>주기 · ☆를 누르면 위쪽 막대에 고정돼요</h5>' + TFS.map(t => `<div class="pr${t === cur ? ' on' : ''}"><button class="pn" data-tf="${t}">${tfName(t)}</button><button class="ps${S.favTf.includes(t) ? ' on' : ''}" data-ft="${t}" title="즐겨찾기">${STAR}</button></div>`).join('');
 }
 function openPop(pop, btn) { const r = btn.getBoundingClientRect(); pop.classList.add('on'); pop.style.top = (r.bottom + 6) + 'px'; pop.style.left = Math.max(8, Math.min(innerWidth - pop.offsetWidth - 8, r.left)) + 'px'; }
+const thIcon = () => { const sand = thOf() === 'sand'; $('#thBtn').innerHTML = sand ? '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'; $('#thBtn').title = sand ? '밤 화면(어두운 색)으로 바꾸기' : '낮 화면(모래 베이지)으로 바꾸기'; };
+thIcon();
+$('#thBtn').addEventListener('click', () => {
+  S.th = thOf() === 'sand' ? 'dark' : 'sand'; thBase(); thDraw(); save(); thIcon();
+  for (const c of cells) if (c.chart) c.build(true);
+  if ($('#hmM').classList.contains('on')) drawHeatmap(); if ($('#mkM').classList.contains('on')) renderMk();
+  toast(thOf() === 'sand' ? '낮 화면(모래 베이지)으로 바꿨어요.' : '밤 화면(어두운 색)으로 바꿨어요.');
+});
 $('#tfs').addEventListener('click', e => { const b = e.target.closest('[data-tf]'); if (b) setCfg({tf:b.dataset.tf}); });
 $('#tfMore').addEventListener('click', e => { e.stopPropagation(); const p = $('#tfPop'); if (p.classList.contains('on')) p.classList.remove('on'); else { renderTfs(); openPop(p, $('#tfMore')); } });
 $('#tfPop').addEventListener('click', e => {
@@ -2599,7 +2636,9 @@ function renderMovers() {
 }
 
 /* ---------- coin heatmap: tiles sized by 24h quote volume (squarified treemap), colored by 24h change; tap a tile to open its chart ---------- */
-const hmCol = p => p >= 3 ? '#089950' : p >= 1 ? '#056636' : p > 0 ? '#1a3326' : p === 0 ? '#303030' : p > -1 ? '#3a1d21' : p > -3 ? '#801922' : '#c4202e';
+const HMC = {dark:['#089950','#056636','#1a3326','#303030','#3a1d21','#801922','#c4202e'], sand:['#3c7d6b','#5f9483','#a3bdb1','#cfc6b4','#d6aca2','#bd7a6e','#a9564a']};
+const hmCol = p => { const h = HMC[thOf()] || HMC.dark; return p >= 3 ? h[0] : p >= 1 ? h[1] : p > 0 ? h[2] : p === 0 ? h[3] : p > -1 ? h[4] : p > -3 ? h[5] : h[6]; };
+const hmInk = p => thOf() === 'sand' && p > -1 && p < 1 ? '#2c2924' : '#fff';
 function squarify(items, x, y, w, h) {
   const out = [], tot = items.reduce((p, q) => p + q.v, 0); if (!tot || w <= 0 || h <= 0) return out;
   const sc = w * h / tot; let rest = items.map(it => ({...it, a:it.v * sc}));
@@ -2644,7 +2683,7 @@ function hmTile(c, t) {
   c.fillStyle = hmCol(+t.p.toFixed(2)); c.fillRect(t.x + .5, t.y + .5, Math.max(0, t.w - 1), Math.max(0, t.h - 1));
   const m = Math.min(t.w, t.h); if (m < 22) return;
   const fs = m > 160 ? 24 : m > 100 ? 18 : m > 60 ? 14 : m > 36 ? 12 : 11, b = t.lb;
-  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = hmInk(+t.p.toFixed(2)); c.textAlign = 'center'; c.textBaseline = 'middle';
   const cx = t.x + t.w / 2, cy = t.y + t.h / 2;
   let f = fs; c.font = `600 ${f}px ${HM_FONT}`; while (f > 9 && c.measureText(b).width > t.w - 6) { f--; c.font = `600 ${f}px ${HM_FONT}`; }
   if (c.measureText(b).width > t.w - 4) return;
@@ -2671,8 +2710,8 @@ function drawHeatmap() {
     for (const r of squarify(groups, 0, 0, W, H)) {
       const hd = r.h > 60 && r.w > 50 ? 15 : 0;
       for (const t of squarify(r.items, r.x, r.y + hd, r.w, r.h - hd)) { hmTiles.push(t); hmTile(c, t); }
-      c.strokeStyle = '#0f0f0f'; c.lineWidth = 2; c.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
-      if (hd) { c.fillStyle = '#1b1b1b'; c.fillRect(r.x + 1, r.y + 1, r.w - 2, hd); c.fillStyle = '#b2b5be'; c.font = `600 10px ${HM_FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle'; let tx = r.g; while (tx.length > 1 && c.measureText(tx).width > r.w - 10) tx = tx.slice(0, -1); c.fillText(tx, r.x + 5, r.y + 1 + hd / 2); }
+      c.strokeStyle = C.bg; c.lineWidth = 2; c.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+      if (hd) { c.fillStyle = C.grid; c.fillRect(r.x + 1, r.y + 1, r.w - 2, hd); c.fillStyle = C.txt; c.font = `600 10px ${HM_FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle'; let tx = r.g; while (tx.length > 1 && c.measureText(tx).width > r.w - 10) tx = tx.slice(0, -1); c.fillText(tx, r.x + 5, r.y + 1 + hd / 2); }
     }
   }
   const cnoCap = !stk && mc && !CMC;
