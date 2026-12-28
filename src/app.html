@@ -39,6 +39,10 @@ header::-webkit-scrollbar{display:none}
 header>*,.stats>div{flex:none}
 .logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;letter-spacing:-.01em;margin-right:8px;white-space:nowrap}
 .logo svg{flex:none}
+/* the top bar must fit without sideways scrolling: drop the 24h numbers first (the legend shows them), then button words, then the logo word */
+@media (max-width:1999px){header .stats{display:none}}
+@media (max-width:1679px) and (min-width:701px){header .hbt{display:none}header .hb{padding:0 7px}}
+@media (max-width:1359px) and (min-width:701px){.logo{font-size:0;gap:0;margin-right:2px}}
 .sep{width:1px;height:22px;background:var(--line2);margin:0 6px;flex:none}
 .hb{height:30px;padding:0 8px;border-radius:4px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--ink);flex:none}
 .hb:hover{background:var(--panel2)}
@@ -363,7 +367,7 @@ footer a{color:var(--mute)}
  #app.noside{grid-template-columns:minmax(0,1fr)}
  header{height:auto;flex-wrap:wrap;padding:6px 8px;gap:2px;overflow:visible}
  .logo{font-size:0;gap:0;margin-right:2px}.sep,#lays,#fsBtn,.tfx,footer{display:none!important}
- #tfs{order:5;width:100%;overflow-x:auto;scrollbar-width:none}#tfs .tf{flex:1;height:34px}
+ #tfs{order:5;width:calc(100% - 44px);overflow-x:auto;scrollbar-width:none}#tfs .tf{flex:1;height:34px}
  .stats{display:flex;margin-left:auto;padding-left:6px;gap:0}.stats>div:not(:first-child){display:none}.stats b{font-size:15px}
  #conn{margin-left:8px}
  #symBtn{font-size:15px}
@@ -407,10 +411,10 @@ footer a{color:var(--mute)}
   <select class="hb" id="typeSel" title="차트 종류">
     <option value="candle">캔들</option><option value="hollow">빈 캔들</option><option value="ha">하이킨아시</option><option value="bar">바</option><option value="line">라인</option><option value="area">영역</option><option value="base">베이스라인</option>
   </select>
-  <button class="hb" id="indBtn"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 4 8-9"/><path d="M3 21h18"/></svg><span class="hbt">지표</span></button>
+  <button class="hb" id="indBtn" title="지표"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 4 8-9"/><path d="M3 21h18"/></svg><span class="hbt">지표</span></button>
   <button class="hb" id="mkBtn" title="시장 한눈에 보기"><svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M6 16v-5M10 16V7M14 16v-3M18 16V9"/></svg><span class="hbt">시장</span></button>
-  <button class="hb" id="hmBtn" title="코인 히트맵"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="10" height="9" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="15" y="11" width="6" height="9" rx="1"/><rect x="3" y="15" width="10" height="5" rx="1"/></svg><span class="hbt">히트맵</span></button>
-  <button class="hb" id="alertBtn"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="hbt">알림</span></button>
+  <button class="hb" id="hmBtn" title="히트맵 (코인·주식)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="10" height="9" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="15" y="11" width="6" height="9" rx="1"/><rect x="3" y="15" width="10" height="5" rx="1"/></svg><span class="hbt">히트맵</span></button>
+  <button class="hb" id="alertBtn" title="알림"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="hbt">알림</span></button>
   <button class="hb" id="rpBtn" title="바 리플레이 (과거 차트를 한 봉씩 다시 보기)"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M10.5 9.5l4 2.5-4 2.5z"/></svg><span class="hbt">리플레이</span></button>
   <div class="sep"></div>
   <div class="lay" id="lays"></div>
@@ -529,6 +533,13 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const C = {bg:'#0f0f0f', grid:'#1e1e1e', line:'#303030', txt:'#9598a1', up:'#089981', dn:'#f23645', acc:'#2962ff'};
 const PAL = ['#f5b74a','#4c9aff','#c678dd','#2ec4b6','#ff7a59','#e5e7eb','#a3e635','#f472b6'];
 const TZ = -new Date().getTimezoneOffset() * 60;
+// bar time (seconds, already shifted to your clock) -> "2026. 11. 28." for day bars and longer, "2026. 11. 28. 14:30" for shorter ones
+function fmtBarT(t, tf, sec) {
+  if (typeof t !== 'number') return '';
+  const d = new Date(t * 1000), p2 = v => String(v).padStart(2, '0'), day = `${d.getUTCFullYear()}. ${d.getUTCMonth() + 1}. ${d.getUTCDate()}.`;
+  if (/[dwM]$/.test(tf || '')) return day + (sec ? ' (' + '일월화수목금토'[d.getUTCDay()] + ')' : '');
+  return `${day} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}${sec && /s$/.test(tf) ? ':' + p2(d.getUTCSeconds()) : ''}`;
+}
 const TFS = ['1s','5s','15s','30s','1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d','3d','1w','1M'];
 const QUICK0 = ['1m','5m','15m','1h','4h','1d','1w'];
 const TFSEC = {s:1,m:60,h:3600,d:86400,w:604800,M:2592000};
@@ -1039,7 +1050,7 @@ class Cell {
       this.unsub = () => { u1?.(); u2(); };
     } catch(e) {
       if (tok !== this.tok) return;
-      this.msg.style.display = ''; this.msg.textContent = e instanceof StkErr ? e.message : (isStk(sym) ? '주식 시세 서버에서' : 'Binance에서') + ' 데이터를 받지 못했습니다 (' + e.message + '). 인터넷 연결을 확인하세요.';
+      this.msg.style.display = ''; this.msg.textContent = e instanceof StkErr ? e.message : (isStk(sym) ? '주식 시세 서버에서' : 'Binance에서') + ' 데이터를 받지 못했어요 (' + e.message + '). 인터넷 연결을 확인해 주세요.';
     }
   }
   setPR(from, to) {
@@ -1081,8 +1092,8 @@ class Cell {
       grid:{vertLines:{color:C.grid}, horzLines:{color:C.grid}},
       crosshair:{mode:0, vertLine:{color:'#566070', labelBackgroundColor:'#2c3542', visible:S.cur === 'cross', labelVisible:S.cur !== 'arrowc'}, horzLine:{color:'#566070', labelBackgroundColor:'#2c3542', visible:S.cur === 'cross', labelVisible:S.cur !== 'arrowc'}},
       rightPriceScale:{borderColor:C.line, mode:cfg.log ? 1 : 0},
-      timeScale:{borderColor:C.line, timeVisible:true, secondsVisible:false, rightOffset:10, barSpacing:7},
-      localization:{locale:'ko-KR'}
+      timeScale:{borderColor:C.line, timeVisible:true, secondsVisible:false, rightOffset:10, barSpacing:7, minBarSpacing:0.1},
+      localization:{locale:'ko-KR', timeFormatter:t => fmtBarT(t, this.cfg.tf)}
     });
     const pf = {type:'custom', minMove:mm, formatter:v => fp(v, sym)};
     const hasVol = cfg.inds.some(x => x.k === 'vol');
@@ -1189,7 +1200,7 @@ class Cell {
     let h = `<div class="t"><span class="nm">${esc(isStk(sym) ? STK.name(sym) + ' ' + stkCode(sym) : sym)}</span><span class="k">${tfName(tf)} · ${isStk(sym) ? (stkMkt(sym) === 'KR' ? '한국 주식' : '미국 주식') : 'Binance'}</span>
       <span><span class="k">시</span> <span class="${c}">${fp(x.open,sym)}</span></span><span><span class="k">고</span> <span class="${c}">${fp(x.high,sym)}</span></span>
       <span><span class="k">저</span> <span class="${c}">${fp(x.low,sym)}</span></span><span><span class="k">종</span> <span class="${c}">${fp(x.close,sym)}</span></span>
-      <span class="${cls(ch)}">${ch >= 0 ? '+' : ''}${fp(ch,sym)} (${pct(chp)})</span><span><span class="k">거래량</span> ${fc(x.volume)}</span></div><div class="cd">${esc(new Date(x.ms).toLocaleString('ko-KR'))}${cd}</div>`;
+      <span class="${cls(ch)}">${ch >= 0 ? '+' : ''}${fp(ch,sym)} (${pct(chp)})</span><span><span class="k">거래량</span> ${fc(x.volume)}</span></div><div class="cd">${esc(fmtBarT(x.time, tf, true))}${cd}</div>`;
     for (const g of this.ser) {
       const vals = g.list.filter(it => it.o.type !== 'hist' || g.def.pane !== 'vol').map(it => { const d = it.o.data; let p = null; if (this.hoverT != null) { p = d.find(q => q.time === this.hoverT); } else p = d.at(-1); return p ? `<span style="color:${it.o.color || '#8a95a5'}">${g.def.pane === 'main' ? fp(p.value, sym) : (+p.value).toFixed(2)}</span>` : ''; }).join(' ');
       h += `<div class="il"><span class="k">${esc(g.def.d)}${g.ind.p.length ? ' ' + g.ind.p.join(', ') : ''}</span>${vals}<button class="x" data-rm="${g.n}" title="지표 삭제">×</button></div>`;
@@ -2023,8 +2034,8 @@ $('#shotBtn').addEventListener('click', () => {
   const c = act(); if (!c.chart) return;
   try {
     const cv = c.chart.takeScreenshot(); const ctx = cv.getContext('2d'); ctx.drawImage(c.ov, 0, 0, c.ov.width, c.ov.height, 0, 0, c.ov.width * (cv.width / c.box.clientWidth) / (devicePixelRatio || 1), c.ov.height * (cv.width / c.box.clientWidth) / (devicePixelRatio || 1));
-    const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = `${c.cfg.sym}_${c.cfg.tf}_${Date.now()}.png`; a.click(); toast('스냅샷을 저장했습니다.');
-  } catch(e) { toast('스냅샷을 저장하지 못했습니다.'); }
+    const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = `${c.cfg.sym}_${c.cfg.tf}_${Date.now()}.png`; a.click(); toast('스냅샷을 저장했어요.');
+  } catch(e) { toast('스냅샷을 저장하지 못했어요.'); }
 });
 
 /* ---------- object tree & data window (right panel) ---------- */
@@ -2286,10 +2297,12 @@ async function loadTickers() {
     ALL.sort((a, b) => b.q - a.q);
     $('#fInfo').textContent = `거래 가능 심볼 ${ALL.length.toLocaleString()}개`;
     initAltFolder(); addZec(); renderWL(); renderSym();
-  } catch(e) { toast('Binance 심볼 목록을 받지 못했습니다. 인터넷 연결을 확인하세요.'); }
+  } catch(e) { toast('Binance 심볼 목록을 받지 못했어요. 인터넷 연결을 확인해 주세요.'); }
 }
 const QUOTES = ['USDT','USDC','FDUSD','BTC','ETH','BNB','TRY','EUR','JPY','BRL'];
 const splitSym = s => { if (isStk(s)) return ysym(s).startsWith('^') ? [STK.name(s), '지수'] : stkMkt(s) === 'KR' ? [STK.name(s), stkCode(s)] : [stkCode(s), 'US']; for (const q of QUOTES) if (s.endsWith(q) && s.length > q.length) return [s.slice(0, -q.length), q]; return [s, '']; };
+/* the browser's own right-click menu (뒤로, 다시 로드, 다른 이름으로 저장…) is not useful in a chart app: keep it only in text boxes */
+document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, [contenteditable="true"]')) e.preventDefault(); });
 /* ---------- watchlist with folders ---------- */
 S.wf ||= []; S.wmap ||= {};
 const wfOf = s => S.wf.some(f => f.id === S.wmap[s]) ? S.wmap[s] : null;
@@ -3058,7 +3071,7 @@ async function bootSync() {
 }
 
 /* ---------- boot ---------- */
-if (!LC) { document.body.innerHTML = '<p style="padding:40px;color:#d8dee7">차트 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침하세요.</p>'; }
+if (!LC) { document.body.innerHTML = '<p style="padding:40px;color:#d8dee7">차트 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 새로고침해 주세요.</p>'; }
 else {
   // a phone or browser can keep an old copy of this page; check for a newer one and reload once if found
   if (location.protocol.startsWith('http')) setTimeout(async () => { try { const r = await fetch(location.pathname + '?check=' + Date.now(), {cache:'no-store'}); const t = await r.text(); const m = t.match(/name="cw-build" content="([^"]+)"/); if (m && m[1] !== BUILD) location.replace(location.pathname + '?v=' + m[1] + location.hash); } catch(e) {} }, 1500);
