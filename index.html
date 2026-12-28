@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131313">
-<meta name="cw-build" content="20261228111349">
+<meta name="cw-build" content="20261228111414">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -41,7 +41,7 @@ header>*,.stats>div{flex:none}
 .logo svg{flex:none}
 /* the top bar must fit without sideways scrolling: drop the 24h numbers first (the legend shows them), then button words, then the logo word */
 @media (max-width:1999px){header .stats{display:none}}
-@media (max-width:1679px) and (min-width:701px){header .hbt{display:none}header .hb{padding:0 7px}}
+@media (max-width:1699px) and (min-width:701px){header .hbt{display:none}header .hb{padding:0 7px}}
 @media (max-width:1399px) and (min-width:701px){.logo{font-size:0;gap:0;margin-right:2px}}
 .sep{width:1px;height:22px;background:var(--line2);margin:0 6px;flex:none}
 .hb{height:30px;padding:0 8px;border-radius:4px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--ink);flex:none}
@@ -550,8 +550,8 @@ const THEMES = {
   dark:{c:{bg:'#0f0f0f', grid:'#1e1e1e', line:'#303030', txt:'#9598a1', up:'#089981', dn:'#f23645', acc:'#2962ff', ink:'#d8dee7', cross:'#566070', crossBg:'#2c3542'}, pal:['#f5b74a','#4c9aff'], meta:'#131313',
     sc:['#ff6b3d','#f0d43a','#4fb8ff','#2fd59f','#c58cff'], txt:'#e5e7eb', pos:'#d8dee7'},
   sand:{c:{bg:'#e9e2d4', grid:'#dfd7c8', line:'#c6bba6', txt:'#696255', up:'#3c7d6b', dn:'#a9564a', acc:'#3d5f99', ink:'#2c2924', cross:'#a3977f', crossBg:'#5b5245'}, pal:['#a0978a','#8c94a0'], meta:'#e2dacb',
-    // 앤틱 골드, 먼지 낀 파랑, 라벤더, 말린 장미, 올리브
-    sc:['#94722c','#5a7aa1','#8565a3','#a05f7e','#6b7b44'], txt:'#3a352d', pos:'#3a352d'}
+    // 호텔 로비 느낌(따뜻하고 차분): 놋쇠 금색, 짙은 회청색, 모브(회보라), 말린 장미, 이끼색
+    sc:['#94722c','#55709a','#86648f','#a05f7e','#6e7a40'], txt:'#3a352d', pos:'#3a352d'}
 };
 const thOf = () => THEMES[S && S.th] ? S.th : 'dark';
 function thBase() {
