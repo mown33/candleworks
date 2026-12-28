@@ -725,6 +725,13 @@ async function stkK(sym, tf, endTime, recent) {
   k.gaps = gaps;
   return k;
 }
+// coins trade around the clock, so any missing bar is a hole (trading halts, exchange outages)
+function coinGaps(b, tf) {
+  const sec = tfSec(tf); if (sec > 86400) return [];
+  const out = [];
+  for (let i = 1; i < b.length; i++) { const d = b[i].ms - b[i-1].ms; if (d > sec * 1000) { const t = new Date(b[i-1].ms + sec * 1000), n = Math.round(d / sec / 1000) - 1; out.push({ms:b[i-1].ms + sec * 1000, label:`${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}부터 ${n}봉 자료 없음`}); } }
+  return out;
+}
 // Yahoo's minute/hour data sometimes misses whole trading days (for Korean stocks 2026-02-02 and 2026-04-20 are empty
 // for almost every symbol). We never make up bars: the daily data tells us which days traded, and those days are
 // marked on the chart as "자료 없음" so a high or low there is not silently lost.
@@ -734,7 +741,7 @@ async function findGaps(q, j, k) {
     const dayOf = ms => Math.floor((ms / 1000 + off) / 86400);
     const have = new Set(k.map(x => dayOf(x[0]))), first = dayOf(k[0][0]), last = dayOf(k.at(-1)[0]);
     const gaps = [];
-    d.t.forEach((t, i) => { const dd = Math.floor((t + off) / 86400); if (dd > first && dd < last && !have.has(dd) && d.v[i] > 0 && d.h[i] != null) gaps.push({day:dd, ms:(dd * 86400 - off) * 1000, h:d.h[i], l:d.l[i]}); });
+    d.t.forEach((t, i) => { const dd = Math.floor((t + off) / 86400); if (dd > first && dd < last && !have.has(dd) && d.v[i] > 0 && d.h[i] != null) { const c = new Date(dd * 86400e3); gaps.push({ms:(dd * 86400 - off) * 1000, label:`${c.getUTCMonth() + 1}/${c.getUTCDate()} 자료 없음`}); } });
     return gaps;
   } catch(e) { return []; }
 }
@@ -1078,7 +1085,7 @@ class Cell {
     try {
       const [k] = await Promise.all([fetchK(sym, tf, 0, Math.min(8, Math.ceil(tfSec(tf) * 400 / 1000))), symInfo(sym)]);
       if (tok !== this.tok) return;
-      this.bars = k.map(toBar); this.barsTf = tf; this.reindex(); this.gaps = k.gaps || [];
+      this.bars = k.map(toBar); this.barsTf = tf; this.reindex(); this.gaps = k.gaps || (isStk(sym) ? [] : coinGaps(this.bars, tf));
       this.msg.style.display = 'none';
       this.build(false);
       const u1 = NATIVE(tf) ? WS.on(sym.toLowerCase() + '@kline_' + tf, d => this.onK(d.k)) : null, u2 = WS.on(sym.toLowerCase() + '@aggTrade', d => this.onT(d));
@@ -1112,7 +1119,7 @@ class Cell {
   markGaps() {
     const g = this.gaps || []; if (!this.main || !LC.createSeriesMarkers) return;
     const mk = [];
-    for (const x of g) { const b = this.bars.find(b => b.ms > x.ms); if (!b) continue; const d = new Date(x.day * 86400e3); mk.push({time:b.time, position:'aboveBar', shape:'square', color:'#e0a030', size:0.6, text:`${d.getUTCMonth() + 1}/${d.getUTCDate()} 자료 없음`}); }
+    for (const x of g) { const b = this.bars.find(b => b.ms > x.ms); if (!b) continue; mk.push({time:b.time, position:'aboveBar', shape:'square', color:'#e0a030', size:0.6, text:x.label}); }
     this.gapMk = LC.createSeriesMarkers(this.main, mk);
   }
   mainData(b = this.vb()) {
