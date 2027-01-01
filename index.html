@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131313">
-<meta name="cw-build" content="20270101065541">
+<meta name="cw-build" content="20270101111729">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -1561,8 +1561,10 @@ class Cell {
         const dur = secs >= 86400 ? Math.round(secs / 86400) + '일' : secs >= 3600 ? Math.round(secs / 3600) + '시간' : secs >= 60 ? Math.round(secs / 60) + '분' : secs + '초';
         let vol = 0; { const i0 = Math.max(0, Math.ceil(Math.min(la, lb2))), i1 = Math.min(this.bars.length - 1, Math.floor(Math.max(la, lb2))); for (let i = i0; i <= i1; i++) vol += this.bars[i].volume || 0; }
         const head = (x1, y1, x2, y2) => { const an = Math.atan2(y2 - y1, x2 - x1); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - 7 * Math.cos(an - .5), y2 - 7 * Math.sin(an - .5)); c.lineTo(x2 - 7 * Math.cos(an + .5), y2 - 7 * Math.sin(an + .5)); c.closePath(); c.fill(); };
-        if (d.type !== 'drange') head((ax + bx) / 2, ay, (ax + bx) / 2, by);
-        if (d.type !== 'prange') head(ax, (ay + by) / 2, bx, (ay + by) / 2);
+        if ((d.ar ?? 1) == 1) { if (d.type !== 'drange') head((ax + bx) / 2, ay, (ax + bx) / 2, by); if (d.type !== 'prange') head(ax, (ay + by) / 2, bx, (ay + by) / 2); }
+        if (d.mid) { const my = (ay + by) / 2, mp = this.main.coordinateToPrice(my), x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), mc = d.mc || midCol(); c.save(); c.strokeStyle = mc; c.lineWidth = 1; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(x0, my); c.lineTo(x1, my); c.stroke(); c.setLineDash([]);
+          if (mp != null && (d.mpl ?? 1) == 1) { c.fillStyle = mc; c.font = `${Math.max(10, FS2 - 1)}px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,"Apple SD Gothic Neo","Malgun Gothic",sans-serif`; c.textAlign = 'right'; c.textBaseline = 'bottom'; c.fillText('0.5 · ' + fp(mp, sym), x1 - 4, my - 3); c.textBaseline = 'alphabetic'; }
+          c.restore(); c.fillStyle = cc; c.strokeStyle = cc; }
         if (lbpOf(d) !== 'n') {
           const L = [], on = (k, def = 1) => (d[k] ?? def) == 1;
           if (d.type !== 'drange') { const a = on('mp') ? `${up ? '+' : ''}${fp(dp, sym)}` : '', b = on('mpc') ? pct(dp / d.a.p * 100) : ''; if (a || b) L.push(a && b ? `${a} (${b})` : a || b); }
@@ -1742,7 +1744,7 @@ const FS11 = {fib:1, fibx:1, measure:1, prange:1, drange:1, pos:1};
 const fsOf = d => d.fs || (d.type === 'text' ? 13 : FS11[d.type] ? 11 : 12);
 // picking one line color on these means 'use this color': fib levels go one color, measure stops auto green/red
 const setCol = (d, v) => { d.c = v; if (d.type === 'fib' || d.type === 'fibx') d.oc = 1; if (d.type === 'measure') d.ud = 0; };
-const STYK = ['c', 'o', 'w', 'ls', 'fc', 'fa', 'fs', 'xl', 'xr', 'pl', 'lv', 'oc', 'bg', 'rv', 'sp', 'sl', 'pc', 'tl', 'lp', 'ud', 'fl', 'lb', 'bd', 'tc', 'sc', 'mp', 'mpc', 'mt', 'mv', 'lbp'];
+const STYK = ['c', 'o', 'w', 'ls', 'fc', 'fa', 'fs', 'xl', 'xr', 'pl', 'lv', 'oc', 'bg', 'rv', 'sp', 'sl', 'pc', 'tl', 'lp', 'ud', 'fl', 'lb', 'bd', 'tc', 'sc', 'mp', 'mpc', 'mt', 'mv', 'lbp', 'mid', 'mc', 'ar', 'mpl'];
 const styleOf = d => structuredClone(Object.fromEntries(STYK.filter(k => d[k] != null).map(k => [k, d[k]])));
 S.tpl ||= {}; S.tdef ||= {}; S.rc ||= [];
 const styled = d => {
@@ -1760,6 +1762,12 @@ const dashOf = d => { const ls = d.ls ?? (d.ds ? 1 : 0), w = d.w || 1; return ls
 // same thin width for every scale (the person asked: no thick lines); color tells the scale apart
 const SCALES = [['월봉', '#ff6b3d', 1], ['주봉', '#f0d43a', 1], ['일봉', '#4fb8ff', 1], ['4시간', '#2fd59f', 1], ['1시간↓', '#c58cff', 1]];
 // drawings keep their colors; when the screen colors change, colors that belong to the other theme (scale colors, white text) are swapped to this theme's
+// built-in range box presets (person 2027-01-01): calm box that matches the background + a dark dashed 0.5 line.
+// 0.5 line = the middle of the box on screen, so it follows the chart scale (log chart -> log middle, normal -> half of the price)
+const midCol = () => thOf() === 'sand' ? '#5b5245' : '#c9ced6';
+const BTPL = () => { const sand = thOf() === 'sand', b = sand ? '#a0978a' : '#8a8f98', f = sand ? '#b8ab94' : '#8a8f98';
+  return [{n:'0.5 박스', st:{c:b, fc:f, fa:.08, bd:1, mid:1, mc:midCol(), ar:0, ud:0}}, {n:'0.5 박스 (라벨 없음)', st:{c:b, fc:f, fa:.08, bd:1, mid:1, mc:midCol(), ar:0, ud:0, lbp:'n'}}]; };
+const RANGET = {measure:1, prange:1, drange:1};
 function thDraw() {
   const to = thOf(), T = THEMES[to]; SCALES.forEach((x, i) => x[1] = T.sc[i]); DCOL.text = T.txt; DCOL.pos = T.pos;
   const from = S.thd && THEMES[S.thd] ? S.thd : 'dark'; if (from === to) return;
@@ -1814,7 +1822,7 @@ function openEbp(k, btn) {
   else if (k === 'x') h = '<h5>선 늘이기 · 표시</h5>' + [['xl', '왼쪽으로 늘이기'], ['xr', '오른쪽으로 늘이기'], ['pl', '가격 표시']].map(([kk, n]) => `<button class="ln${d[kk] ? ' on' : ''}" data-px="${kk}"><span class="ck">${d[kk] ? '✓' : ''}</span>${n}</button>`).join('');
   else if (k === 't') {
     const ty = d.type, list = S.tpl[ty] || [];
-    h = scaleGrid(ty) + `<h5>${esc(TNAME[ty] || ty)} 템플릿</h5>` + (list.map((t, i) => `<div class="tpr"><button class="ln" data-ta="${i}"><span class="sw" style="background:${esc(t.st.c || '#4c9aff')}"></span>${esc(t.n)}</button><button class="ib" data-td="${i}" title="지우기">×</button></div>`).join('') || '<div style="padding:4px 10px 8px;color:var(--mute);font-size:12px">저장한 템플릿이 없어요.</div>')
+    h = scaleGrid(ty) + (RANGET[ty] ? '<h5>기본 제공</h5>' + BTPL().map((t, i) => `<div class="tpr"><button class="ln" data-tb="${i}"><span class="sw" style="background:${t.st.mc}"></span>${t.n}</button></div>`).join('') : '') + `<h5>${esc(TNAME[ty] || ty)} 템플릿</h5>` + (list.map((t, i) => `<div class="tpr"><button class="ln" data-ta="${i}"><span class="sw" style="background:${esc(t.st.c || '#4c9aff')}"></span>${esc(t.n)}</button><button class="ib" data-td="${i}" title="지우기">×</button></div>`).join('') || '<div style="padding:4px 10px 8px;color:var(--mute);font-size:12px">저장한 템플릿이 없어요.</div>')
       + `<div class="fsp"></div><button class="ln" data-tsave>지금 스타일을 템플릿으로 저장…</button><button class="ln" data-tdef>기본값으로 (새로 그릴 때 이 스타일)</button>${S.tdef[ty] ? '<button class="ln" data-treset>기본값 처음으로 되돌리기</button>' : ''}`;
   }
   ebp.innerHTML = h; ebp.classList.add('on');
@@ -1834,6 +1842,7 @@ ebp.addEventListener('click', e => {
   else if (D.sc != null) { const [si, ki] = D.sc.split(',').map(Number), t = scaleStyle(si, Number.isNaN(ki) ? null : ki); setAll(d => { for (const kk of STYK) delete d[kk]; delete d.ds; Object.assign(d, structuredClone(t.st)); if (t.txt) d.txt = t.txt; else if (STRUCT_TXT.has(d.txt)) delete d.txt; }); S.stk = [si, Number.isNaN(ki) ? (S.stk?.[1] ?? 0) : ki]; save(); renderStk(); toast(`'${t.n}' 스타일을 적용했어요. 앞으로 새로 그리는 선·박스도 이 스타일이에요.`); }
   else if (D.stoff != null) { S.stk = null; save(); renderStk(); toast('스타일 고정을 껐어요.'); }
   else if (D.ta) { const t = S.tpl[all[0].type][+D.ta]; setAll(d => { for (const kk of STYK) delete d[kk]; delete d.ds; Object.assign(d, structuredClone(t.st)); }); toast(`'${t.n}' 템플릿을 적용했어요.`); }
+  else if (D.tb != null) { const t = BTPL()[+D.tb]; setAll(d => { for (const kk of STYK) delete d[kk]; delete d.ds; delete d.lb; Object.assign(d, structuredClone(t.st)); }); toast(`'${t.n}'을 적용했어요. 가운데 점선이 0.5예요.`); }
   else if (D.td) { S.tpl[all[0].type].splice(+D.td, 1); save(); openEbp('t', document.querySelector('.eb [data-e="t"]')); return; }
   else if (D.tsave != null) { const d = all[0]; textPrompt(n => { if (!n) return; (S.tpl[d.type] ||= []).push({n, st:styleOf(d)}); save(); toast(`'${n}' 템플릿을 저장했어요. 같은 도형을 고르고 템플릿 버튼에서 적용해요.`); }, '', '템플릿 이름'); }
   else if (D.tdef != null) { const d = all[0]; S.tdef[d.type] = styleOf(d); save(); toast(`이제 새로 그리는 ${TNAME[d.type] || '도형'}은 이 스타일로 그려져요.`); }
@@ -1934,9 +1943,10 @@ function openSet(cell, d) {
     if (T === 'measure') h += cb('ud', 1, '오르면 파랑 · 내리면 빨강 (자동 색)');
     if (FILLT[T]) h += row('배경', (FS11[T] ? cb('fl', 1, '') : '') + `<input type="color" data-k="fc" value="${hex6(d.fc || d.c, '#4c9aff')}">` + pctIn('fa', d.fa ?? (FS11[T] ? .14 : T === 'rect' || T === 'tri' ? .12 : .1)));
     if (T === 'pos') h += row('목표 색', colIn('tc', d.tc, C.up)) + row('손절 색', colIn('sc', d.sc, C.dn)) + row('배경 진하기', pctIn('fa', d.fa ?? .16));
-    if (FS11[T] && !isFib && T !== 'pos') h += row('숫자 라벨', selIn('lbp', [['b', '아래'], ['t', '위'], ['n', '없음']], lbpOf(d), 1)) + `<div class="sgrid">${cb('bd', 0, '테두리')}${T !== 'drange' && T !== 'measure' && T !== 'prange' ? '' : (T !== 'drange' ? cb('mp', 1, '가격 변화') + cb('mpc', 1, '퍼센트 (%)') : '') + (T !== 'prange' ? cb('mt', 1, '봉 수 · 시간') + cb('mv', T === 'measure' ? 1 : 0, '거래량') : '')}</div>`;
+    if (FS11[T] && !isFib && T !== 'pos') h += row('숫자 라벨', selIn('lbp', [['b', '아래'], ['t', '위'], ['n', '없음']], lbpOf(d), 1)) + `<div class="sgrid">${cb('bd', 0, '테두리')}${T !== 'drange' && T !== 'measure' && T !== 'prange' ? '' : cb('mid', 0, '0.5 선') + cb('mpl', 1, '0.5 가격 글자') + cb('ar', 1, '가운데 화살표') + (T !== 'drange' ? cb('mp', 1, '가격 변화') + cb('mpc', 1, '퍼센트 (%)') : '') + (T !== 'prange' ? cb('mt', 1, '봉 수 · 시간') + cb('mv', T === 'measure' ? 1 : 0, '거래량') : '')}</div>`;
     if (EXTT[T]) h += `<div class="sgrid">${cb('xl', 0, '왼쪽으로 늘이기')}${cb('xr', 0, '오른쪽으로 늘이기')}${cb('pl', 0, '양 끝 가격 표시')}</div>`;
     if (FONTT[T]) h += row('글자 크기', selIn('fs', [10, 11, 12, 13, 14, 16, 20, 24, 28].map(v => [v, v]), fsOf(d)));
+    if (RANGET[T]) h += row('0.5 선 색', colIn('mc', d.mc, midCol()));
     if (T === 'rect') h += row('글자 위치', selIn('lbp', [['t', '위'], ['m', '가운데'], ['b', '아래'], ['n', '없음']], lbpOf(d), 1));
     if (TXT[T]) h += row('글자', `<input type="text" maxlength="80" data-t="txt" value="${esc(d.txt || '')}" placeholder="${T === 'text' ? '' : '비우면 없음'}">`);
     if (isFib) {
