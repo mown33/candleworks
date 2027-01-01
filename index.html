@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131313">
-<meta name="cw-build" content="20270101111729">
+<meta name="cw-build" content="20270101112214">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -1366,9 +1366,9 @@ class Cell {
     const ax = this.X(d.a.t), bx = this.X(d.b.t); if (ax == null || bx == null) return out;
     const xl = !!d.xl, xr = (d.xr ?? 1) == 1, rv = !!d.rv;
     let x0, x1, base, span;
-    if (d.type === 'fibx') { if (!d.e) return out; const ex = this.X(d.e.t); if (ex == null) return out; x0 = xl ? 0 : ex; x1 = xr ? Math.max(W, ex + 60) : ex + Math.max(60, Math.abs(bx - ax)); base = d.e.p; span = (d.b.p - d.a.p) * (rv ? -1 : 1); }
-    else { x0 = xl ? 0 : Math.min(ax, bx); x1 = xr ? W : Math.max(ax, bx); base = rv ? d.a.p : d.b.p; span = rv ? d.b.p - d.a.p : d.a.p - d.b.p; }
-    for (const l of fibLv(d)) { if (!l.on) continue; const pr = base + span * l.v, y = this.Y(pr); if (y == null || !isFinite(y)) continue; out.push({x0, x1, y, pr, l}); }
+    if (d.type === 'fibx') { if (!d.e) return out; const ex = this.X(d.e.t); if (ex == null) return out; x0 = xl ? 0 : ex; x1 = xr ? Math.max(W, ex + 60) : ex + Math.max(60, Math.abs(bx - ax)); base = d.e.p; span = (d.b.p - d.a.p) * (rv ? -1 : 1); if (d.lg && d.a.p > 0 && d.b.p > 0 && d.e.p > 0) { base = Math.log(d.e.p); span = Math.log(d.b.p / d.a.p) * (rv ? -1 : 1); } }
+    else { x0 = xl ? 0 : Math.min(ax, bx); x1 = xr ? W : Math.max(ax, bx); base = rv ? d.a.p : d.b.p; span = rv ? d.b.p - d.a.p : d.a.p - d.b.p; if (d.lg && d.a.p > 0 && d.b.p > 0) { base = Math.log(rv ? d.a.p : d.b.p); span = Math.log(rv ? d.b.p / d.a.p : d.a.p / d.b.p); } }
+    for (const l of fibLv(d)) { if (!l.on) continue; const lgv = d.lg && (d.type === 'fib' ? d.a.p > 0 && d.b.p > 0 : d.a.p > 0 && d.b.p > 0 && d.e && d.e.p > 0), pr = lgv ? Math.exp(base + span * l.v) : base + span * l.v, y = this.Y(pr); if (y == null || !isFinite(y)) continue; out.push({x0, x1, y, pr, l}); }
     return out;
   }
   /* --- geometry: segments for painting/hit-testing, handles for editing --- */
@@ -1578,7 +1578,7 @@ class Cell {
           }
         }
       } else if ((d.type === 'fib' || d.type === 'fibx') && bx != null) {
-        const L = this.fibLines(d, W), one = !!d.oc, lc = l => one ? col : ca(l.c, d.o), FS2 = d.fs || 11, lr = d.lp === 'r';
+        const L = this.fibLines(d, W), one = !!d.oc, lc = l => one ? col : ca(thOf() === 'sand' ? dim6(l.c) : l.c, d.o), FS2 = d.fs || 11, lr = d.lp === 'r';
         if (d.bg && L.length > 1) {
           const B = L.slice().sort((p, q) => p.l.v - q.l.v);
           for (let k = 1; k < B.length; k++) { const p = B[k - 1], q = B[k]; c.save(); c.globalAlpha = d.fa ?? .12; c.fillStyle = one ? (d.c || '#8a95a5') : q.l.c; c.fillRect(Math.min(q.x0, q.x1), Math.min(p.y, q.y), Math.abs(q.x1 - q.x0), Math.abs(q.y - p.y)); c.restore(); }
@@ -1734,6 +1734,8 @@ const selList = () => selected ? selected.multi.map(k => drawsOf(selected.cell.c
 const hsl2hex = (h, s, l) => { s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)); return '#' + [f(0), f(8), f(4)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join(''); };
 const PALETTE = [[0, 0, 100], [0, 0, 88], [0, 0, 74], [0, 0, 60], [0, 0, 46], [0, 0, 34], [0, 0, 22], [0, 0, 12], [0, 0, 6], [0, 0, 0]].map(x => hsl2hex(...x))
   .concat(...[[88, 74], [80, 66], [72, 58], [62, 52], [50, 44], [40, 36]].map(([l, s2]) => [0, 24, 45, 90, 150, 175, 200, 220, 262, 320].map(h => hsl2hex(h, h === 45 ? 92 : s2 + 26, l))));
+// darken a #rrggbb toward ink so bright level colors stay readable on the sand background
+const dim6 = hex => { if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return hex; const n = parseInt(hex.slice(1), 16), f = v => Math.round(v * .68).toString(16).padStart(2, '0'); return '#' + f(n >> 16) + f((n >> 8) & 255) + f(n & 255); };
 const ca = (hex, a) => { if (a == null || a >= 1 || !/^#[0-9a-f]{6}$/i.test(hex || '')) return hex; const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 const FILLT = {rect:1, circle:1, ellipse:1, tri:1, channel:1, measure:1, prange:1, drange:1};
 const EXTT = {trend:1, info:1, angle:1};
@@ -1744,7 +1746,7 @@ const FS11 = {fib:1, fibx:1, measure:1, prange:1, drange:1, pos:1};
 const fsOf = d => d.fs || (d.type === 'text' ? 13 : FS11[d.type] ? 11 : 12);
 // picking one line color on these means 'use this color': fib levels go one color, measure stops auto green/red
 const setCol = (d, v) => { d.c = v; if (d.type === 'fib' || d.type === 'fibx') d.oc = 1; if (d.type === 'measure') d.ud = 0; };
-const STYK = ['c', 'o', 'w', 'ls', 'fc', 'fa', 'fs', 'xl', 'xr', 'pl', 'lv', 'oc', 'bg', 'rv', 'sp', 'sl', 'pc', 'tl', 'lp', 'ud', 'fl', 'lb', 'bd', 'tc', 'sc', 'mp', 'mpc', 'mt', 'mv', 'lbp', 'mid', 'mc', 'ar', 'mpl'];
+const STYK = ['c', 'o', 'w', 'ls', 'fc', 'fa', 'fs', 'xl', 'xr', 'pl', 'lv', 'oc', 'bg', 'rv', 'sp', 'sl', 'pc', 'tl', 'lp', 'ud', 'fl', 'lb', 'bd', 'tc', 'sc', 'mp', 'mpc', 'mt', 'mv', 'lbp', 'mid', 'mc', 'ar', 'mpl', 'lg'];
 const styleOf = d => structuredClone(Object.fromEntries(STYK.filter(k => d[k] != null).map(k => [k, d[k]])));
 S.tpl ||= {}; S.tdef ||= {}; S.rc ||= [];
 const styled = d => {
@@ -1950,7 +1952,7 @@ function openSet(cell, d) {
     if (T === 'rect') h += row('글자 위치', selIn('lbp', [['t', '위'], ['m', '가운데'], ['b', '아래'], ['n', '없음']], lbpOf(d), 1));
     if (TXT[T]) h += row('글자', `<input type="text" maxlength="80" data-t="txt" value="${esc(d.txt || '')}" placeholder="${T === 'text' ? '' : '비우면 없음'}">`);
     if (isFib) {
-      h += `<div class="sgrid">${cb('oc', 0, '모든 레벨 한 색으로')}${cb('tl', 1, '추세선 보이기')}${cb('xl', 0, '왼쪽으로 늘이기')}${cb('xr', 1, '오른쪽으로 늘이기')}${cb('rv', 0, '거꾸로 (0과 1 뒤집기)')}${cb('bg', 0, '레벨 사이 배경 채우기')}${cb('sl', 1, '레벨 값 표시')}${cb('pc', 0, '레벨을 %로 표시')}${cb('sp', 1, '가격 표시')}</div>`;
+      h += `<div class="sgrid">${cb('oc', 0, '모든 레벨 한 색으로')}${cb('tl', 1, '추세선 보이기')}${cb('xl', 0, '왼쪽으로 늘이기')}${cb('xr', 1, '오른쪽으로 늘이기')}${cb('rv', 0, '거꾸로 (0과 1 뒤집기)')}${cb('bg', 0, '레벨 사이 배경 채우기')}${cb('sl', 1, '레벨 값 표시')}${cb('pc', 0, '레벨을 %로 표시')}${cb('sp', 1, '가격 표시')}${cb('lg', 0, '로그 기준 레벨 (로그 차트용)')}</div>`;
       h += row('배경 진하기', pctIn('fa', d.fa ?? .12)) + row('글자 위치', selIn('lp', [['l', '왼쪽'], ['r', '오른쪽']], d.lp || 'l', 1));
       const L = fibLv(d);
       h += `<div class="sh">레벨 <small>체크로 켜고 끄기 · 숫자 고치기 · 색 · ×로 빼기</small></div><div class="slv">${L.map((l, i) => `<div class="lvr${l.on ? '' : ' off'}"><input type="checkbox" data-lv="${i}" data-f="on"${l.on ? ' checked' : ''}><input type="number" step="any" data-lv="${i}" data-f="v" value="${l.v}"><input type="color" data-lv="${i}" data-f="c" value="${hex6(l.c, '#8a95a5')}"><button data-lvd="${i}" title="이 레벨 빼기">×</button></div>`).join('')}</div>`
