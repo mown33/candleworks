@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131313">
-<meta name="cw-build" content="20261229103039">
+<meta name="cw-build" content="20270101062438">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -1003,6 +1003,8 @@ const GROUPS = [
 ];
 const CURS = {cross:1, dot:1, arrowc:1};
 let ALD = new Set();
+// "작도 가리기" hides the drawings that exist when you turn it on; drawings you make afterwards stay visible and editable (person 2027-01-01)
+const HID = new WeakSet(), gone = d => !!d && (d.hd || (hideDraw && HID.has(d)));
 let tool = 'cursor', hideDraw = false, hideInd = false, lockAll = !!S.lockAll, modKey = false;
 S.cur ||= 'cross'; S.gl ||= {}; S.mag ??= 0; S.magM ||= 'magw';
 const ONE = {hline:1, hray:1, vline:1, text:1, crossl:1, arrowu:1, arrowd:1, plabel:1, flag:1, long:1, short:1};
@@ -1044,7 +1046,7 @@ class Cell {
         this.box2 = null; setTool('cursor'); this.paint(); return;
       }
       // a saved date/price range also goes away with one right-click
-      if (tool !== 'cursor' || !this.chart || hideDraw || lockAll) return;
+      if (tool !== 'cursor' || !this.chart || lockAll) return;
       const [x, y] = this.loc(e), h = this.hit(x, y), l = drawsOf(this.cfg.sym), d = h && l[h.i];
       if (!d || d.type !== 'measure' || d.lk) return;
       e.preventDefault(); e.stopPropagation(); if (selected && selected.cell === this) select(null);
@@ -1417,7 +1419,7 @@ class Cell {
     if (selected && selected.cell === this && selected.multi.length === 1 && list[selected.i]) { for (const h of this.geo(list[selected.i], W).H) if (Math.hypot(h[1] - x, h[2] - y) < tol + 3) return {i:selected.i, key:h[0]}; }
     let best = null, bd = tol;
     list.forEach((d, i) => {
-      if (d.hd) return;
+      if (gone(d)) return;
       const g = this.geo(d, W);
       for (const s of g.S) { const dd = distSeg(x, y, ...s); if (dd < bd) { bd = dd; best = i; } }
       const selOne = selected && selected.cell === this && selected.multi.length === 1 && selected.i === i;
@@ -1430,7 +1432,7 @@ class Cell {
     if (!this.chart) return;
     const [x, y] = this.loc(e);
     if (this.rp && this.rp.pick) { e.stopPropagation(); e.preventDefault(); this.block = true; this.pickReplay(x); return; }
-    if (tool === 'eraser' && !hideDraw && e.button === 0) {
+    if (tool === 'eraser' && e.button === 0) {
       let H; try { H = this.chart.panes()[0].getHeight(); } catch(err) { H = 1e9; }
       if (x > this.chart.timeScale().width() || y > H) return;
       const h = this.hit(x, y, e.pointerType === 'touch'); e.stopPropagation(); e.preventDefault(); this.block = true; setTimeout(() => this.block = false, 0);
@@ -1438,7 +1440,7 @@ class Cell {
       const old = l.splice(h.i, 1)[0]; save(); toast((TNAME[old.type] || '도형') + '을 지웠어요.', '되돌리기', () => { drawsOf(this.cfg.sym).splice(h.i, 0, old); save(); });
       return;
     }
-    if (tool !== 'cursor' || hideDraw || lockAll || e.button > 0) return;
+    if (tool !== 'cursor' || lockAll || e.button > 0) return;
     if (e.target.closest('.eb,.rpb,.lg .il,.lg .nm')) return;
     let H; try { H = this.chart.panes()[0].getHeight(); } catch(err) { H = 1e9; }
     if (x > this.chart.timeScale().width() || y > H) return;
@@ -1496,6 +1498,7 @@ class Cell {
     }
     const W = this.chart.timeScale().width(), ids = [];
     drawsOf(this.cfg.sym).forEach((d, k) => {
+      if (gone(d)) return;
       const g = this.geo(d, W), pts = g.H.map(h => [h[1], h[2]]).concat(g.S.flatMap(s => [[s[0], s[1]], [s[2], s[3]]]));
       if (pts.some(([px, py]) => px >= x0 && px <= x1 && py >= y0 && py <= y1)) ids.push(k);
     });
@@ -1538,11 +1541,10 @@ class Cell {
     if (S.cur === 'dot' && tool === 'cursor' && this.mxy && this.mxy[0] < W && this.mxy[1] < H) { c.fillStyle = C.ink; c.beginPath(); c.arc(this.mxy[0], this.mxy[1], 3, 0, 7); c.fill(); }
     c.lineWidth = 1.5;
     if (this.box2) { const b = this.box2; c.save(); c.fillStyle = 'rgba(41,98,255,.12)'; c.strokeStyle = C.acc; c.setLineDash([4, 3]); c.lineWidth = 1; c.fillRect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0)); c.strokeRect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0)); c.restore(); }
-    if (hideDraw) return;
     const list = drawsOf(sym).slice(); if (this.pend) list.push(this.pend); if (this.ruler && this.ruler.sym === sym) list.push(this.ruler);
     const fill = (col, a, x1, y1, x2, y2) => { c.save(); c.globalAlpha = a; c.fillStyle = col; c.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); c.restore(); };
     list.forEach((d, i) => {
-      if (d.hd) return;
+      if (gone(d)) return;
       const sel = selected && selected.cell === this && selected.multi.includes(i);
       const g = this.geo(d, W), col = ca(d.c || '#4c9aff', d.o), lw = (d.w || 1) + (sel ? .6 : 0), fcol = ca(d.fc || d.c || '#4c9aff', d.fa ?? (d.type === 'rect' || d.type === 'tri' ? .12 : .1)), FS = d.fs || 12;
       c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw; c.setLineDash(dashOf(d));
@@ -2290,7 +2292,7 @@ function pickItem(g, k) {
   if (g.id === 'trash') { trash(k); return; }
   S.gl[g.id] = k; save(); setTool(k);
 }
-function setHide(d, i) { hideDraw = !!d; hideInd = !!i; if (hideDraw) select(null); cells.forEach(c => c.build(true)); renderTools(); }
+function setHide(d, i) { if (d && !hideDraw) for (const l of Object.values(S.draw || {})) for (const x of l || []) HID.add(x); hideDraw = !!d; hideInd = !!i; if (hideDraw) select(null); cells.forEach(c => c.build(true)); renderTools(); }
 function trash(k) {
   const c = act(), s = c.cfg.sym;
   if (k === 'deldr' || k === 'delall') { if (drawsOf(s).length) { const old = S.draw[s]; S.draw[s] = []; select(null); save(); toast(`${s} 드로잉을 모두 지웠어요.`, '되돌리기', () => { S.draw[s] = old; save(); }); } }
