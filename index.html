@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131313">
-<meta name="cw-build" content="20270101115039">
+<meta name="cw-build" content="20270101115323">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -2920,10 +2920,10 @@ function checkAlerts(sym, price) {
   }
 }
 function beep() { try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + .6); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + .6); } catch(e) {} }
-function toast(t, btn, fn) {
+function toast(t, btn, fn, ms = 6000) {
   const d = document.createElement('div'); d.className = 'tst'; d.textContent = t;
   if (btn) { const b = document.createElement('button'); b.className = 'btn'; b.style.marginLeft = '10px'; b.textContent = btn; b.onclick = () => { fn(); d.remove(); }; d.appendChild(b); }
-  const T = $('#toast'); T.appendChild(d); while (T.children.length > 3) T.firstChild.remove(); setTimeout(() => d.remove(), 6000);
+  const T = $('#toast'); T.appendChild(d); while (T.children.length > 3) T.firstChild.remove(); setTimeout(() => d.remove(), ms);
 }
 
 /* ---------- side panel: order book, trades, 24h stats ---------- */
@@ -3137,17 +3137,39 @@ async function pull(first) {
     if (remote && first) {
       // first sync on this device: keep the account's copy and add anything only this device has
       const m = structuredClone(remote); m.draw ||= {}; m.watch ||= []; m.alerts ||= [];
-      for (const [sym, arr] of Object.entries(S.draw || {})) { const have = new Set((m.draw[sym] ||= []).map(d => JSON.stringify(d))); for (const d of arr) if (!have.has(JSON.stringify(d))) m.draw[sym].push(d); }
+      // a drawing the account already has (same id, or same content) is not added again, even if this device's copy is older or newer
+      for (const [sym, arr] of Object.entries(S.draw || {})) { const l = (m.draw[sym] ||= []), ids = new Set(l.map(d => d.id).filter(Boolean)), have = new Set(l.map(drawKey)); for (const d of arr) if (!(d.id && ids.has(d.id)) && !have.has(drawKey(d))) l.push(d); }
       for (const w of S.watch || []) if (!m.watch.includes(w)) m.watch.push(w);
       m.wf ||= []; m.wmap ||= {}; for (const f of S.wf || []) if (!m.wf.some(x => x.id === f.id)) m.wf.push(f); for (const [k, v] of Object.entries(S.wmap || {})) m.wmap[k] ??= v;
       const ah = new Set(m.alerts.map(a => JSON.stringify(a))); for (const a of S.alerts || []) if (!ah.has(JSON.stringify(a))) m.alerts.push(a);
       m._t = Date.now(); applyState(m); await push(); syncState = '계정 내용과 이 기기 내용을 합쳤어요';
+      try { localStorage.setItem('cw-acct', AUTH.user.id); } catch(e) {}
     }
     else if (remote && (remote._t || 0) > (S._t || 0)) { applyState(remote); syncState = '다른 기기 내용을 불러왔어요'; toast('다른 기기에서 바꾼 내용을 불러왔어요.'); }
     else if (!remote || (S._t || 0) > (remote._t || 0)) await push();
     else syncState = '동기화됨';
   } catch(e) { syncState = '불러오기 실패: ' + e.message; }
   renderAcct();
+}
+// same drawing = same content apart from its id
+const drawKey = d => { const {id, ...r} = d; return JSON.stringify(r); };
+// drawings that appear twice on one symbol (same id, or same content); keeps the first one
+function findDupDraws() {
+  const out = [];
+  for (const [sym, l] of Object.entries(S.draw || {})) { const ids = new Set(), keys = new Set(); l.forEach((d, i) => { const k = drawKey(d); if ((d.id && ids.has(d.id)) || keys.has(k)) out.push([sym, i]); if (d.id) ids.add(d.id); keys.add(k); }); }
+  return out;
+}
+function cleanDupDraws() {
+  const dup = findDupDraws(); if (!dup.length) return 0;
+  try { localStorage.setItem('cw-draw-backup', JSON.stringify({t:Date.now(), draw:S.draw})); } catch(e) {}
+  const drop = new Set(dup.map(([s, i]) => s + '\u0000' + i));
+  for (const [sym, l] of Object.entries(S.draw)) S.draw[sym] = l.filter((d, i) => !drop.has(sym + '\u0000' + i));
+  select(null); save(); cells.forEach(c => c.dirty = true); wantPaint();
+  return dup.length;
+}
+function offerDupClean() {
+  const n = findDupDraws().length; if (!n) return;
+  toast(`똑같이 겹친 도형 ${n}개를 찾았어요. 하나씩만 남길까요?`, '정리', () => { const k = cleanDupDraws(); toast(`겹친 도형 ${k}개를 지웠어요.`, '되돌리기', () => { try { const b = JSON.parse(localStorage.getItem('cw-draw-backup')); if (b?.draw) { S.draw = b.draw; save(); applyState(S); } } catch(e) {} }, 15000); }, 30000);
 }
 function applyState(ns) {
   S = Object.assign(structuredClone(DEF), ns);
@@ -3189,7 +3211,11 @@ async function bootSync() {
     if (!AUTH) { $('#acM').classList.add('on'); toast('메일의 링크로 들어왔어요. 이메일과 비밀번호로 로그인해 주세요.'); }
   }
   renderAcct();
-  if (AUTH) await pull(true);
+  // merge this device's drawings into the account only the first time this device uses this account;
+  // after that the newer copy wins, so opening the site again (e.g. after an update) never doubles drawings
+  let acct = null; try { acct = localStorage.getItem('cw-acct'); } catch(e) {}
+  if (AUTH) await pull(acct !== AUTH.user.id);
+  offerDupClean();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && AUTH && Date.now() - lastPull > 5000) pull(); });
   setInterval(() => { if (AUTH && document.visibilityState === 'visible') pull(); }, 30000);
   setInterval(() => { if (AUTH) tok(); }, 5 * 60000);
