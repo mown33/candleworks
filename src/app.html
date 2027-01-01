@@ -139,7 +139,9 @@ select.hb{background:var(--panel);border:1px solid var(--line2);padding:0 6px;ap
 #grid.l4{grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr))}
 .cell{position:relative;background:var(--bg);overflow:hidden;outline:1px solid transparent;outline-offset:-1px}
 #grid:not(.l1) .cell.act{outline-color:var(--acc)}
-.box{position:absolute;inset:0}
+.box{position:absolute;inset:0;z-index:1}
+/* box fills are painted on .uv, under the (transparent) chart, so candles stay on top of them */
+.uv{position:absolute;left:0;top:0;pointer-events:none;z-index:0}
 .ov{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
 .ov.draw{pointer-events:auto;cursor:crosshair;touch-action:none}
 .lg{position:absolute;left:10px;top:8px;z-index:4;pointer-events:none;font-size:12px;max-width:calc(100% - 90px)}
@@ -541,8 +543,8 @@ const THEMES = {
   dark:{c:{bg:'#0f0f0f', grid:'#1e1e1e', line:'#303030', txt:'#9598a1', up:'#089981', dn:'#f23645', acc:'#2962ff', ink:'#d8dee7', cross:'#566070', crossBg:'#2c3542'}, pal:['#f5b74a','#4c9aff'], meta:'#131313',
     sc:['#ff6b3d','#f0d43a','#4fb8ff','#2fd59f','#c58cff'], txt:'#e5e7eb', pos:'#d8dee7'},
   sand:{c:{bg:'#e9e2d4', grid:'#dfd7c8', line:'#c6bba6', txt:'#696255', up:'#3c7d6b', dn:'#a9564a', acc:'#3d5f99', ink:'#2c2924', cross:'#a3977f', crossBg:'#5b5245'}, pal:['#a0978a','#8c94a0'], meta:'#e2dacb',
-    // 호텔 로비 느낌(따뜻하고 차분): 놋쇠 금색, 짙은 회청색, 모브(회보라), 말린 장미, 이끼색
-    sc:['#94722c','#55709a','#86648f','#a05f7e','#6e7a40'], txt:'#3a352d', pos:'#3a352d'}
+    // 호텔 로비 느낌(따뜻하고 차분): 놋쇠 금색, 짙은 회청색, 밤색, 말린 장미, 이끼색
+    sc:['#7a5c1f','#3f5a82','#5e3a24','#8a4566','#56622d'], txt:'#3a352d', pos:'#3a352d'}
 };
 const thOf = () => THEMES[S && S.th] ? S.th : 'dark';
 function thBase() {
@@ -1022,9 +1024,9 @@ class Cell {
   constructor(i) {
     this.i = i; this.tok = 0; this.bars = []; this.idx = new Map(); this.ser = [];
     const el = this.el = document.createElement('div'); el.className = 'cell';
-    el.innerHTML = '<div class="box"></div><canvas class="ov"></canvas><div class="lg"></div><div class="msg">불러오는 중…</div>';
+    el.innerHTML = '<canvas class="uv"></canvas><div class="box"></div><canvas class="ov"></canvas><div class="lg"></div><div class="msg">불러오는 중…</div>';
     this.box = el.querySelector('.box'); this.ov = el.querySelector('.ov'); this.lg = el.querySelector('.lg'); this.msg = el.querySelector('.msg');
-    this.ctx = this.ov.getContext('2d');
+    this.ctx = this.ov.getContext('2d'); this.uv = el.querySelector('.uv'); this.uctx = this.uv.getContext('2d');
     el.addEventListener('pointerdown', () => setActive(this.i), true);
     el.addEventListener('pointerdown', e => { if (this.ruler && e.button !== 2) this.ruler = null; }, true);
     el.addEventListener('contextmenu', e => {
@@ -1139,7 +1141,7 @@ class Cell {
     const prec = info.dec ?? decOf(B.at(-1).close), mm = info.tick || Math.pow(10, -prec);
     const ch = this.chart = LC.createChart(this.box, {
       autoSize:true,
-      layout:{background:{type:'solid', color:C.bg}, textColor:C.txt, fontSize:11, fontFamily:'-apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,"Apple SD Gothic Neo","Malgun Gothic",sans-serif', attributionLogo:false, panes:{separatorColor:C.line, separatorHoverColor:'rgba(41,98,255,.4)', enableResize:true}},
+      layout:{background:{type:'solid', color:'rgba(0,0,0,0)'}, textColor:C.txt, fontSize:11, fontFamily:'-apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,"Apple SD Gothic Neo","Malgun Gothic",sans-serif', attributionLogo:false, panes:{separatorColor:C.line, separatorHoverColor:'rgba(41,98,255,.4)', enableResize:true}},
       grid:{vertLines:{color:C.grid}, horzLines:{color:C.grid}},
       crosshair:{mode:0, vertLine:{color:C.cross, labelBackgroundColor:C.crossBg, visible:S.cur === 'cross', labelVisible:S.cur !== 'arrowc'}, horzLine:{color:C.cross, labelBackgroundColor:C.crossBg, visible:S.cur === 'cross', labelVisible:S.cur !== 'arrowc'}},
       rightPriceScale:{borderColor:C.line, mode:cfg.log ? 1 : 0},
@@ -1524,6 +1526,7 @@ class Cell {
     let H; try { H = this.chart.panes()[0].getHeight(); } catch(e) { H = this.box.clientHeight - 30; }
     if (this.ov.width !== Math.round(W * dpr) || this.ov.height !== Math.round(H * dpr)) { this.ov.width = Math.round(W * dpr); this.ov.height = Math.round(H * dpr); this.ov.style.width = W + 'px'; this.ov.style.height = H + 'px'; }
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+    const u = this.uctx; if (this.uv.width !== this.ov.width || this.uv.height !== this.ov.height) { this.uv.width = this.ov.width; this.uv.height = this.ov.height; this.uv.style.width = W + 'px'; this.uv.style.height = H + 'px'; } u.setTransform(dpr, 0, 0, dpr, 0, 0); u.clearRect(0, 0, W, H);
     try { const man = !this.main.priceScale().options().autoScale; this.ax.classList.toggle('on', man); if (man) this.ax.style.top = (H - 28) + 'px'; } catch(e) {}
     c.font = '11px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,"Apple SD Gothic Neo","Malgun Gothic",sans-serif'; c.lineWidth = 1.5; c.lineCap = 'round'; c.lineJoin = 'round';
     const sym = this.cfg.sym;
@@ -1533,6 +1536,7 @@ class Cell {
     c.lineWidth = 1.5;
     if (this.box2) { const b = this.box2; c.save(); c.fillStyle = 'rgba(41,98,255,.12)'; c.strokeStyle = C.acc; c.setLineDash([4, 3]); c.lineWidth = 1; c.fillRect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0)); c.strokeRect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0)); c.restore(); }
     const list = drawsOf(sym).slice(); if (this.pend) list.push(this.pend); if (this.ruler && this.ruler.sym === sym) list.push(this.ruler);
+    const ufill = (col, a, x1, y1, x2, y2) => { u.save(); u.globalAlpha = a; u.fillStyle = col; u.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); u.restore(); };
     const fill = (col, a, x1, y1, x2, y2) => { c.save(); c.globalAlpha = a; c.fillStyle = col; c.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); c.restore(); };
     list.forEach((d, i) => {
       if (gone(d)) return;
@@ -1545,7 +1549,7 @@ class Cell {
         // date & price range: soft fill (blue up / red down unless the person picked a color), thin arrows, solid info label under the box.
         // label lines can be switched off one by one in settings: price change, percent, bars·time, volume
         const dp = d.b.p - d.a.p, up = dp >= 0, auto = d.type === 'measure' && (d.ud ?? 1) == 1, cc = auto ? (up ? C.acc : C.dn) : col, FS2 = d.fs || 11;
-        if ((d.fl ?? 1) == 1) fill(d.fc || (auto ? cc : (d.c || '#2962ff')), d.fa ?? .1, ax, ay, bx, by);
+        if ((d.fl ?? 1) == 1) ufill(d.fc || (auto ? cc : (d.c || '#2962ff')), d.fa ?? .1, ax, ay, bx, by);
         c.strokeStyle = cc; c.fillStyle = cc; c.lineWidth = Math.min(lw, 1.2); c.setLineDash([]);
         if (d.bd) c.strokeRect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay));
         const la = this.logOf(d.a.t + TZ), lb2 = this.logOf(d.b.t + TZ), bars = Math.round(lb2 - la), secs = Math.abs(d.b.t - d.a.t);
@@ -1621,7 +1625,7 @@ class Cell {
         c.fillStyle = '#0c0f14'; c.textAlign = 'left'; c.fillText(txt, ax + 7, y0 + bh / 2 + FS * .36); c.font = '11px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
       } else {
         if (d.type === 'hl') { c.save(); c.globalAlpha = .35; c.lineWidth = d.w || 12; stroke(); c.restore(); }
-        if (d.type === 'rect' && bx != null) fill(fcol, 1, ax, ay, bx, by);
+        if (d.type === 'rect' && bx != null) ufill(fcol, 1, ax, ay, bx, by);
         if (d.type === 'circle' && bx != null) { c.save(); c.fillStyle = fcol; c.beginPath(); c.arc(ax, ay, Math.hypot(bx - ax, by - ay), 0, 7); c.fill(); c.restore(); }
         if (d.type === 'tri' && g.S.length === 3) { c.save(); c.fillStyle = fcol; c.beginPath(); c.moveTo(g.S[0][0], g.S[0][1]); c.lineTo(g.S[1][0], g.S[1][1]); c.lineTo(g.S[2][0], g.S[2][1]); c.closePath(); c.fill(); c.restore(); }
         if (d.type === 'ellipse' && bx != null) { c.save(); c.fillStyle = fcol; c.beginPath(); c.ellipse((ax + bx) / 2, (ay + by) / 2, Math.abs(bx - ax) / 2 || 1, Math.abs(by - ay) / 2 || 1, 0, 0, 7); c.fill(); c.restore(); }
@@ -1758,8 +1762,9 @@ const SCALES = [['월봉', '#ff6b3d', 1], ['주봉', '#f0d43a', 1], ['일봉', '
 // built-in range box presets (person 2027-01-01): calm box that matches the background + a dark dashed 0.5 line.
 // 0.5 line = the middle of the box on screen, so it follows the chart scale (log chart -> log middle, normal -> half of the price)
 const midCol = () => thOf() === 'sand' ? '#5b5245' : '#c9ced6';
-const BTPL = () => { const sand = thOf() === 'sand', b = sand ? '#a0978a' : '#8a8f98', f = sand ? '#b8ab94' : '#8a8f98';
-  return [{n:'0.5 박스', st:{c:b, fc:f, fa:.08, bd:1, mid:1, mc:midCol(), ar:0, ud:0}}, {n:'0.5 박스 (라벨 없음)', st:{c:b, fc:f, fa:.08, bd:1, mid:1, mc:midCol(), ar:0, ud:0, lbp:'n'}}]; };
+const BTPL = () => { const sand = thOf() === 'sand', b = sand ? '#a0978a' : '#8a8f98', f = sand ? '#fbf8f1' : '#8a8f98', fa = sand ? .55 : .08;
+  // sand: the inside is lighter than the background so the box floats softly (person 2027-01-01)
+  return [{n:'0.5 박스', st:{c:b, fc:f, fa, bd:1, mid:1, mc:midCol(), ar:0, ud:0}}, {n:'0.5 박스 (라벨 없음)', st:{c:b, fc:f, fa, bd:1, mid:1, mc:midCol(), ar:0, ud:0, lbp:'n'}}]; };
 const RANGET = {measure:1, prange:1, drange:1};
 function thDraw() {
   const to = thOf(), T = THEMES[to]; SCALES.forEach((x, i) => x[1] = T.sc[i]); DCOL.text = T.txt; DCOL.pos = T.pos;
@@ -2116,7 +2121,7 @@ $('#fsBtn').addEventListener('click', () => { try { document.fullscreenElement ?
 $('#shotBtn').addEventListener('click', () => {
   const c = act(); if (!c.chart) return;
   try {
-    const cv = c.chart.takeScreenshot(); const ctx = cv.getContext('2d'); ctx.drawImage(c.ov, 0, 0, c.ov.width, c.ov.height, 0, 0, c.ov.width * (cv.width / c.box.clientWidth) / (devicePixelRatio || 1), c.ov.height * (cv.width / c.box.clientWidth) / (devicePixelRatio || 1));
+    const sh = c.chart.takeScreenshot(), cv = document.createElement('canvas'); cv.width = sh.width; cv.height = sh.height; const ctx = cv.getContext('2d'); ctx.fillStyle = C.bg; ctx.fillRect(0, 0, cv.width, cv.height); const k = (cv.width / c.box.clientWidth) / (devicePixelRatio || 1); ctx.drawImage(c.uv, 0, 0, c.uv.width, c.uv.height, 0, 0, c.uv.width * k, c.uv.height * k); ctx.drawImage(sh, 0, 0); ctx.drawImage(c.ov, 0, 0, c.ov.width, c.ov.height, 0, 0, c.ov.width * (cv.width / c.box.clientWidth) / (devicePixelRatio || 1), c.ov.height * (cv.width / c.box.clientWidth) / (devicePixelRatio || 1));
     const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = `${c.cfg.sym}_${c.cfg.tf}_${Date.now()}.png`; a.click(); toast('스냅샷을 저장했어요.');
   } catch(e) { toast('스냅샷을 저장하지 못했어요.'); }
 });
