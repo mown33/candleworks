@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131313">
-<meta name="cw-build" content="20270101112214">
+<meta name="cw-build" content="20270101112822">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -551,7 +551,7 @@ const THEMES = {
     sc:['#ff6b3d','#f0d43a','#4fb8ff','#2fd59f','#c58cff'], txt:'#e5e7eb', pos:'#d8dee7'},
   sand:{c:{bg:'#e9e2d4', grid:'#dfd7c8', line:'#c6bba6', txt:'#696255', up:'#3c7d6b', dn:'#a9564a', acc:'#3d5f99', ink:'#2c2924', cross:'#a3977f', crossBg:'#5b5245'}, pal:['#a0978a','#8c94a0'], meta:'#e2dacb',
     // 호텔 로비 느낌(따뜻하고 차분): 놋쇠 금색, 짙은 회청색, 모브(회보라), 말린 장미, 이끼색
-    sc:['#94722c','#55709a','#86648f','#a05f7e','#6e7a40'], txt:'#3a352d', pos:'#3a352d'}
+    sc:['#7a5c1f','#3f5a82','#6e4d78','#8a4566','#56622d'], txt:'#3a352d', pos:'#3a352d'}
 };
 const thOf = () => THEMES[S && S.th] ? S.th : 'dark';
 function thBase() {
@@ -1767,8 +1767,9 @@ const SCALES = [['월봉', '#ff6b3d', 1], ['주봉', '#f0d43a', 1], ['일봉', '
 // built-in range box presets (person 2027-01-01): calm box that matches the background + a dark dashed 0.5 line.
 // 0.5 line = the middle of the box on screen, so it follows the chart scale (log chart -> log middle, normal -> half of the price)
 const midCol = () => thOf() === 'sand' ? '#5b5245' : '#c9ced6';
-const BTPL = () => { const sand = thOf() === 'sand', b = sand ? '#a0978a' : '#8a8f98', f = sand ? '#b8ab94' : '#8a8f98';
-  return [{n:'0.5 박스', st:{c:b, fc:f, fa:.08, bd:1, mid:1, mc:midCol(), ar:0, ud:0}}, {n:'0.5 박스 (라벨 없음)', st:{c:b, fc:f, fa:.08, bd:1, mid:1, mc:midCol(), ar:0, ud:0, lbp:'n'}}]; };
+const BTPL = () => { const sand = thOf() === 'sand', b = sand ? '#a0978a' : '#8a8f98', f = sand ? '#fbf8f1' : '#8a8f98', fa = sand ? .3 : .08;
+  // sand: the inside is lighter than the background so the box floats softly (person 2027-01-01)
+  return [{n:'0.5 박스', st:{c:b, fc:f, fa, bd:1, mid:1, mc:midCol(), ar:0, ud:0}}, {n:'0.5 박스 (라벨 없음)', st:{c:b, fc:f, fa, bd:1, mid:1, mc:midCol(), ar:0, ud:0, lbp:'n'}}]; };
 const RANGET = {measure:1, prange:1, drange:1};
 function thDraw() {
   const to = thOf(), T = THEMES[to]; SCALES.forEach((x, i) => x[1] = T.sc[i]); DCOL.text = T.txt; DCOL.pos = T.pos;
