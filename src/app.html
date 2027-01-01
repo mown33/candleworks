@@ -525,8 +525,10 @@ html[data-th="sand"] .hml i{background:linear-gradient(90deg,#a9564a,#bd7a6e,#d6
 
 <script>
 window.addEventListener('error', function (e) {
+  // "Script error." with no file = an error from another site's script (e.g. a Safari extension or translator on iPhone), not from this page; browsers hide its details, so don't alarm the person with it
+  if (!e.filename && /^Script error\.?$/.test(e.message || '')) { console.warn('ignored cross-origin script error'); return; }
   var b = document.getElementById('bootErr'); if (!b) { b = document.createElement('div'); b.id = 'bootErr'; b.style.cssText = 'position:fixed;left:16px;right:16px;bottom:40px;z-index:99;background:#2a1218;color:#ffd6de;border:1px solid #f23645;border-radius:8px;padding:12px 14px;font:13px/1.5 system-ui,sans-serif'; document.body.appendChild(b); }
-  b.textContent = '오류: ' + (e.message || e) + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '') + ' · 파일을 내려받아 크롬이나 엣지 브라우저에서 직접 열어 주세요.';
+  b.textContent = '오류: ' + (e.message || e) + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '') + ' · 새로고침해도 계속 뜨면 이 화면을 캡처해 알려 주세요. (눌러서 닫기)'; b.onclick = function () { b.remove(); };
 });
 </script>
 <!--LIB-->
@@ -998,6 +1000,9 @@ const CURS = {cross:1, dot:1, arrowc:1};
 let ALD = new Set();
 // "작도 가리기" hides the drawings that exist when you turn it on; drawings you make afterwards stay visible and editable (person 2027-01-01)
 const HID = new WeakSet(), gone = d => !!d && (d.hd || (hideDraw && HID.has(d)));
+// fingers on the screen right now (phone): a second finger means pinch/zoom, never a drawing drag (person 2027-01-01)
+const TOUCH = new Set();
+for (const [ev, on] of [['pointerdown', 1], ['pointerup', 0], ['pointercancel', 0]]) addEventListener(ev, e => { if (e.pointerType !== 'touch') return; on ? TOUCH.add(e.pointerId) : TOUCH.delete(e.pointerId); }, true);
 let tool = 'cursor', hideDraw = false, hideInd = false, lockAll = !!S.lockAll, modKey = false;
 S.cur ||= 'cross'; S.gl ||= {}; S.mag ??= 0; S.magM ||= 'magw';
 const ONE = {hline:1, hray:1, vline:1, text:1, crossl:1, arrowu:1, arrowd:1, plabel:1, flag:1, long:1, short:1};
@@ -1437,7 +1442,9 @@ class Cell {
     if (e.target.closest('.eb,.rpb,.lg .il,.lg .nm')) return;
     let H; try { H = this.chart.panes()[0].getHeight(); } catch(err) { H = 1e9; }
     if (x > this.chart.timeScale().width() || y > H) return;
-    const h = this.hit(x, y, e.pointerType === 'touch');
+    const touch = e.pointerType === 'touch';
+    if (touch && TOUCH.size > 1) return; // second finger: leave it to the chart (pinch zoom / pan)
+    const h = this.hit(x, y, touch);
     if (!h && (e.ctrlKey || e.metaKey)) {
       // Ctrl (Cmd) + drag on empty space: blue box, everything inside gets selected
       e.stopPropagation(); e.preventDefault(); this.block = true;
@@ -1451,7 +1458,10 @@ class Cell {
     if (!h) { if (selected && selected.cell === this && !e.shiftKey && !multiMode) select(null); return; }
     const list = drawsOf(this.cfg.sym);
     if (e.shiftKey || e.ctrlKey || e.metaKey || multiMode) { select(this, h.i, 'add'); e.stopPropagation(); e.preventDefault(); this.block = true; setTimeout(() => this.block = false, 0); return; }
-    if (!(selected && selected.cell === this && selected.multi.includes(h.i) && !h.key)) select(this, h.i);
+    const wasSel = selected && selected.cell === this && selected.multi.includes(h.i);
+    if (!(wasSel && !h.key)) select(this, h.i);
+    // phone: the first tap on a drawing only selects it, and the finger still pans the chart; drag it once it is selected
+    if (touch && !wasSel && !h.key) return;
     const ids = h.key ? [h.i] : selected.multi.slice();
     if (ids.some(k => list[k]?.lk)) return;
     e.stopPropagation(); e.preventDefault(); this.block = true;
@@ -1461,7 +1471,12 @@ class Cell {
     // price moves by the same number of pixels for every point (not the same amount of money), so the shape holds on a log scale too
     const shiftP = (pr, dy) => { if (!dy) return pr; const y = this.Y(pr); const q = y == null ? null : this.main.coordinateToPrice(y + dy); return q != null && q > 0 ? q : pr; };
     const shift = (p, dl, dy) => p && ({t:dl ? this.timeAtF(this.logOf(p.t + TZ) + dl) - TZ : p.t, p:shiftP(p.p, dy)});
+    const pid = e.pointerId;
+    const restore = () => ids.forEach((k, n) => { if (list[k]) { for (const kk of Object.keys(list[k])) delete list[k][kk]; Object.assign(list[k], origs[n]); } });
+    // another finger touches down while dragging = the person is zooming: put the drawing back and stop dragging
+    const dn = ev => { if (ev.pointerType === 'touch' && ev.pointerId !== pid) { restore(); up(true); } };
     const mv = ev => {
+      if (ev.pointerId !== pid) return;
       modKey = ev.ctrlKey || ev.metaKey;
       const [mx, my] = this.loc(ev);
       if (h.key) { const d = list[h.i], pt = this.toPt(mx, my); if (!pt || !d) return; if (d.type === 'pos' && h.key === 'e') d.e = {t:d.a.t, p:pt.p}; else if (h.key[0] === 'p' && d.pts) d.pts[+h.key.slice(1)] = pt; else d[h.key] = pt; if (d.type === 'pos' && h.key === 'a') d.e = {t:pt.t, p:d.e.p}; return; }
@@ -1469,8 +1484,8 @@ class Cell {
       const dl = Math.round(l1 - l0), dp = my - y;
       ids.forEach((k, n) => { const d = list[k], o = origs[n]; if (!d) return; for (const kk of ['a', 'b', 'e']) if (o[kk]) d[kk] = shift(o[kk], dl, dp); if (o.pts) d.pts = o.pts.map(q => shift(q, dl, dp)); });
     };
-    const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); save(); setTimeout(() => this.block = false, 0); };
-    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    const up = ev => { if (ev && ev.pointerId != null && ev.pointerId !== pid) return; removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); removeEventListener('pointerdown', dn, true); save(); setTimeout(() => this.block = false, 0); };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up); addEventListener('pointerdown', dn, true);
   }
   /* --- box selection (marquee) --- */
   boxDown(e) {
@@ -1576,7 +1591,7 @@ class Cell {
         const L = this.fibLines(d, W), one = !!d.oc, lc = l => one ? col : ca(thOf() === 'sand' ? dim6(l.c) : l.c, d.o), FS2 = d.fs || 11, lr = d.lp === 'r';
         if (d.bg && L.length > 1) {
           const B = L.slice().sort((p, q) => p.l.v - q.l.v);
-          for (let k = 1; k < B.length; k++) { const p = B[k - 1], q = B[k]; c.save(); c.globalAlpha = d.fa ?? .12; c.fillStyle = one ? (d.c || '#8a95a5') : q.l.c; c.fillRect(Math.min(q.x0, q.x1), Math.min(p.y, q.y), Math.abs(q.x1 - q.x0), Math.abs(q.y - p.y)); c.restore(); }
+          for (let k = 1; k < B.length; k++) { const p = B[k - 1], q = B[k]; u.save(); u.globalAlpha = d.fa ?? .12; u.fillStyle = one ? (d.c || '#8a95a5') : q.l.c; u.fillRect(Math.min(q.x0, q.x1), Math.min(p.y, q.y), Math.abs(q.x1 - q.x0), Math.abs(q.y - p.y)); u.restore(); }
         }
         c.font = FS2 + 'px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
         for (const q of L) {
@@ -1587,7 +1602,7 @@ class Cell {
         c.font = '11px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,"Apple SD Gothic Neo","Malgun Gothic",sans-serif'; c.setLineDash([]);
         if ((d.tl ?? 1) == 1) { c.save(); c.setLineDash([3, 3]); c.globalAlpha = .7; c.strokeStyle = col; c.lineWidth = 1; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); if (d.type === 'fibx' && d.e) { const ex = this.X(d.e.t), ey = this.Y(d.e.p); if (ex != null && ey != null) c.lineTo(ex, ey); } c.stroke(); c.restore(); }
       } else if (d.type === 'pos' && bx != null && d.e) {
-        const ey = this.Y(d.e.p), x2 = Math.max(bx, ax + 30), tc = d.tc || C.up, sc = d.sc || C.dn, fa = d.fa ?? .16; fill(tc, fa, ax, ay, x2, by); fill(sc, fa, ax, ay, x2, ey);
+        const ey = this.Y(d.e.p), x2 = Math.max(bx, ax + 30), tc = d.tc || C.up, sc = d.sc || C.dn, fa = d.fa ?? .16; ufill(tc, fa, ax, ay, x2, by); ufill(sc, fa, ax, ay, x2, ey);
         c.setLineDash(dashOf(d)); c.lineWidth = d.w || 1; c.strokeStyle = col; c.beginPath(); c.moveTo(ax, ay); c.lineTo(x2, ay); c.stroke(); c.setLineDash([]);
         const rew = d.b.p - d.a.p, risk = d.a.p - d.e.p, rr = risk ? Math.abs(rew / risk) : 0, long = rew >= 0, FS2 = d.fs || 11, o = FS2;
         tag(c, `목표 ${fp(d.b.p, sym)} (${pct(rew / d.a.p * 100)})`, (ax + x2) / 2, by + (long ? -o : o), tc, 'center', FS2);
@@ -1602,7 +1617,7 @@ class Cell {
         if (d.type === 'gannf' && ax != null && bx != null) { const dx = bx - ax, dy = by - ay; c.textAlign = 'left'; const seen = []; for (const [m, n] of GANN) { const lx = m > 1 ? ax + dx / m : bx, ly = m > 1 ? by : ay + dy * m; if (seen.some(q => Math.abs(q[0] - lx) < 30 && Math.abs(q[1] - ly) < 16)) continue; seen.push([lx, ly]); tag(c, n, lx, ly, col, 'center', 10); } }
         if (d.type === 'xabcd' && P.length >= 3) {
           const pv = d.pts.map(p => p.p), r = (i, j, k, l) => Math.abs(pv[k] - pv[l]) / (Math.abs(pv[i] - pv[j]) || 1);
-          c.save(); c.globalAlpha = d.fa ?? .1; c.fillStyle = d.fc || col; for (const [i, j, k] of [[0, 1, 2], [2, 3, 4]]) if (P[k]) { c.beginPath(); c.moveTo(P[i][0], P[i][1]); c.lineTo(P[j][0], P[j][1]); c.lineTo(P[k][0], P[k][1]); c.closePath(); c.fill(); } c.restore();
+          u.save(); u.globalAlpha = d.fa ?? .1; u.fillStyle = d.fc || col; for (const [i, j, k] of [[0, 1, 2], [2, 3, 4]]) if (P[k]) { u.beginPath(); u.moveTo(P[i][0], P[i][1]); u.lineTo(P[j][0], P[j][1]); u.lineTo(P[k][0], P[k][1]); u.closePath(); u.fill(); } u.restore();
           dashed(P[0], P[2]); rat(P[0], P[2], r(0, 1, 1, 2).toFixed(3));
           if (P[3]) { dashed(P[1], P[3]); rat(P[1], P[3], r(1, 2, 2, 3).toFixed(3)); }
           if (P[4]) { dashed(P[2], P[4]); rat(P[2], P[4], r(2, 3, 3, 4).toFixed(3)); dashed(P[0], P[4]); rat(P[0], P[4], r(0, 1, 1, 4).toFixed(3)); }
@@ -1626,10 +1641,10 @@ class Cell {
       } else {
         if (d.type === 'hl') { c.save(); c.globalAlpha = .35; c.lineWidth = d.w || 12; stroke(); c.restore(); }
         if (d.type === 'rect' && bx != null) ufill(fcol, 1, ax, ay, bx, by);
-        if (d.type === 'circle' && bx != null) { c.save(); c.fillStyle = fcol; c.beginPath(); c.arc(ax, ay, Math.hypot(bx - ax, by - ay), 0, 7); c.fill(); c.restore(); }
-        if (d.type === 'tri' && g.S.length === 3) { c.save(); c.fillStyle = fcol; c.beginPath(); c.moveTo(g.S[0][0], g.S[0][1]); c.lineTo(g.S[1][0], g.S[1][1]); c.lineTo(g.S[2][0], g.S[2][1]); c.closePath(); c.fill(); c.restore(); }
-        if (d.type === 'ellipse' && bx != null) { c.save(); c.fillStyle = fcol; c.beginPath(); c.ellipse((ax + bx) / 2, (ay + by) / 2, Math.abs(bx - ax) / 2 || 1, Math.abs(by - ay) / 2 || 1, 0, 0, 7); c.fill(); c.restore(); }
-        if (d.type === 'channel' && g.S.length === 2) { const [s1, s2] = g.S; c.save(); c.fillStyle = fcol; c.beginPath(); c.moveTo(s1[0], s1[1]); c.lineTo(s1[2], s1[3]); c.lineTo(s2[2], s2[3]); c.lineTo(s2[0], s2[1]); c.closePath(); c.fill(); c.restore(); }
+        if (d.type === 'circle' && bx != null) { u.save(); u.fillStyle = fcol; u.beginPath(); u.arc(ax, ay, Math.hypot(bx - ax, by - ay), 0, 7); u.fill(); u.restore(); }
+        if (d.type === 'tri' && g.S.length === 3) { u.save(); u.fillStyle = fcol; u.beginPath(); u.moveTo(g.S[0][0], g.S[0][1]); u.lineTo(g.S[1][0], g.S[1][1]); u.lineTo(g.S[2][0], g.S[2][1]); u.closePath(); u.fill(); u.restore(); }
+        if (d.type === 'ellipse' && bx != null) { u.save(); u.fillStyle = fcol; u.beginPath(); u.ellipse((ax + bx) / 2, (ay + by) / 2, Math.abs(bx - ax) / 2 || 1, Math.abs(by - ay) / 2 || 1, 0, 0, 7); u.fill(); u.restore(); }
+        if (d.type === 'channel' && g.S.length === 2) { const [s1, s2] = g.S; u.save(); u.fillStyle = fcol; u.beginPath(); u.moveTo(s1[0], s1[1]); u.lineTo(s1[2], s1[3]); u.lineTo(s2[2], s2[3]); u.lineTo(s2[0], s2[1]); u.closePath(); u.fill(); u.restore(); }
         if (d.type !== 'hl') stroke();
         if ((d.type === 'info' || d.type === 'angle') && bx != null) {
           const dg = Math.atan2(-(by - ay), bx - ax) * 180 / Math.PI;
