@@ -1196,7 +1196,8 @@ class Cell {
     if (range) ch.timeScale().setVisibleLogicalRange(range);
     else ch.timeScale().setVisibleLogicalRange({from:n - 160, to:n + 10});
     ch.subscribeCrosshairMove(p => { this.hoverT = p.time; this.hoverPt = p.point; this.legend(); });
-    ch.timeScale().subscribeVisibleLogicalRangeChange(r => { if (r && r.from < 30) this.more(); });
+    // repaint drawings whenever the chart moves by itself too (phone: it keeps gliding after the finger lifts), so boxes and fills stay on their candles
+    ch.timeScale().subscribeVisibleLogicalRangeChange(r => { wantPaint(); if (r && r.from < 30) this.more(); });
     this.legend();
   }
   setGhost(B = this.vb()) {

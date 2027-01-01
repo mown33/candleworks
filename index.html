@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131313">
-<meta name="cw-build" content="20270101114826">
+<meta name="cw-build" content="20270101115039">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -1205,7 +1205,8 @@ class Cell {
     if (range) ch.timeScale().setVisibleLogicalRange(range);
     else ch.timeScale().setVisibleLogicalRange({from:n - 160, to:n + 10});
     ch.subscribeCrosshairMove(p => { this.hoverT = p.time; this.hoverPt = p.point; this.legend(); });
-    ch.timeScale().subscribeVisibleLogicalRangeChange(r => { if (r && r.from < 30) this.more(); });
+    // repaint drawings whenever the chart moves by itself too (phone: it keeps gliding after the finger lifts), so boxes and fills stay on their candles
+    ch.timeScale().subscribeVisibleLogicalRangeChange(r => { wantPaint(); if (r && r.from < 30) this.more(); });
     this.legend();
   }
   setGhost(B = this.vb()) {
