@@ -15,6 +15,7 @@ create table if not exists public.okx_trades (
   primary key (user_id, pos_id, c_time)
 );
 alter table public.okx_trades enable row level security;
+grant select, insert, update on public.okx_trades to authenticated;
 drop policy if exists "own rows read" on public.okx_trades;
 drop policy if exists "own rows insert" on public.okx_trades;
 drop policy if exists "own rows update" on public.okx_trades;
