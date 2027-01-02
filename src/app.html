@@ -329,8 +329,33 @@ footer a{color:var(--mute)}
 .trs .big{font-size:26px;font-weight:700}.trs .row2{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
 .trbar{height:10px;border-radius:5px;overflow:hidden;display:flex;background:var(--line)}.trbar span{display:block;height:100%}
 .trt{width:100%;border-collapse:collapse;font-size:12px}.trt th{color:var(--mute);font-weight:500;text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}.trt td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}.trt th:first-child,.trt td:first-child,.trt td:nth-child(2),.trt th:nth-child(2){text-align:left}
+.trhero{display:flex;gap:20px;align-items:center;background:var(--panel);border-radius:14px;padding:14px 16px;margin:10px 0 12px}
+.trhl{flex:0 0 auto}.trhl small{color:var(--mute);font-size:11px}.treq{flex:1;min-width:0;height:118px;position:relative}
+.trbig{font-size:34px;font-weight:800;letter-spacing:-.6px;line-height:1.15;margin:2px 0 8px}.trbig span{font-size:13px;color:var(--mute);font-weight:600;margin-left:5px}.trbig.sm{font-size:24px;margin:0 0 6px}
+.trpills{display:flex;gap:6px;flex-wrap:wrap}.trpill{background:var(--panel2);border-radius:99px;padding:4px 10px;font-size:12px;color:var(--mute)}.trpill b{margin-left:2px}
+.tr3{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.9fr);gap:12px}.tr4{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;margin-top:12px}
+.trcard{background:var(--panel);border-radius:14px;padding:12px 14px;min-width:0;position:relative}.trcard h4{margin:0 0 10px}
+.trcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.trcal i{font-style:normal;aspect-ratio:1/.86;border-radius:7px;background:var(--panel2);position:relative;font-size:10px;color:var(--mute);padding:3px 5px;transition:transform .12s}
+.trcal i.w{background:none;aspect-ratio:auto;text-align:center;padding:0 0 2px}.trcal i.out{opacity:.35}.trcal i em{font-style:normal}
+.trcal i.has{cursor:pointer;color:rgba(255,255,255,.85)}.trcal i.has:hover{transform:scale(1.06)}.trcal i.sel{outline:2px solid var(--ink);outline-offset:1px}
+.trcal i b{position:absolute;right:5px;bottom:3px;font-size:10px;color:#fff;font-weight:700}
+.trlst{max-height:230px;overflow:auto}.trlst div{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px}.trlst em{font-style:normal}.trlst small{color:var(--dim)}
+.trrings{display:flex;flex-direction:column;align-items:center;gap:6px}.trrings h4{align-self:flex-start}
+.trring2{display:flex;align-items:center;gap:12px;font-size:12px}.trring2>div{display:flex;flex-direction:column;gap:6px}.trring2 i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.trwr{align-self:stretch}.trwr small{color:var(--dim);font-size:10px}
+.trarc{animation:trArc .7s ease-out}@keyframes trArc{from{stroke-dasharray:0 var(--len)}}
+.trline{stroke-dasharray:4000;animation:trDraw 1s ease-out}@keyframes trDraw{from{stroke-dashoffset:4000}to{stroke-dashoffset:0}}
+.trflt{display:flex;gap:5px;margin-bottom:6px;flex-wrap:wrap}.trflt span{flex:1}.trflt button{border:0;background:var(--panel2);color:var(--mute);border-radius:99px;padding:4px 11px;font:inherit;font-size:12px;cursor:pointer}.trflt button.on{background:var(--ink);color:var(--panel)}
+.trbub{height:260px;position:relative}.trbub circle{cursor:pointer;transition:fill-opacity .12s}.trbub circle:hover,.trbub circle.on{fill-opacity:.85}
+.trtip{position:absolute;z-index:3;background:#2c2924;color:#f3eee4;border-radius:9px;padding:8px 11px;font-size:12px;line-height:1.55;box-shadow:0 6px 18px rgba(40,30,15,.3);pointer-events:none;white-space:nowrap}
+.trtip .up{color:#7fc7ad!important}.trtip .dn,.trtip .trtl{color:#eaa091!important}
+.travg{display:flex;align-items:center;gap:8px;margin:3px 0 12px}.travg span{height:14px;border-radius:7px;transition:width .6s}.trmu{color:var(--mute);font-size:12px;line-height:1.6}.trcard p{margin:4px 0 10px}
+.trbest{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute);border-top:1px solid var(--line);padding-top:8px;flex-wrap:wrap}
+html{--dna2:color-mix(in srgb, var(--dn) 55%, transparent)}
+.trna *{animation:none!important}
 .trgate{padding:60px 20px;text-align:center;color:var(--mute);line-height:1.7}
 @media (max-width:700px){.trd{height:100dvh}.trd .mh{flex-wrap:wrap}.trd .mkt{margin-left:0;order:3;width:100%}.trk{grid-template-columns:repeat(2,minmax(0,1fr))}.trk b{font-size:17px}.tr2{grid-template-columns:1fr}.trc{height:200px}.trt .hx{display:none}}
+@media (max-width:700px){.trhero{flex-direction:column;align-items:stretch;gap:6px}.treq{height:100px}.trbig{font-size:28px}.tr3,.tr4{grid-template-columns:1fr}.trbub{height:220px}.trcard h4{flex-wrap:wrap}.trcard h4 small{flex-basis:100%}.trflt span{display:none}.trflt button{padding:4px 9px}.trlst{max-height:none}}
 .mkt{display:flex;gap:4px;margin-left:14px;font-weight:400}.mkt button{padding:5px 12px;border-radius:6px;color:var(--mute);font-size:13px;display:flex;align-items:center;gap:6px}.mkt button.on{background:var(--panel2);color:var(--ink)}
 .mkt i{font-style:normal;font-size:10.5px;padding:1px 6px;border-radius:9px;background:var(--line2);color:var(--mute)}.mkt i.op{background:rgba(8,153,129,.18);color:var(--up)}
 .mks{padding:4px 16px 14px}.mks h4{margin:12px 0 8px;font-size:12px;color:var(--mute);font-weight:600;display:flex;gap:8px;align-items:baseline}.mks h4 small{font-weight:400;color:var(--dim)}
@@ -3166,32 +3191,123 @@ function renderTr(state) {
   const [a, b] = trRange(), D = trData.days.filter(d => d.day >= a && d.day <= b), T = trData.trades.filter(t => t.day >= a && t.day <= b);
   const sum = D.reduce((s, d) => s + d.pnl, 0), W = T.filter(t => t.win).length, L = T.length - W, lg = T.filter(t => t.side === 'long'), sh = T.filter(t => t.side === 'short');
   const lw = lg.filter(t => t.win).length, sw = sh.filter(t => t.win).length, up = trData.unrealized?.total ?? 0;
-  const k = (n, v, note) => `<div><small>${n}</small><b class="${trCls(v)}">${trMoney(v)}</b><i>${note}</i></div>`;
+  const k = (n, v) => `<span class="trpill">${n} <b class="${trCls(v)}">${trMoney(v)}</b></span>`;
+  const Ts = [...T].sort((x, y) => x.close - y.close), wins = T.filter(t => t.win), loss = T.filter(t => !t.win);
+  const avgW = wins.length ? wins.reduce((s, t) => s + t.pnl, 0) / wins.length : 0, avgL = loss.length ? loss.reduce((s, t) => s + t.pnl, 0) / loss.length : 0;
+  const dm = {}; D.forEach(d => dm[d.day] = d);
+  if (!trSel || !dm[trSel]) trSel = D.length ? D[D.length - 1].day : '';
+  const pct = (x, n) => n ? Math.round(x / n * 100) : 0;
   body.innerHTML = `<div class="trb">
-    <div class="trk">${k('오늘 손익', trData.today.pnl, '오늘 09:00부터 · USDT')}${k('이번 달 손익', trData.month.pnl, (trData.month.ym || '').replace('-', '년 ') + '월 · USDT')}${k('미실현 손익', up, (trData.unrealized?.list?.length || 0) + '개 포지션 · USDT')}${k('고른 기간 손익', sum, `${a.slice(5).replace('-', '/')} ~ ${b.slice(5).replace('-', '/')} · ${T.length}건`)}</div>
-    <h4>날짜별 손익 <small>막대 = 그날 손익, 선 = 누적 손익 (USDT)</small></h4><div class="trc" id="trC1"></div>
-    <div class="tr2"><div><h4>승률 추이 <small>기간 안에서 누적</small></h4><div class="trc s" id="trC2"></div></div>
-      <div><h4>승패 · 롱/숏</h4><div class="trs" style="height:170px;box-sizing:border-box">
-        <div class="row2"><span>승률</span><span>${W}승 ${L}패</span></div><div class="big">${T.length ? (W / T.length * 100).toFixed(1) : '0.0'}%</div>
-        <div class="trbar"><span style="width:${T.length ? W / T.length * 100 : 0}%;background:var(--up)"></span><span style="flex:1;background:var(--dn)"></span></div>
-        <div class="row2"><span>롱 ${lg.length} (승률 ${lg.length ? Math.round(lw / lg.length * 100) : 0}%)</span><span>숏 ${sh.length} (승률 ${sh.length ? Math.round(sw / sh.length * 100) : 0}%)</span></div>
-        <div class="trbar"><span style="width:${T.length ? lg.length / T.length * 100 : 50}%;background:var(--acc)"></span><span style="flex:1;background:var(--mute)"></span></div>
-      </div></div></div>
+    <div class="trhero"><div class="trhl"><small>고른 기간 누적 손익 · ${a.slice(5).replace('-', '/')} ~ ${b.slice(5).replace('-', '/')} · ${T.length}건</small>
+      <div class="trbig ${trCls(sum)}">${trMoney(sum)}<span>USDT</span></div>
+      <div class="trpills">${k('오늘', trData.today.pnl)}${k('이번 달', trData.month.pnl)}${k('미실현', up)}</div></div>
+      <div class="treq" id="trEq"></div></div>
+    <div class="tr3">
+      <div class="trcard"><h4>손익 달력 <small>칸 색 = 그날 손익, 숫자 = 매매 수 · 칸을 누르면 그날 매매</small></h4><div class="trcal" id="trCal"></div></div>
+      <div class="trcard" id="trDay"></div>
+      <div class="trcard trrings"><h4>승률 · 롱/숏</h4>
+        <div class="trring1">${trRing(T.length ? W / T.length : 0, C.up, 'var(--dna2)', pct(W, T.length) + '%', `${W}승 ${L}패`, 132, 13)}</div>
+        <div class="trring2">${trRing(T.length ? lg.length / T.length : 0, C.acc, 'var(--line2)', `${lg.length}:${sh.length}`, '롱 : 숏', 92, 10)}
+          <div><span><i style="background:${C.acc}"></i>롱 승률 ${pct(lw, lg.length)}%</span><span><i style="background:var(--line2)"></i>숏 승률 ${pct(sw, sh.length)}%</span></div></div>
+        <div class="trwr"><small>승률 추이 (기간 안 누적)</small><div id="trWr"></div></div></div>
+    </div>
+    <div class="tr4">
+      <div class="trcard"><h4>매매 하나하나 <small>동그라미 = 매매 1번, 클수록 손익이 큼 · 위 = 수익, 아래 = 손실 · 점선 = 강제청산 · 누르면 자세히</small></h4>
+        <div class="trflt">${[['all', '전체'], ['BTC', 'BTC'], ['ETH', 'ETH'], ['etc', '그 외']].map(([v, n]) => `<button data-fc="${v}" class="${trF2.c === v ? 'on' : ''}">${n}</button>`).join('')}<span></span>${[['long', '롱만'], ['short', '숏만']].map(([v, n]) => `<button data-fs="${v}" class="${trF2.s === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+        <div class="trbub" id="trBub"></div></div>
+      <div class="trcard"><h4>한 번에 얼마씩</h4>
+        ${wins.length ? `<small class="trmu">이길 때 평균 · ${wins.length}번</small><div class="travg"><span style="width:${Math.max(4, avgW / Math.max(avgW, -avgL, 1e-9) * 70)}%;background:${C.up}"></span><b class="up">${trMoney(avgW)}</b></div>` : ''}
+        ${loss.length ? `<small class="trmu">질 때 평균 · ${loss.length}번</small><div class="travg"><span style="width:${Math.max(4, -avgL / Math.max(avgW, -avgL, 1e-9) * 70)}%;background:${C.dn}"></span><b class="dn">${trMoney(avgL)}</b></div>` : ''}
+        <p class="trmu">${wins.length && loss.length ? `한 번 지면 이긴 것 <b>${(-avgL / (avgW || 1e-9)).toFixed(1)}번</b>이 사라져요. 본전이 되려면 승률이 <b>${Math.round(-avgL / (avgW - avgL) * 100)}%</b>는 넘어야 해요.` : '이 기간엔 비교할 매매가 부족해요.'}</p>
+        ${T.length ? `<div class="trbest">${wins.length ? `<span>가장 큰 수익 <b class="up">${trMoney(Math.max(...wins.map(t => t.pnl)))}</b></span>` : ''}${loss.length ? `<span>가장 큰 손실 <b class="dn">${trMoney(Math.min(...loss.map(t => t.pnl)))}</b></span>` : ''}</div>` : ''}</div>
+    </div>
     <h4>최근 매매 <small>기간 안 최대 30개</small></h4>
-    <table class="trt"><tr><th>닫은 시각</th><th>종목</th><th>방향</th><th class="hx">수량</th><th class="hx">보유</th><th>손익</th></tr>${T.slice(0, 30).map(t => `<tr><td>${new Date(t.close + 9 * 36e5).toISOString().slice(5, 16).replace('T', ' ').replace('-', '/')}</td><td>${esc(t.coin || '')}</td><td class="${t.side === 'long' ? 'up' : 'dn'}">${t.side === 'long' ? '롱' : '숏'}${t.liq ? ' <span class="trliq" title="강제청산된 매매">강제청산</span>' : ''}</td><td class="hx">${t.qty == null ? '' : (+t.qty).toLocaleString('en-US', {maximumFractionDigits: 4})}</td><td class="hx">${t.open ? trHold(t.close - t.open) : ''}</td><td class="${trCls(t.pnl)}">${trMoney(t.pnl)}</td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--mute);padding:16px">이 기간엔 매매가 없어요.</td></tr>'}</table>
+    <table class="trt"><tr><th>닫은 시각</th><th>종목</th><th>방향</th><th class="hx">수량</th><th class="hx">보유</th><th>손익</th></tr>${T.slice(0, 30).map(t => `<tr><td>${trKst(t.close)}</td><td>${esc(t.coin || '')}</td><td class="${t.side === 'long' ? 'up' : 'dn'}">${t.side === 'long' ? '롱' : '숏'}${t.liq ? ' <span class="trliq" title="강제청산된 매매">강제청산</span>' : ''}</td><td class="hx">${t.qty == null ? '' : (+t.qty).toLocaleString('en-US', {maximumFractionDigits: 4})}</td><td class="hx">${t.open ? trHold(t.close - t.open) : ''}</td><td class="${trCls(t.pnl)}">${trMoney(t.pnl)}</td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--mute);padding:16px">이 기간엔 매매가 없어요.</td></tr>'}</table>
   </div>`;
-  const opt = el => ({width:el.clientWidth, height:el.clientHeight, layout:{background:{type:'solid', color:'rgba(0,0,0,0)'}, textColor:C.txt, fontSize:11, attributionLogo:false}, grid:{vertLines:{visible:false}, horzLines:{color:C.grid}}, rightPriceScale:{borderVisible:false}, leftPriceScale:{visible:false, borderVisible:false}, timeScale:{borderVisible:false, tickMarkFormatter:t => { const o = typeof t === 'string' ? {month:+t.slice(5, 7), day:+t.slice(8)} : t.month ? t : (d => ({month:d.getUTCMonth() + 1, day:d.getUTCDate()}))(new Date(t * 1000)); return o.month + '/' + o.day; }}, localization:{dateFormat:'yyyy-MM-dd'}, handleScroll:false, handleScale:false, crosshair:{mode:0}});
-  const tm = d => d.day, e1 = $('#trC1'), e2 = $('#trC2');
-  // cumulative inside the chosen period starts at 0
-  let cum = 0; const bars = D.map(d => ({time:tm(d), value:d.pnl, color:d.pnl >= 0 ? C.up : C.dn})), line = D.map(d => ({time:tm(d), value:(cum += d.pnl)}));
-  const c1 = LC.createChart(e1, {...opt(e1), leftPriceScale:{visible:true, borderVisible:false}}); trCh.push(c1);
-  c1.addSeries(LC.HistogramSeries, {priceScaleId:'left', priceLineVisible:false, lastValueVisible:false}).setData(bars);
-  c1.addSeries(LC.LineSeries, {color:C.acc, lineWidth:2, priceLineVisible:false}).setData(line);
-  let w = 0, n = 0; const wr = []; [...T].reverse().forEach(t => { n++; if (t.win) w++; const last = wr.at(-1); const v = {time:t.day, value:+(w / n * 100).toFixed(1)}; if (last && last.time === v.time) wr[wr.length - 1] = v; else wr.push(v); });
-  const c2 = LC.createChart(e2, opt(e2)); trCh.push(c2);
-  const s2 = c2.addSeries(LC.LineSeries, {color:C.acc, lineWidth:2, priceLineVisible:false, priceFormat:{type:'custom', formatter:v => v.toFixed(0) + '%'}}); s2.setData(wr);
-  if (wr.length) s2.createPriceLine({price:50, color:C.txt, lineStyle:2, lineWidth:1, axisLabelVisible:false});
-  c1.timeScale().fitContent(); c2.timeScale().fitContent();
+  trCur = [a, b, T, dm]; trEquity($('#trEq'), Ts);
+  trCalendar(a, b, dm); trDayPanel(T);
+  trWinRate($('#trWr'), Ts);
+  trBubbles(a, b, T);
+}
+const trKst = t => new Date(t + 9 * 36e5).toISOString().slice(5, 16).replace('T', ' ').replace('-', '/');
+let trSel = '', trF2 = {c:'all', s:'all'}, trCur = null;
+function trRing(p, col, bg, label, sub, size, w) {
+  const r = (size - w) / 2, L = 2 * Math.PI * r, h = size / 2;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${h}" cy="${h}" r="${r}" fill="none" stroke="${bg}" stroke-width="${w}"/>${p > 0 ? `<circle class="trarc" cx="${h}" cy="${h}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(L * Math.min(p, .999)).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 ${h} ${h})" style="--len:${L.toFixed(1)}"/>` : ''}<text x="50%" y="${size > 100 ? 50 : 52}%" text-anchor="middle" font-size="${size > 100 ? 24 : 17}" font-weight="800" fill="var(--ink)">${label}</text><text x="50%" y="${size > 100 ? 64 : 68}%" text-anchor="middle" font-size="11" fill="var(--mute)">${sub}</text></svg>`;
+}
+function trTip(host, html, x, y) { // tooltip inside host, kept within its box
+  let tp = host.querySelector('.trtip'); if (!tp) { tp = document.createElement('div'); tp.className = 'trtip'; host.appendChild(tp); }
+  if (html == null) { tp.style.display = 'none'; return; }
+  tp.innerHTML = html; tp.style.display = 'block';
+  const W = host.clientWidth, tw = tp.offsetWidth, th = tp.offsetHeight;
+  tp.style.left = Math.max(4, Math.min(W - tw - 4, x - tw / 2)) + 'px'; tp.style.top = (y - th - 12 < 0 ? y + 14 : y - th - 12) + 'px';
+}
+function trEquity(el, Ts) {
+  if (!el) return; const w = el.clientWidth || 600, h = el.clientHeight || 120;
+  if (!Ts.length) { el.innerHTML = '<div class="trmu" style="padding:40px 0;text-align:center">이 기간엔 매매가 없어요.</div>'; return; }
+  let cum = 0; const P = [[Ts[0].close - 36e5, 0, null], ...Ts.map(t => [t.close, cum += t.pnl, t])];
+  const x0 = P[0][0], x1 = P[P.length - 1][0], ys = P.map(p => p[1]), y0 = Math.min(0, ...ys), y1 = Math.max(0, ...ys);
+  const X = v => 6 + (v - x0) / (x1 - x0 || 1) * (w - 12), Y = v => h - 8 - (v - y0) / (y1 - y0 || 1) * (h - 16);
+  const line = P.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
+  let pk = -1e18; const top = P.map(p => (pk = Math.max(pk, p[1]), X(p[0]).toFixed(1) + ' ' + Y(pk).toFixed(1)));
+  const bot = P.map(p => X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).reverse();
+  const lp = P[P.length - 1];
+  el.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="trEg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.acc}" stop-opacity=".26"/><stop offset="1" stop-color="${C.acc}" stop-opacity="0"/></linearGradient></defs>
+    <line x1="0" x2="${w}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line2)" stroke-dasharray="3 4"/><path d="M${top.join('L')}L${bot.join('L')}Z" fill="${C.dn}" fill-opacity=".14"/>
+    <path d="${line}L${X(lp[0])} ${h}L${X(P[0][0])} ${h}Z" fill="url(#trEg)"/><path class="trline" d="${line}" fill="none" stroke="${C.acc}" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="${X(lp[0])}" cy="${Y(lp[1])}" r="4.5" fill="${C.acc}" stroke="var(--panel)" stroke-width="2"/><line class="trx" y1="0" y2="${h}" stroke="var(--mute)" stroke-dasharray="2 3" style="display:none"/><circle class="trxd" r="4" fill="${C.acc}" style="display:none"/></svg>`;
+  const sv = el.querySelector('svg'), xl = sv.querySelector('.trx'), xd = sv.querySelector('.trxd');
+  const mv = e => { const r = sv.getBoundingClientRect(), mx = e.clientX - r.left; let best = P[1]; P.forEach(p => { if (p[2] && Math.abs(X(p[0]) - mx) < Math.abs(X(best[0]) - mx)) best = p; });
+    const px = X(best[0]), py = Y(best[1]); xl.setAttribute('x1', px); xl.setAttribute('x2', px); xl.style.display = ''; xd.setAttribute('cx', px); xd.setAttribute('cy', py); xd.style.display = '';
+    const t = best[2]; trTip(el, `${trKst(t.close)} · ${esc(t.coin || '')} ${t.side === 'long' ? '롱' : '숏'} <b class="${trCls(t.pnl)}">${trMoney(t.pnl)}</b><br>누적 <b>${trMoney(best[1])}</b> · 최고점에서 ${trMoney(best[1] - Math.max(...P.filter(p => p[0] <= best[0]).map(p => p[1])))}`, px, py); };
+  sv.addEventListener('pointermove', mv); sv.addEventListener('pointerdown', mv);
+  sv.addEventListener('pointerleave', () => { xl.style.display = xd.style.display = 'none'; trTip(el, null); });
+}
+function trCalendar(a, b, dm) {
+  const el = $('#trCal'); if (!el) return;
+  const day = s => Date.parse(s + 'T00:00:00Z'), iso = t => new Date(t).toISOString().slice(0, 10);
+  let s = day(a), e = day(b); if (e - s > 69 * 864e5) s = e - 69 * 864e5; // at most 10 weeks
+  s -= ((new Date(s).getUTCDay() + 6) % 7) * 864e5; e += (6 - (new Date(e).getUTCDay() + 6) % 7) * 864e5;
+  const mx = Math.max(1, ...Object.values(dm).map(d => Math.abs(d.pnl)));
+  let h = ['월', '화', '수', '목', '금', '토', '일'].map(w => `<i class="w">${w}</i>`).join('');
+  for (let t = s; t <= e; t += 864e5) {
+    const d = iso(t), x = dm[d], inr = d >= a && d <= b, dd = +d.slice(8);
+    const bg = x ? `color-mix(in srgb, ${x.pnl >= 0 ? C.up : C.dn} ${Math.round(28 + 72 * Math.min(1, Math.sqrt(Math.abs(x.pnl) / mx)))}%, var(--panel2))` : '';
+    h += `<i data-day="${d}" class="${inr ? '' : 'out'}${x ? ' has' : ''}${d === trSel ? ' sel' : ''}" style="${bg ? 'background:' + bg : ''}" title="${x ? d + ' ' + trMoney(x.pnl) : ''}"><em>${dd === 1 ? +d.slice(5, 7) + '월' : dd}</em>${x ? `<b>${(x.wins || 0) + (x.losses || 0)}</b>` : ''}</i>`;
+  }
+  el.innerHTML = h;
+}
+function trDayPanel(T) {
+  const el = $('#trDay'); if (!el) return;
+  if (!trSel) { el.innerHTML = '<h4>고른 날</h4><div class="trmu" style="padding:30px 0;text-align:center">달력에서 색칠된 칸을 눌러 보세요.</div>'; return; }
+  const L = T.filter(t => t.day === trSel).sort((x, y) => x.close - y.close), s = L.reduce((a, t) => a + t.pnl, 0);
+  el.innerHTML = `<h4>${+trSel.slice(5, 7)}월 ${+trSel.slice(8)}일 <small>고른 날 · ${L.length}건</small></h4><div class="trbig sm ${trCls(s)}">${trMoney(s)}</div><div class="trlst">${L.map(t => `<div><span>${trKst(t.close).slice(6)} · ${esc(t.coin || '')} <em class="${t.side === 'long' ? 'up' : 'dn'}">${t.side === 'long' ? '롱' : '숏'}</em>${t.liq ? ' <span class="trliq">강제청산</span>' : ''}${t.lev ? ` <small>${esc(String(t.lev))}배</small>` : ''}</span><b class="${trCls(t.pnl)}">${trMoney(t.pnl)}</b></div>`).join('')}</div>`;
+}
+function trWinRate(el, Ts) {
+  if (!el) return; const w = el.clientWidth || 200, h = 46; if (Ts.length < 2) { el.innerHTML = ''; return; }
+  let n = 0, k = 0; const P = Ts.map(t => (n++, t.win && k++, k / n));
+  const lo = Math.min(.5, ...P.slice(2)) - .03, hi = Math.max(.5, ...P.slice(2)) + .03; // zoom to the range actually used (first 2 trades are noisy)
+  const X = i => 2 + i / (P.length - 1) * (w - 4), Y = v => Math.max(1, Math.min(h - 1, h - 4 - (v - lo) / (hi - lo) * (h - 8)));
+  el.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><line x1="0" x2="${w}" y1="${Y(.5)}" y2="${Y(.5)}" stroke="var(--line2)" stroke-dasharray="3 3"/><path d="${P.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('')}" fill="none" stroke="${C.acc}" stroke-width="1.6"/><text x="${w - 2}" y="${Y(.5) - 3}" font-size="9" text-anchor="end" fill="var(--mute)">50%</text></svg>`;
+}
+function trBubbles(a, b, T) {
+  const el = $('#trBub'); if (!el) return;
+  const F = T.filter(t => (trF2.c === 'all' || (trF2.c === 'etc' ? !['BTC', 'ETH'].includes(t.coin) : t.coin === trF2.c)) && (trF2.s === 'all' || t.side === trF2.s));
+  const w = el.clientWidth || 700, h = el.clientHeight || 260, x0 = Date.parse(a + 'T00:00:00Z'), x1 = Date.parse(b + 'T00:00:00Z') + 864e5;
+  const mx = Math.max(1e-9, ...F.map(t => Math.abs(t.pnl))), R = t => 3 + Math.sqrt(Math.abs(t.pnl) / mx) * Math.min(18, h / 10, w / 36);
+  const X = v => 14 + (v - x0) / (x1 - x0) * (w - 28), Y = v => h / 2 - Math.sign(v) * Math.sqrt(Math.abs(v) / mx) * (h / 2 - 26); // sqrt: one huge loss doesn't squash the rest
+  const days = (x1 - x0) / 864e5, step = Math.max(1, Math.ceil(days / Math.max(2, Math.floor(w / 80))));
+  let ticks = ''; for (let t = x0; t < x1; t += step * 864e5) { const d = new Date(t); ticks += `<text x="${X(t)}" y="${h - 4}" font-size="10" fill="var(--dim)" text-anchor="middle">${d.getUTCMonth() + 1}/${d.getUTCDate()}</text>`; }
+  const ord = [...F].sort((p, q) => Math.abs(q.pnl) - Math.abs(p.pnl)); // big ones underneath
+  el.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h / 2}" fill="${C.up}" fill-opacity=".05"/><rect y="${h / 2}" width="${w}" height="${h / 2}" fill="${C.dn}" fill-opacity=".05"/><line x1="0" x2="${w}" y1="${h / 2}" y2="${h / 2}" stroke="var(--line2)"/>${ticks}
+    ${ord.map(t => `<circle data-id="${esc(String(t.id))}" cx="${X(t.close).toFixed(1)}" cy="${Y(t.pnl).toFixed(1)}" r="${R(t).toFixed(1)}" fill="${t.pnl > 0 ? C.up : C.dn}" fill-opacity=".5" stroke="${t.liq ? 'var(--ink)' : t.pnl > 0 ? C.up : C.dn}" stroke-width="${t.liq ? 2 : 1}"${t.liq ? ' stroke-dasharray="3 2"' : ''}/>`).join('')}
+    ${F.length ? '' : `<text x="${w / 2}" y="${h / 2 - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">이 조건의 매매가 없어요</text>`}</svg>`;
+  const by = {}; F.forEach(t => by[t.id] = t); let pin = null;
+  const show = (c, keep) => { const t = c && by[c.dataset.id]; el.querySelectorAll('circle.on').forEach(x => x.classList.remove('on')); if (!t) { if (!pin) trTip(el, null); return; } c.classList.add('on'); if (keep) pin = c;
+    trTip(el, `<b>${esc(t.coin || '')} ${t.side === 'long' ? '롱' : '숏'}${t.lev ? ' · ' + esc(String(t.lev)) + '배' : ''}</b>${t.liq ? ' <span class="trtl">강제청산</span>' : ''}<br>${t.open ? trKst(t.open) + ' → ' : ''}${trKst(t.close)}${t.open ? ' (' + trHold(t.close - t.open) + ')' : ''}<br>손익 <b class="${trCls(t.pnl)}">${trMoney(t.pnl)}</b> USDT${t.qty != null ? ' · 수량 ' + (+t.qty).toLocaleString('en-US', {maximumFractionDigits:4}) : ''}${t.openPx ? `<br>진입 ${t.openPx} → 청산 ${t.closePx}` : ''}`, +c.getAttribute('cx'), +c.getAttribute('cy') - +c.getAttribute('r')); };
+  el.onpointerover = e => { if (e.pointerType === 'mouse' && !pin) show(e.target.closest('circle[data-id]')); };
+  el.onpointerleave = () => { if (!pin) show(null); };
+  el.onclick = e => { const c = e.target.closest('circle[data-id]'); if (c && c === pin) { pin = null; show(null); return; } pin = null; show(c, true); };
 }
 /* full-page view: phone/browser back button returns to the chart */
 new MutationObserver(() => { if (!$('#trM').classList.contains('on') && history.state && history.state.cwtr) history.back(); }).observe($('#trM'), {attributes:true, attributeFilter:['class']});
@@ -3204,10 +3320,13 @@ setInterval(async () => {
   if (st !== 'ok') { [trData, trAt] = keep; trDemo = false; return; } // keep the last good numbers on a failed refresh
   if (!$('#trM').classList.contains('on')) return;
   const b = $('#trBody'), y = b.scrollTop;
-  renderTr(st); b.scrollTop = y;
+  b.classList.add('trna'); renderTr(st); b.scrollTop = y; // quiet refresh: no replayed animations
 }, 30000);
-$('#trBtn').addEventListener('click', async () => { if (!$('#trM').classList.contains('on') && !(history.state && history.state.cwtr)) history.pushState({cwtr:1}, ''); $('#trM').classList.add('on'); renderTr('wait'); renderTr(await trLoad()); });
+$('#trBtn').addEventListener('click', async () => { $('#trBody').classList.remove('trna'); if (!$('#trM').classList.contains('on') && !(history.state && history.state.cwtr)) history.pushState({cwtr:1}, ''); $('#trM').classList.add('on'); renderTr('wait'); renderTr(await trLoad()); });
 $('#trM').addEventListener('click', e => {
+  const cd = e.target.closest('#trCal i.has'); if (cd && trCur) { trSel = cd.dataset.day; document.querySelectorAll('#trCal i.sel').forEach(x => x.classList.remove('sel')); cd.classList.add('sel'); trDayPanel(trCur[2]); return; }
+  const fb = e.target.closest('[data-fc],[data-fs]'); if (fb && trCur) { if (fb.dataset.fc) trF2.c = fb.dataset.fc; else trF2.s = trF2.s === fb.dataset.fs ? 'all' : fb.dataset.fs;
+    document.querySelectorAll('.trflt button').forEach(x => x.classList.toggle('on', x.dataset.fc ? x.dataset.fc === trF2.c : x.dataset.fs === trF2.s)); trBubbles(trCur[0], trCur[1], trCur[2]); return; }
   const b = e.target.closest('[data-tp]'); if (b) { trP = b.dataset.tp; renderTr(trData ? 'ok' : 'login'); return; }
   if (e.target.id === 'trRetry') { renderTr('wait'); trLoad().then(renderTr); return; }
   if (e.target.id === 'trLogin') { $('#trM').classList.remove('on'); $('#acM').classList.add('on'); renderAcct(); }
