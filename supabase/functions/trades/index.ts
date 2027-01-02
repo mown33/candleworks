@@ -1,5 +1,5 @@
 // Candleworks "trades" function: your OKX trade history for the "내 매매 기록" page.
-// - Only the signed-in owner (ALLOWED_EMAIL) can call it. Deploy with "Verify JWT" ON.
+// - Only the signed-in owner (ALLOWED_EMAIL) can call it. Deploy with "Verify JWT with legacy secret" OFF: it checks the login itself (/auth/v1/user).
 // - OKX keys live only in this function's secrets: OKX_API_KEY, OKX_SECRET_KEY, OKX_PASSPHRASE (a READ-ONLY key).
 // - Closed positions are saved in public.okx_trades (RLS: own rows) with the caller's own login, so history
 //   older than what OKX returns (about 3 months) is kept. No orders, no transfers: only GET requests to OKX.

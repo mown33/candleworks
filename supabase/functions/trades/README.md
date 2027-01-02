@@ -4,7 +4,7 @@ OKX 읽기 전용 키로 청산된 포지션과 열린 포지션을 읽어, 날�
 
 ## 처음 한 번
 1. Supabase > SQL Editor에서 `schema.sql` 내용을 실행 (표 `okx_trades`, 본인 행만 읽고 쓰는 규칙).
-2. Supabase > Edge Functions > 새 함수 `trades` > 이 폴더의 `index.ts` 붙여넣고 배포. **Verify JWT는 켠 채로** 둬요.
+2. Supabase > Edge Functions > 새 함수 `trades` > 이 폴더의 `index.ts` 붙여넣고 배포. 함수 설정의 "Verify JWT with legacy secret"은 **끄세요**(함수가 직접 로그인을 확인해요. 켜 두면 새 방식 로그인 토큰이 막힐 수 있어요).
 3. Supabase > Edge Functions > Secrets 에 아래 4개를 넣어요. 값은 채팅·코드·GitHub에 적지 않아요.
    - `ALLOWED_EMAIL` : Candleworks에 로그인하는 이메일
    - `OKX_API_KEY`, `OKX_SECRET_KEY`, `OKX_PASSPHRASE` : OKX에서 **읽기(Read)만** 켠 API 키
