@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131313">
-<meta name="cw-build" content="20270101115323">
+<meta name="cw-build" content="20270102025119">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -397,6 +397,19 @@ footer a{color:var(--mute)}
  .rpb{bottom:34px;max-width:calc(100% - 12px)}.rpb .rpd{display:none}
  .cell:has(.rpb) .eb{bottom:84px}
 }
+/* phone undo / redo pill (person 2027-01-01): just above the time axis, left of the price axis, easy for the right thumb */
+#udo{display:none}
+@media (max-width:700px){
+ #udo{display:flex;position:fixed;right:68px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:7;gap:2px;padding:3px;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+ #udo button{width:42px;height:38px;border-radius:9px;display:grid;place-items:center;color:var(--ink)}
+ #udo button:active{background:var(--hov)}
+ #udo button.off{opacity:.3}
+ #udoG{width:22px;display:grid;align-content:center;justify-items:center;gap:3px;touch-action:none;cursor:grab}
+ #udoG i{width:4px;height:4px;border-radius:50%;background:var(--mute)}
+ #udo.moved{bottom:auto!important;right:auto!important}
+ #udo svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ body:has(.cell .eb) #udo{bottom:calc(134px + env(safe-area-inset-bottom))}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 /* 낮 화면: 모래 베이지 (2026-12-28 person picked it from the cream examples; 밤 = the dark colors above) */
 html[data-th="sand"]{--bg:#e9e2d4;--panel:#e2dacb;--panel2:#d7cebd;--line:#d1c7b4;--line2:#c6bba6;--ink:#2c2924;--mute:#696255;--dim:#948b7b;--acc:#3d5f99;--up:#3c7d6b;--dn:#a9564a;--upa:rgba(60,125,107,.14);--dna:rgba(169,86,74,.14);--tint:70,50,20;--hov:#ddd4c3;--glass:rgba(233,226,212,.94);--ovl:rgba(233,226,212,.82);--shadow:0 2px 6px 0 rgba(70,50,20,.16);color-scheme:light}
@@ -442,6 +455,7 @@ html[data-th="sand"] .hml i{background:linear-gradient(90deg,#a9564a,#bd7a6e,#d6
 
 <nav id="tools"></nav>
 <main id="grid" class="l1"></main>
+<div id="udo"><span id="udoG" title="끌어서 옮기기"><i></i><i></i><i></i></span><button id="udoU" title="되돌리기"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button id="udoR" title="다시 하기"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button></div>
 
 <aside>
   <div class="grab" style="display:none;flex:none;padding:8px 0 2px;text-align:center"><button id="sideX" style="width:100%;height:24px" title="닫기"><span style="display:inline-block;width:40px;height:4px;border-radius:2px;background:var(--line2)"></span></button></div>
@@ -3083,9 +3097,22 @@ function openKeys() {
 }
 /* undo / redo for drawings */
 let hist = [], fut = [], lastDraw = null;
-function trackDraw() { const cur = JSON.stringify(S.draw); if (lastDraw == null) { lastDraw = cur; return; } if (cur !== lastDraw) { hist.push(lastDraw); if (hist.length > 100) hist.shift(); fut = []; lastDraw = cur; } }
-function undo() { if (!hist.length) { toast('되돌릴 게 없어요.'); return; } fut.push(lastDraw); lastDraw = hist.pop(); S.draw = JSON.parse(lastDraw); select(null); save(); }
-function redo() { if (!fut.length) return; hist.push(lastDraw); lastDraw = fut.pop(); S.draw = JSON.parse(lastDraw); select(null); save(); }
+function trackDraw() { const cur = JSON.stringify(S.draw); if (lastDraw == null) { lastDraw = cur; return; } if (cur !== lastDraw) { hist.push(lastDraw); if (hist.length > 100) hist.shift(); fut = []; lastDraw = cur; } if (typeof udoSync === 'function') udoSync(); }
+function undo() { if (!hist.length) { toast('되돌릴 게 없어요.'); return; } fut.push(lastDraw); lastDraw = hist.pop(); S.draw = JSON.parse(lastDraw); select(null); save(); udoSync(); }
+function redo() { if (!fut.length) return; hist.push(lastDraw); lastDraw = fut.pop(); S.draw = JSON.parse(lastDraw); select(null); save(); udoSync(); }
+function udoSync() { const u = document.getElementById('udoU'), r = document.getElementById('udoR'); if (u) u.classList.toggle('off', !hist.length); if (r) r.classList.toggle('off', !fut.length); }
+document.getElementById('udoU').addEventListener('click', () => undo());
+// the pill can be dragged by its dots to any spot (person 2027-01-02); the spot is kept on this device
+{ const el = document.getElementById('udo'), g = document.getElementById('udoG'), KEY = 'cw_udo';
+  const put = (x, y) => { const w = el.offsetWidth, h = el.offsetHeight, G = document.getElementById('grid').getBoundingClientRect(); x = Math.max(G.left + 4, Math.min(G.right - w - 4, x)); y = Math.max(G.top + 4, Math.min(G.bottom - h - 4, y)); /* stays on the chart, never over the tool bar */ el.classList.add('moved'); el.style.left = x + 'px'; el.style.top = y + 'px'; return [x, y]; };
+  try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v) requestAnimationFrame(() => put(v[0] * innerWidth, v[1] * innerHeight)); } catch(e) {}
+  g.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const r = el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top, pid = e.pointerId; let last = null;
+    const mv = ev => { if (ev.pointerId !== pid) return; last = put(ev.clientX - dx, ev.clientY - dy); };
+    const up = ev => { if (ev.pointerId !== pid) return; removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (last) try { localStorage.setItem(KEY, JSON.stringify([last[0] / innerWidth, last[1] / innerHeight])); } catch(e) {} };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up); });
+  // double-tap the dots: back to the default spot
+  g.addEventListener('dblclick', () => { el.classList.remove('moved'); el.style.left = el.style.top = ''; try { localStorage.removeItem(KEY); } catch(e) {} });
+} document.getElementById('udoR').addEventListener('click', () => redo()); udoSync();
 
 
 /* ---------- account & sync (Supabase) ---------- */
