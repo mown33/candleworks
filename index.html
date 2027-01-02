@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131313">
-<meta name="cw-build" content="20270102050520">
+<meta name="cw-build" content="20270102050654">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -2540,7 +2540,7 @@ async function loadTickers() {
 const QUOTES = ['USDT','USDC','FDUSD','BTC','ETH','BNB','TRY','EUR','JPY','BRL'];
 // short name shown everywhere (person 2026-12-28: "다 티커로", less clutter): coins BTC (quote only when not USDT: ETH/BTC), US stocks AAPL, KR stocks and indices by name
 function tk(s) { if (!s) return ''; if (isOkx(s)) return s; if (isStk(s)) return ysym(s).startsWith('^') ? STK.name(s).replace(/\s*지수$/, '') : stkMkt(s) === 'KR' ? STK.name(s) : stkCode(s); const [b, q] = splitSym(s); return q === 'USDT' ? b : b + '/' + q; }
-const splitSym = s => { if (isOkx(s)) return [s.replace(/USDT\.P$/, ''), 'USDT.P']; if (isStk(s)) return ysym(s).startsWith('^') ? [STK.name(s), '지수'] : stkMkt(s) === 'KR' ? [STK.name(s), stkCode(s)] : [stkCode(s), 'US']; for (const q of QUOTES) if (s.endsWith(q) && s.length > q.length) return [s.slice(0, -q.length), q]; return [s, '']; };
+const splitSym = s => { if (isOkx(s)) return [s.replace(/USDT\.P$/, ''), 'USDT']; if (isStk(s)) return ysym(s).startsWith('^') ? [STK.name(s), '지수'] : stkMkt(s) === 'KR' ? [STK.name(s), stkCode(s)] : [stkCode(s), 'US']; for (const q of QUOTES) if (s.endsWith(q) && s.length > q.length) return [s.slice(0, -q.length), q]; return [s, '']; };
 /* the browser's own right-click menu (뒤로, 다시 로드, 다른 이름으로 저장…) is not useful in a chart app: keep it only in text boxes */
 document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, [contenteditable="true"]')) e.preventDefault(); });
 /* ---------- watchlist with folders ---------- */
