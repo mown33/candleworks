@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131313">
-<meta name="cw-build" content="20270102041633">
+<meta name="cw-build" content="20270102044336">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Candleworks · 실시간 차트</title>
 <meta name="description" content="Binance 실시간 시세 차트: 캔들, 지표, 그리기 도구, 멀티차트, 호가, 체결, 가격 알림">
@@ -308,6 +308,8 @@ footer a{color:var(--mute)}
 .mkd{width:min(1100px,100%);height:min(780px,90vh);max-height:none}
 /* my trades page (2027-01-02) */
 .trd{width:min(1100px,100%);height:min(820px,92vh);max-height:none}
+.trliq{font-size:10px;font-weight:600;color:var(--dn);border:1px solid var(--dn);border-radius:4px;padding:0 4px;margin-left:4px;white-space:nowrap}
+.trtag:empty{display:none}
 .trtag{font-size:11px;font-weight:600;color:var(--mute);background:var(--panel2);border-radius:5px;padding:2px 7px}
 .trb{padding:6px 16px 18px}
 .trd .mkt{flex-wrap:wrap}.trd .mkt input{height:28px;border:1px solid var(--line2);border-radius:6px;background:var(--panel);color:var(--ink);padding:0 6px;font:inherit;font-size:12px}
@@ -3138,6 +3140,7 @@ function trBuild(j) { // fill days/today/month from trades when they are missing
   j.month ||= {ym, pnl:j.days.filter(d => d.day.startsWith(ym)).reduce((a, d) => a + d.pnl, 0)};
   return j;
 }
+let trErr = '';
 async function trLoad() {
   const t = await tok(); if (!t) { trData = null; return 'login'; }
   try {
@@ -3145,9 +3148,11 @@ async function trLoad() {
     const j = await r.json().catch(() => ({}));
     if (r.ok && j.trades) { trData = trBuild(j); trDemo = false; return 'ok'; }
     if (r.status === 401 || r.status === 403) { trData = null; return j.error === 'forbidden' ? 'forbidden' : 'login'; }
-  } catch(e) {}
-  trData = trSample(); trDemo = true; return 'demo'; // no key yet / function not deployed: sample numbers
+    if (j.error !== 'no-key' && r.status !== 404) { trData = null; trErr = j.error === 'okx' ? 'OKX에서 기록을 못 받아왔어요.' : j.error === 'db' ? '저장된 기록을 못 읽었어요.' : '서버가 답하지 않았어요 (' + r.status + ').'; return 'err'; }
+  } catch(e) { trData = null; trErr = '인터넷 연결을 확인해 주세요.'; return 'err'; }
+  trData = trSample(); trDemo = true; return 'demo'; // no key on the server yet: sample numbers, marked 예시 숫자
 }
+const trHold = ms => { const m = Math.max(1, Math.round(ms / 6e4)); return m < 60 ? m + '분' : m < 2880 ? Math.round(m / 60) + '시간' : Math.round(m / 1440) + '일'; };
 const trMoney = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
 const trCls = v => v > 0 ? 'up' : v < 0 ? 'dn' : '';
 function trRange() {
@@ -3161,8 +3166,8 @@ function renderTr(state) {
   const body = $('#trBody'); trCh.forEach(c => { try { c.remove(); } catch(e) {} }); trCh = [];
   $('#trTabs').innerHTML = [['t', '오늘'], ['m', '이번 달'], ['30', '최근 30일'], ['c', '직접 선택']].map(([k, n]) => `<button data-tp="${k}" class="${trP === k ? 'on' : ''}">${n}</button>`).join('')
     + (trP === 'c' ? `<input type="date" id="trF" value="${esc(trRange()[0])}"><input type="date" id="trT" value="${esc(trRange()[1])}">` : '');
-  $('#trTag').textContent = trDemo ? '예시 숫자' : '';
-  if (state === 'login' || state === 'forbidden' || !trData) { body.innerHTML = `<div class="trgate">${state === 'forbidden' ? '이 기록은 주인 계정으로만 볼 수 있어요.' : state === 'wait' ? '불러오는 중…' : '내 매매 기록은 로그인한 본인만 볼 수 있어요.<br><button class="btn pri" id="trLogin" style="margin-top:12px">로그인</button>'}</div>`; return; }
+  $('#trTag').textContent = trDemo ? '예시 숫자' : trData && state !== 'err' ? 'OKX' : '';
+  if (state === 'login' || state === 'forbidden' || state === 'err' || !trData) { body.innerHTML = `<div class="trgate">${state === 'err' ? esc(trErr) + '<br><button class="btn" id="trRetry" style="margin-top:12px">다시 불러오기</button>' : state === 'forbidden' ? '이 기록은 주인 계정으로만 볼 수 있어요.' : state === 'wait' ? '불러오는 중…' : '내 매매 기록은 로그인한 본인만 볼 수 있어요.<br><button class="btn pri" id="trLogin" style="margin-top:12px">로그인</button>'}</div>`; return; }
   const [a, b] = trRange(), D = trData.days.filter(d => d.day >= a && d.day <= b), T = trData.trades.filter(t => t.day >= a && t.day <= b);
   const sum = D.reduce((s, d) => s + d.pnl, 0), W = T.filter(t => t.win).length, L = T.length - W, lg = T.filter(t => t.side === 'long'), sh = T.filter(t => t.side === 'short');
   const lw = lg.filter(t => t.win).length, sw = sh.filter(t => t.win).length, up = trData.unrealized?.total ?? 0;
@@ -3178,7 +3183,7 @@ function renderTr(state) {
         <div class="trbar"><span style="width:${T.length ? lg.length / T.length * 100 : 50}%;background:var(--acc)"></span><span style="flex:1;background:var(--mute)"></span></div>
       </div></div></div>
     <h4>최근 매매 <small>기간 안 최대 30개</small></h4>
-    <table class="trt"><tr><th>청산</th><th>종목</th><th>방향</th><th class="hx">수량</th><th class="hx">보유</th><th>손익</th></tr>${T.slice(0, 30).map(t => `<tr><td>${new Date(t.close + 9 * 36e5).toISOString().slice(5, 16).replace('T', ' ').replace('-', '/')}</td><td>${esc(t.coin || '')}</td><td class="${t.side === 'long' ? 'up' : 'dn'}">${t.side === 'long' ? '롱' : '숏'}</td><td class="hx">${esc(String(t.qty ?? ''))}</td><td class="hx">${t.open ? Math.max(1, Math.round((t.close - t.open) / 6e4 / 60)) + '시간' : ''}</td><td class="${trCls(t.pnl)}">${trMoney(t.pnl)}</td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--mute);padding:16px">이 기간엔 매매가 없어요.</td></tr>'}</table>
+    <table class="trt"><tr><th>닫은 시각</th><th>종목</th><th>방향</th><th class="hx">수량</th><th class="hx">보유</th><th>손익</th></tr>${T.slice(0, 30).map(t => `<tr><td>${new Date(t.close + 9 * 36e5).toISOString().slice(5, 16).replace('T', ' ').replace('-', '/')}</td><td>${esc(t.coin || '')}</td><td class="${t.side === 'long' ? 'up' : 'dn'}">${t.side === 'long' ? '롱' : '숏'}${t.liq ? ' <span class="trliq" title="강제청산된 매매">강제청산</span>' : ''}</td><td class="hx">${t.qty == null ? '' : (+t.qty).toLocaleString('en-US', {maximumFractionDigits: 4})}</td><td class="hx">${t.open ? trHold(t.close - t.open) : ''}</td><td class="${trCls(t.pnl)}">${trMoney(t.pnl)}</td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--mute);padding:16px">이 기간엔 매매가 없어요.</td></tr>'}</table>
   </div>`;
   const opt = el => ({width:el.clientWidth, height:el.clientHeight, layout:{background:{type:'solid', color:'rgba(0,0,0,0)'}, textColor:C.txt, fontSize:11, attributionLogo:false}, grid:{vertLines:{visible:false}, horzLines:{color:C.grid}}, rightPriceScale:{borderVisible:false}, leftPriceScale:{visible:false, borderVisible:false}, timeScale:{borderVisible:false, tickMarkFormatter:t => { const o = typeof t === 'string' ? {month:+t.slice(5, 7), day:+t.slice(8)} : t.month ? t : (d => ({month:d.getUTCMonth() + 1, day:d.getUTCDate()}))(new Date(t * 1000)); return o.month + '/' + o.day; }}, localization:{dateFormat:'yyyy-MM-dd'}, handleScroll:false, handleScale:false, crosshair:{mode:0}});
   const tm = d => d.day, e1 = $('#trC1'), e2 = $('#trC2');
@@ -3196,6 +3201,7 @@ function renderTr(state) {
 $('#trBtn').addEventListener('click', async () => { $('#trM').classList.add('on'); renderTr('wait'); renderTr(await trLoad()); });
 $('#trM').addEventListener('click', e => {
   const b = e.target.closest('[data-tp]'); if (b) { trP = b.dataset.tp; renderTr(trData ? 'ok' : 'login'); return; }
+  if (e.target.id === 'trRetry') { renderTr('wait'); trLoad().then(renderTr); return; }
   if (e.target.id === 'trLogin') { $('#trM').classList.remove('on'); $('#acM').classList.add('on'); renderAcct(); }
 });
 $('#trM').addEventListener('change', e => { if (e.target.id === 'trF') trFrom = e.target.value; else if (e.target.id === 'trT') trTo = e.target.value; else return; renderTr('ok'); });
